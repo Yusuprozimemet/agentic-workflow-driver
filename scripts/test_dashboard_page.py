@@ -1243,7 +1243,7 @@ GONE_KEYS = ("where", "g3", "g4", "g5", "map", "g8", "g9", "g11", "cel", "how", 
 ANCHORS = (("prt", ("g3", "g4", "g5")), ("atp", ("g8",)), ("rng", ("g9",)))
 EYEBROWS = {"whr": "Where we are · the plan as one turn of the cell cycle, a checkpoint at each stop", "prt": "Graphs 3–5 · drawn as proteins",
             "atp": "Graph 8 · drawn as an energy budget", "rng": "Graph 9 · drawn as growth rings",
-            "rfx": "Graph 11 · each step the driver started, replayed as a cell"}
+            "rfx": "Graph 11 · each Day the driver worked on, replayed as a cell"}
 
 # gelDraw() and protDraw() on the model of the data from stdin, on a document that keeps every node it is given: how
 # many marks of each kind they drew, and the words of the proteins' figures.
@@ -2459,12 +2459,21 @@ CELL_IDS = CELL_DOC.replace("BODY", r"""
   ctx.cellEngine(ctx.model(ctx.DATA).cell, R, { reduced: true, at: { day: 1, paused: true, end: true } });
   return Object.keys(R.els).filter(k => k.startsWith("s-")).sort();
 """)
-# graph 11's cell, each step opened in turn: the stations it pulses (null when the engine keeps no trace)
+# graph 11's cell, each Day given opened in turn: the Day asked, the Day counts() says is shown ("missing" when it
+# says none), the stations its steps pulse (null when the engine keeps no trace), main's pulses' times to one
+# decimal, its marks' names and their times to two decimals, the spec's pulses' times and the replay's length
 DRIVER_PULSES = CELL_DOC.replace("BODY", r"""
   if (typeof ctx.cellDriverStations !== "function") return null;
-  const M = ctx.model(ctx.DATA), E = ctx.cellEngine(M.cell, root(), { reduced: true, raf: null, steps: M.rfx });
+  const M = ctx.model(ctx.DATA), R = root(), E = ctx.cellEngine(M.cell, R, { reduced: true, raf: null, steps: M.rfx });
   if (typeof E.trace !== "function") return null;
-  return M.rfx.rows.map((r, i) => { E.open(i); return [r.kind, !!r.pr, [...new Set(E.trace().pulses.map(p => p[0]))].sort()]; });
+  const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
+  return JSON.parse(process.argv[2]).map(d => {
+    E.open(d);
+    const c = E.counts() || {}, P = E.trace().pulses;
+    return [d, "day" in c ? c.day : "missing", [...new Set(P.map(p => p[0]))].sort(),
+      P.filter(p => p[0] === "main").map(p => [r1(p[1]), r1(p[2])]), c.marks || null, (c.markTimes || []).map(r2),
+      P.filter(p => p[0] === "spec").map(p => [r1(p[1]), r1(p[2])]), r1(+R.getElementById("scrub").max)];
+  });
 """)
 
 
@@ -3067,34 +3076,50 @@ def driver_cell_data():
 
 STATIONS = ["gene", "pa", "spec", "sa", "pool", "test", "ribo", "chap", "ko", "ci", "gate", "main", "close", "rater", "recheck", "bin",
             "mhc", "mito", "loop", "gAud", "gRead", "gStep", "sig", "brief", "brev", "splice", "unrec"]
-# the cell in driver mode on graph 11's steps: what its strip, its stations, its marks, its counters and its panel show
+# the cell in driver mode on graph 11's steps, each Day given opened in turn: what its strip, its stations, its marks,
+# its counters and its panel show. A key counts() does not give is said as "missing", so a test fails on the value.
 DRIVER_CELL = CELL_DOC.replace("BODY", r"""
   if (typeof ctx.cellDriverStations !== "function") return null;
-  const M = ctx.model(ctx.DATA), R = root(), $ = id => R.getElementById(id), STN = JSON.parse(process.argv[2]);
+  const M = ctx.model(ctx.DATA), R = root(), $ = id => R.getElementById(id), A = JSON.parse(process.argv[2]), STN = A.stn;
   const E = ctx.cellEngine(M.cell, R, { reduced: true, raf: null, steps: M.rfx });
-  const cells = find($("org"), n => n.tag === "button"), c0 = E.counts() || {};
+  const cells = find($("org"), n => n.tag === "button"), c0 = E.counts() || {}, day = c => "day" in c ? c.day : "missing";
   const head = () => words(find($("panel"), n => n.tag === "h2")[0]);
-  const out = { strip: cells.map(b => words(b)), classes: cells.map(b => b.attrs.class || ""), opened: [c0.step, $("play").textContent],
-    stations: M.rfx.rows.map(r => ctx.cellDriverStations(r)), drawn: [], counted: [], orgH: $("orgH").textContent,
-    wrap: (R.querySelector(".wrap").attrs.class || "").split(" ").includes("drv"), learnBtn: $("learnBtn").hidden, spec: [], cost: [] };
-  M.rfx.rows.forEach((r, i) => {
-    E.open(i);
+  const backText = () => { fire($("s-gate"), "click"); const b = find($("panel"), n => n.tag === "button" && n.attrs.class === "back")[0]; return b ? words(b) : null; };
+  const out = { strip: cells.map(b => words(b)), classes: cells.map(b => b.attrs.class || ""), labels: cells.map(b => b.attrs["aria-label"] || null),
+    opened: [day(c0), $("play").textContent], orgH: $("orgH").textContent, orgS: $("orgS").textContent, hint: R.querySelector(".modes .hint").textContent,
+    drawn: [], counted: [], spec: [], cost: [], play: [],
+    wrap: (R.querySelector(".wrap").attrs.class || "").split(" ").includes("drv"), learnBtn: $("learnBtn").hidden };
+  A.days.forEach(d => {
+    E.open(d);
     const c = E.counts() || {};
-    out.drawn.push([c.stations, STN.filter(id => !("hidden" in $("s-" + id).attrs)).sort()]);
-    out.counted.push([c.step, c.sessions, c.crashed, c.parks, c.prs]);
-    out.spec.push($("specLbl").textContent); out.cost.push($("mitoFig").textContent);
+    out.drawn.push([c.stations || null, STN.filter(id => !("hidden" in $("s-" + id).attrs)).sort()]);
+    out.counted.push([day(c), c.steps || null, c.sessions, c.crashed, c.parks, c.prs]);
+    out.spec.push($("specLbl").textContent); out.cost.push($("mitoFig").textContent); out.play.push($("play").textContent);
   });
-  E.open(1);
-  out.marks = (E.counts() || {}).marks;
+  // the last Day given (the steps with no Day): its panel's title, and a station's way back to it
+  const h0 = head();
+  out.none = [h0, backText()];
+  // the first Day given, at its end: its marks, its counters and its panel
+  E.open(A.days[0]);
+  out.marks = (E.counts() || {}).marks || null;
   out.counters = [["l-tr", "c-tr"], ["l-ts", "c-ts"], ["l-df", "c-df"], ["l-pr", "c-pr"]].map(([l, c]) => [$(l).textContent, $(c).textContent]);
-  out.step = head();
-  // every actor drawn on step 1 opens its own tip; a station opens its text, with a way back to the step
+  out.day = head();
+  out.dl = words(find($("panel"), n => n.tag === "dl")[0]);
+  const lk = find($("panel"), n => n.tag === "button" && n.attrs.class === "lk");
+  out.stepBtns = lk.map(b => words(b));
+  // the second step's button: its tip, and the replay paused at that step's start (the scrub to two decimals)
+  out.second = lk.length > 1 && fire(lk[1], "click")
+    ? [head(), $("pill").textContent, $("say").textContent.split("next step: ")[1] || null, Math.round($("scrub").value * 100) / 100, $("play").textContent] : null;
+  // every actor drawn on the Day opens its own tip; a station opens its text, with a way back to the Day
   out.actors = [...new Set(find($("dyn"), n => n.on.click).map(n => { fire(n, "click"); return head(); }))].sort();
-  fire($("s-gate"), "click");
-  const back = find($("panel"), n => n.tag === "button" && n.attrs.class === "back")[0];
-  out.station = [head(), back ? words(back) : null];
-  fire(back, "click");
+  const bt = backText();
+  out.station = [head(), bt];
+  fire(find($("panel"), n => n.tag === "button" && n.attrs.class === "back")[0], "click");
   out.back = head();
+  // a click on the strip's first cell opens its Day and presses it
+  E.open(A.days[1]);
+  fire(cells[0], "click");
+  out.clicked = [day(E.counts() || {}), cells[0].attrs["aria-pressed"], +$("scrub").value, $("play").textContent];
   return out;
 """)
 # the same cell with no steps: it opens on its Day, and hides no station
@@ -3130,30 +3155,38 @@ RFX_CELL_MOUNT = CELL_DOC.replace("BODY", r"""
     nocell: run({ cell: null, rfx: M.rfx }), mounted: run(M), norows: run({ cell: M.cell, rfx: { rows: [] } }),
     noshadow: run(M, { shadow: false }), throws: run(M, { throws: true }), cellerror: run({ cell: { error: "x" }, rfx: M.rfx }) };
 """)
-# the cell in driver mode, each step opened in turn: the stations each actor passes, in order (counts().paths), its
-# parks' and its vesicle's class and display at the step's end, the strip's pressed button and the note, and what
-# the Reads beat says; then the step shown opened again and a step that is not there, and step 1 just after its
-# first session started
+# the cell in driver mode, each Day given opened in turn: the Day shown, its marks, the stations each actor passes, in
+# order (counts().paths), its parks', its vesicles' and its crash crosses' class and display at the Day's end, the strip's pressed button
+# and the note, and what its first mark's beat says; then the Day shown opened again and a Day that is not there, and
+# the first Day given just after its second step started, and at 12 and 14
 DRIVER_STEPS = CELL_DOC.replace("BODY", r"""
   if (typeof ctx.cellDriverStations !== "function") return null;
-  const M = ctx.model(ctx.DATA), R = root(), $ = id => R.getElementById(id);
+  const M = ctx.model(ctx.DATA), R = root(), $ = id => R.getElementById(id), A = JSON.parse(process.argv[2]);
   const E = ctx.cellEngine(M.cell, R, { reduced: true, raf: null, steps: M.rfx });
   const of = pre => find($("dyn"), n => (n.attrs.class || "").split(" ")[0] === pre).map(n => [n.attrs.class, n.attrs.display]);
   const jump = name => fire(find($("steps"), n => n.tag === "button" && words(n) === name)[0], "click");
-  const out = { orgH: $("orgH").textContent, steps: [] };
-  M.rfx.rows.forEach((r, i) => {
-    E.open(i);
-    const c = E.counts() || {}, s = { paths: c.paths || null, parks: of("pk"), prs: of("vs"), pr: r.pr ? r.pr.state : null,
+  const day = c => "day" in c ? c.day : "missing";
+  const out = { orgH: $("orgH").textContent, days: [] };
+  A.days.forEach(d => {
+    E.open(d);
+    const c = E.counts() || {}, s = { day: day(c), marks: c.marks || null, paths: c.paths || null, parks: of("pk"), prs: of("vs"), crosses: of("cx"),
       pressed: find($("org"), n => n.tag === "button").map(b => b.attrs["aria-pressed"]), note: $("note").textContent };
-    s.reads = jump("Reads") ? $("say").textContent : null;
-    out.steps.push(s);
+    s.reads = c.marks && c.marks.length && jump(c.marks[0]) ? $("say").textContent : null;
+    out.days.push(s);
   });
-  const dyn = $("dyn").kids, last = M.rfx.rows.length - 1;
-  E.open(last); E.open(99);
-  out.kept = [$("dyn").kids === dyn, (E.counts() || {}).step === last];
-  E.open(1);
-  out.jumped = jump("Session 1 crashed");
+  E.open(A.shown);
+  const dyn = $("dyn").kids;
+  E.open(A.shown); E.open(99);
+  out.kept = [$("dyn").kids === dyn, day(E.counts() || {}) === A.shown];
+  E.open(A.days[0]);
+  out.jumped = jump("Close");
   out.mid = ["c-tr", "c-ts", "c-df", "c-pr"].map(id => $(id).textContent);
+  // the replay scrubbed to 12, before the first step's End: its pull request is still drawn
+  $("scrub").value = 12; fire($("scrub"), "input");
+  out.at12 = of("vs");
+  // and to 14, inside the second step's Reads: which step's signal is drawn
+  $("scrub").value = 14; fire($("scrub"), "input");
+  out.signals = of("sg");
   return out;
 """)
 # draw() with rfxDraw and rfxCellMount replaced by recorders, for graph 11 failed, empty and drawn: which it called;
@@ -3216,110 +3249,168 @@ def node_with(harness, data, arg):
                                      encoding="utf-8", check=True).stdout)
 
 
+# the Days of driver_cell_data() as the strip holds them, and of driver_more_data(): numeric Days in order, no Day last
+CELL_DAYS = dict(stn=STATIONS, days=[13, 22, None])
+MORE_DAYS = dict(days=[13, 22, 23, None], shown=22)
+
+
 class DriverCellTest(unittest.TestCase):
-    """Graph 11: each step the driver started, replayed as a cell, with only the stations that step used drawn."""
+    """Graph 11: each of the trial project's Days the driver worked on, replayed as a cell, its steps one after another,
+    with only the stations they used drawn."""
 
     def setUp(self):
         if not shutil.which("node"):
             self.skipTest("needs node")
 
-    def test_each_kind_of_step_draws_only_the_stations_it_used(self):
-        out = node_with(DRIVER_CELL, driver_cell_data(), json.dumps(STATIONS))
+    def test_each_day_draws_only_the_stations_its_steps_used(self):
+        out = node_with(DRIVER_CELL, driver_cell_data(), json.dumps(CELL_DAYS))
         self.assertIsNotNone(out, "the page has no cellDriverStations")
-        # one small cell per step, named by its Day and kind, classed by how it ended; it opens on the last, at its end
-        self.assertEqual(out["strip"], ["13A", "13 close", "none", "22 review"])
-        self.assertEqual(out["classes"], ["cellbtn merged", "cellbtn fault", "cellbtn maint", "cellbtn still"])
-        self.assertEqual(out["opened"], [3, "Replay"])
-        self.assertEqual(out["orgH"], "The driver’s 4 steps, on the trial project’s Days 13 to 22")
+        # one small cell per Day, classed by how its last step ended, the step with no Day last; it opens on the
+        # highest Day, at its end
+        self.assertEqual(out["strip"], ["Day 13", "Day 22", "no Day"])
+        self.assertEqual(out["classes"], ["cellbtn fault", "cellbtn still", "cellbtn maint"])
+        self.assertEqual(out["opened"], [22, "Replay"])
+        self.assertEqual(len(out["labels"]), 3)
+        self.assertEqual(out["labels"][0], "Day 13 of the trial project: 2 steps; the last parked by a fault, then merged")
+        self.assertEqual(out["labels"][1:], ["Day 22 of the trial project: 1 step; the last still open, no park so far",
+                                             "The step with no Day: parked for the maintainer"])
+        self.assertEqual(out["orgH"], "The driver’s 4 steps, on the trial project’s Days 13 to 22, one cell per Day")
         self.assertEqual([out["wrap"], out["learnBtn"]], [True, True])
-        self.assertEqual(out["stations"], [["ci", "gate", "ko", "main", "mito", "ribo", "spec", "test"], ["ci", "close", "gate", "main", "mito", "spec"],
-                                           ["gate", "main", "spec"], ["ci", "gate", "main", "mito", "spec"]])
-        # after open(i) the step's stations are drawn, and every other station's group is hidden
-        self.assertEqual([len(d[1]) for d in out["drawn"]], [8, 6, 3, 5])
-        self.assertEqual(out["drawn"], [[s, s] for s in out["stations"]])
-        self.assertEqual(out["counted"], [[0, 1, 0, 0, 1], [1, 2, 1, 1, 1], [2, 0, 0, 1, 0], [3, 1, 0, 0, 1]])
-        self.assertEqual(out["spec"], ["the trial project’s spec, Day 13", "the trial project’s spec, Day 13", "no Day", "the trial project’s spec, Day 22"])
-        self.assertEqual(out["cost"], ["$0.90", "$1.16", "$0.00", "$0.50"])
+        self.assertEqual(out["orgS"], "Pick a Day: each small cell is one of the trial project’s Days, its steps replayed in order")
+        self.assertEqual(out["hint"][:40], "One of the trial project’s Days, drawn a")
+        self.assertEqual(out["hint"], "One of the trial project’s Days, drawn as one cell: its steps are replayed in order, and only the "
+                                      "stations they used are drawn.")
+        # open(d) shows the Day at its end, paused
+        self.assertEqual(out["play"], ["Replay", "Replay", "Replay"])
+        self.assertEqual(out["none"], ["The step with no Day", "Back to the step with no Day"])
+        # after open(d) the stations its steps used are drawn, and every other station's group is hidden
+        self.assertEqual(len(out["drawn"]), 3)
+        self.assertEqual(out["drawn"][0][0], ["ci", "close", "gate", "ko", "main", "mito", "ribo", "spec", "test"])
+        self.assertEqual([d[0] for d in out["drawn"][1:]], [["ci", "gate", "main", "mito", "spec"], ["gate", "main", "spec"]])
+        self.assertEqual([d[0] == d[1] for d in out["drawn"]], [True, True, True])
+        self.assertEqual(out["counted"][0], [13, [0, 1], 3, 1, 1, 2])
+        self.assertEqual(out["counted"][1:], [[22, [3], 1, 0, 0, 1], [None, [2], 0, 0, 1, 0]])
+        self.assertEqual(out["spec"], ["the trial project’s spec, Day 13", "the trial project’s spec, Day 22", "no Day"])
+        self.assertEqual(out["cost"], ["$2.06", "$0.50", "$0.00"])
 
-    def test_a_step_is_replayed_in_its_order_and_its_counters_count_it(self):
-        out = node_with(DRIVER_CELL, driver_cell_data(), json.dumps(STATIONS))
+    def test_a_day_replays_its_steps_in_order_and_its_counters_count_them_all(self):
+        out = node_with(DRIVER_CELL, driver_cell_data(), json.dumps(CELL_DAYS))
         self.assertIsNotNone(out, "the page has no cellDriverStations")
-        self.assertEqual(len(out["marks"] or []), 6)
-        self.assertEqual(out["marks"], ["Reads", "Session 1 crashed", "Park", "Session 2", "#96", "End"])
-        # at the end of step 1: both sessions, the one that crashed, its park and its pull request
-        # (the crashed are counted of the step's sessions: the label already says what is counted)
-        self.assertEqual(out["counters"][1], ["Crashed", "1 of 2"])
-        self.assertEqual(out["counters"], [["Sessions", "2 of 2"], ["Crashed", "1 of 2"], ["Parks", "1 of 1"], ["Pull requests", "1 of 1"]])
+        # one mark per step, at its start
+        self.assertEqual(out["marks"], ["Track A", "Close"])
+        # at the end of Day 13: both steps' three sessions, the one that crashed, the park and both pull requests
+        # (the crashed are counted of the Day's sessions: the label already says what is counted)
+        self.assertEqual(out["counters"][1], ["Crashed", "1 of 3"])
+        self.assertEqual(out["counters"], [["Sessions", "3 of 3"], ["Crashed", "1 of 3"], ["Parks", "1 of 1"], ["Pull requests", "2 of 2"]])
         tips = views.reflex(dict(driver_runs=driver_runs_fixture()))["tips"]
-        self.assertEqual(out["step"], tips["s1"]["t"])
-        self.assertEqual(out["actors"], sorted({tips[k]["t"] for k in ("s1x0", "s1x1", "s1p0", "s1r")}))
-        self.assertEqual(out["station"], ["The maintainer", "Back to the step"])
-        self.assertEqual(out["back"], tips["s1"]["t"])
+        # the Day's panel lists its steps; the second step's button opens its tip at its start
+        self.assertEqual(out["day"], "Day 13 on the trial project")
+        self.assertEqual(out["stepBtns"], ["Day 13 Track A", "Day 13: the closing PR"])
+        self.assertEqual(out["dl"], "Steps 2 Sessions 3 Cost $2.06")
+        # the second step's button: its tip, at its start (the second mark's 13.2, and 0.01), paused
+        self.assertEqual(len(out["second"] or []), 5)
+        self.assertEqual(out["second"][1:], ["Reads", "Day 13: the closing PR.", 13.21, "Play"])
+        self.assertEqual(out["second"][0], tips["s1"]["t"])
+        actors = sorted({tips[k]["t"] for k in ("s0x0", "s0r", "s1x0", "s1x1", "s1p0", "s1r")})
+        self.assertEqual(len(out["actors"]), len(actors))
+        self.assertEqual(out["actors"], actors)
+        self.assertEqual(out["station"], ["The maintainer", "Back to Day 13"])
+        self.assertEqual(out["back"], "Day 13 on the trial project")
+        # a click on the strip's first cell opens Day 13 and presses it, at its start, paused (with reduced motion a click does not play)
+        self.assertEqual(out["clicked"], [13, "true", 0, "Play"])
+
+    def test_the_steps_with_no_day_alone_are_one_cell_named_in_the_plural_in_run_order(self):
+        runs = driver_runs_fixture()
+        runs["steps"] = [runs["steps"][2], dict(runs["steps"][2], step="Nothing is left to start.")]
+        data = dict(cell_data(1), reflex=views.reflex(dict(driver_runs=runs)))
+        out = node_with(DRIVER_CELL, data, json.dumps(dict(stn=STATIONS, days=[None])))
+        self.assertIsNotNone(out, "the page has no cellDriverStations")
+        # with no numeric Day the strip opens on the one entry, and its title says no Day
+        self.assertEqual(out["opened"][0], None)
+        self.assertEqual(out["orgH"], "The driver’s 2 steps, one cell per Day")
+        self.assertEqual(out["labels"], ["The steps with no Day: parked for the maintainer"])
+        self.assertEqual(out["none"], ["The steps with no Day", "Back to the steps with no Day"])
+        steps = node_with(DRIVER_STEPS, data, json.dumps(dict(days=[None], shown=None)))
+        self.assertEqual(len(steps["days"]), 1)
+        self.assertEqual(steps["days"][0]["note"],
+                         "2 steps: Every day is done, parked for the maintainer; Nothing is left to start, parked for the maintainer.")
 
     def test_each_actor_goes_from_station_to_station_as_its_step_did(self):
-        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(STATIONS))
+        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(MORE_DAYS))
         self.assertIsNotNone(out, "the page has no cellDriverStations")
-        self.assertEqual(len(out["steps"]), 6)
-        paths = [s["paths"] for s in out["steps"]]
-        # the signal reads main and the spec; a track's session works at the implementer and its pull request goes
-        # through CI and the gate to main
-        self.assertEqual(paths[0], [["main", "spec"], ["spec", "ribo"], ["ribo", "ci", "gate", "main"]])
+        self.assertEqual(len(out["days"]), 4)
+        paths = [s["paths"] or [] for s in out["days"]]
+        self.assertEqual(len(paths[0]), 9)
+        # Day 13's steps back to back. Each starts with the signal reading main and the spec; a track's session
+        # works at the implementer and its pull request goes through CI and the gate to main
+        self.assertEqual(paths[0][:3], [["main", "spec"], ["spec", "ribo"], ["ribo", "ci", "gate", "main"]])
         # a close: each session at the close, the crash where it stopped, the park that went up after session 1 from
         # the close to the gate
-        self.assertEqual(paths[1], [["main", "spec"], ["spec", "close"], ["close"], ["close", "gate"], ["spec", "close"],
-                                    ["close", "ci", "gate", "main"]])
-        # no session: the park goes from the spec it read
-        self.assertEqual(paths[2], [["main", "spec"], ["spec", "gate"]])
+        self.assertEqual(paths[0][3:], [["main", "spec"], ["spec", "close"], ["close"], ["close", "gate"], ["spec", "close"],
+                                        ["close", "ci", "gate", "main"]])
         # a review works at CI; its pull request is open, so it stops at the gate
-        self.assertEqual(paths[3], [["main", "spec"], ["spec", "ci"], ["ci", "ci", "gate"]])
-        # a step of no kind works at the spec
-        self.assertEqual(paths[4], [["main", "spec"], ["spec", "spec"]])
-        # a track's park before any session goes from the spec it read, not from the implementer
-        self.assertEqual(paths[5], [["main", "spec"], ["spec", "gate"], ["spec", "ribo"]])
+        self.assertEqual(paths[1], [["main", "spec"], ["spec", "ci"], ["ci", "ci", "gate"]])
+        # a step of no kind works at the spec; a track's park before any session goes from the spec it read, not from
+        # the implementer
+        self.assertEqual(paths[2][:2], [["main", "spec"], ["spec", "spec"]])
+        self.assertEqual(paths[2][2:], [["main", "spec"], ["spec", "gate"], ["spec", "ribo"]])
+        # no session: the park goes from the spec it read
+        self.assertEqual(paths[3], [["main", "spec"], ["spec", "gate"]])
+        self.assertEqual(out["days"][2]["marks"], ["Step", "Track B"])
 
     def test_a_park_and_a_pull_request_end_as_their_step_did(self):
-        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(STATIONS))
+        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(MORE_DAYS))
         self.assertIsNotNone(out, "the page has no cellDriverStations")
-        self.assertEqual(len(out["steps"]), 6)
+        self.assertEqual(len(out["days"]), 4)
         # a fault's park that went on leaves the cell; the maintainer's, which did not, is still there at the end
-        self.assertEqual([s["parks"] for s in out["steps"]], [[], [["pk fault", "none"]], [["pk maint", "inline"]], [], [],
-                                                             [["pk fault", "none"]]])
-        # the merged pull requests' vesicles say so at the end; the open one's does not
-        self.assertEqual([s["pr"] for s in out["steps"]], ["merged", "merged", None, "open", None, None])
-        self.assertEqual([s["prs"] for s in out["steps"]], [[["vs k-code merged", "inline"]], [["vs k-code merged", "inline"]], [],
-                                                            [["vs k-code", "inline"]], [], []])
+        self.assertEqual([len(s["parks"]) for s in out["days"]], [1, 0, 1, 1])
+        self.assertEqual([s["parks"] for s in out["days"]], [[["pk fault", "none"]], [], [["pk fault", "none"]], [["pk maint", "inline"]]])
+        # the merged pull requests' vesicles say so at the end; the open one's does not. What an earlier step left in
+        # the cell goes when the next step starts: Day 13's first pull request is gone at its end (a hidden actor's class
+        # is not updated), the last step's stays
+        self.assertEqual([len(s["prs"]) for s in out["days"]], [2, 1, 0, 0])
+        self.assertEqual([[x[1] for x in s["prs"]] for s in out["days"]], [["none", "inline"], ["inline"], [], []])
+        self.assertEqual([s["prs"] for s in out["days"]], [[["vs k-code", "none"], ["vs k-code merged", "inline"]],
+                                                           [["vs k-code", "inline"]], [], []])
+        self.assertEqual([s["crosses"] for s in out["days"]], [[["cx", "inline"]], [], [], []])
 
-    def test_the_strip_names_its_days_and_presses_the_step_shown(self):
-        data = driver_more_data()
-        out = node_with(DRIVER_STEPS, data, json.dumps(STATIONS))
+    def test_the_strip_names_its_days_and_presses_the_day_shown(self):
+        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(MORE_DAYS))
         self.assertIsNotNone(out, "the page has no cellDriverStations")
-        self.assertEqual(out["orgH"], "The driver’s 6 steps, on the trial project’s Days 13 to 23")
-        one = node_with(DRIVER_STEPS, driver_more_data(only_first=True), json.dumps(STATIONS))
-        self.assertEqual(one["orgH"], "The driver’s 1 step, on the trial project’s Day 13")
-        self.assertEqual(len(out["steps"]), 6)
-        self.assertEqual([s["pressed"] for s in out["steps"]], [["true" if j == i else "false" for j in range(6)] for i in range(6)])
-        tips = data["reflex"]["tips"]
-        notes = [" ".join([tips[f"s{i}"]["t"] + "."] + tips[f"s{i}"]["l"]) for i in range(6)]
-        self.assertEqual([s["note"] == n for s, n in zip(out["steps"], notes)], [True] * 6)
-        # the step shown, opened again, is not built again; a step that is not there changes nothing
+        self.assertEqual(out["orgH"], "The driver’s 6 steps, on the trial project’s Days 13 to 23, one cell per Day")
+        one = node_with(DRIVER_STEPS, driver_more_data(only_first=True), json.dumps(dict(days=[13], shown=13)))
+        self.assertEqual(one["orgH"], "The driver’s 1 step, on the trial project’s Day 13, one cell per Day")
+        self.assertEqual(len(out["days"]), 4)
+        self.assertEqual([s["day"] for s in out["days"]], [13, 22, 23, None])
+        self.assertEqual([s["pressed"] for s in out["days"]], [["true" if j == i else "false" for j in range(4)] for i in range(4)])
+        self.assertEqual(out["days"][0]["note"], "2 steps: Day 13 Track A, merged, with no park; Day 13: the closing PR, parked by a fault, then merged.")
+        self.assertEqual(out["days"][3]["note"], "1 step: Every day is done, parked for the maintainer.")
+        # the Day shown, opened again, is not built again; a Day that is not there changes nothing
         self.assertEqual(out["kept"], [True, True])
 
     def test_the_reads_beat_quotes_a_step_that_is_a_sentence(self):
-        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(STATIONS))
+        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(MORE_DAYS))
         self.assertIsNotNone(out, "the page has no cellDriverStations")
-        self.assertEqual(len(out["steps"]), 6)
+        self.assertEqual(len(out["days"]), 4)
         # a label that ends its own sentence is quoted and takes no second stop, as reflex()'s _said() writes it
-        self.assertEqual([(s["reads"] or "").split("next step: ")[-1] for s in out["steps"][:3]],
-                         ["Day 13 Track A.", "Day 13: the closing PR.", '"Every day is done."'])
-        self.assertEqual(out["steps"][2]["reads"],
+        self.assertEqual([(s["reads"] or "").split("next step: ")[-1] for s in (out["days"][0], out["days"][3])],
+                         ["Day 13 Track A.", '"Every day is done."'])
+        self.assertEqual(out["days"][3]["reads"],
                          'The driver reads the project’s main and its open pull requests, and picks the next step: "Every day is done."')
 
     def test_mid_replay_the_counters_count_only_what_it_has_passed(self):
-        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(STATIONS))
+        out = node_with(DRIVER_STEPS, driver_more_data(), json.dumps(MORE_DAYS))
         self.assertIsNotNone(out, "the page has no cellDriverStations")
-        # step 1 just after its first session started: one of its two sessions, nothing crashed, parked or opened yet
+        # Day 13 just as its closing PR's step starts: the track's session and pull request, of the Day's three
+        # sessions, one park and two pull requests; nothing crashed or parked yet
         self.assertEqual(out["jumped"], True)
-        self.assertEqual(out["mid"], ["1 of 2", "0 of 2", "0 of 1", "0 of 1"])
+        self.assertEqual(out["mid"], ["1 of 3", "0 of 3", "0 of 1", "1 of 2"])
+        # at 14 the second step's signal is on its way, from its own start at 13.2; the first's went at 2.2
+        self.assertEqual(out["signals"], [["sg", "none"], ["sg", "inline"]])
+        # at 12 the first step's pull request has reached main and is drawn there, until the next step starts
+        # (a hidden actor keeps the class it was last drawn with, so only the first's class is compared)
+        self.assertEqual([x[1] for x in out["at12"]], ["inline", "none"])
+        self.assertEqual(out["at12"][0], ["vs k-code merged", "inline"])
 
     def test_without_steps_the_cell_opens_on_its_day_and_hides_only_the_empty_pile(self):
         # the Day mode as it was before graph 11 used the cell, but for the pile of track-reviewer catches that name
@@ -3343,11 +3434,22 @@ class DriverCellTest(unittest.TestCase):
                                   merged="2026-11-13T10:30:00Z", parks=[], ended="merged",
                                   sessions=[dict(session="s-9", start="2026-11-13T10:00:00Z", end="2026-11-13T10:20:00Z", cost=0.2, denials=0,
                                                  fixes=0, crashed=False)]))
-        out = node(DRIVER_PULSES, dict(cell_data(1), reflex=views.reflex(dict(driver_runs=runs))))
+        for step, prefix in (("Day 23 Track b: C23.2: `y`", "day-23/track-b"), ("Day 23: a track with no letter", "day-23/track-c")):
+            runs["steps"].append(dict(step=step, day=23, prefix=prefix, fixes=0, crashes=0, pr=None, merged=None, parks=[], ended="open", sessions=[]))
+        out = node_with(DRIVER_PULSES, dict(cell_data(1), reflex=views.reflex(dict(driver_runs=runs))), json.dumps([13, 22, None, 23]))
         self.assertIsNotNone(out, "the driver's cell keeps no trace")
-        # the stations each step pulses, splice alone: only on the spec step with a pull request
-        self.assertEqual([k for k, pr, p in out if "splice" in p], ["spec"])
-        self.assertEqual([[k, pr] for k, pr, _ in out if k == "spec"], [["spec", True]])
+        self.assertEqual(len(out), 4)
+        self.assertEqual([o[1] for o in out], [13, 22, None, 23])
+        # the stations each Day pulses, splice alone: only on the Day whose spec step has a pull request
+        self.assertEqual([o[0] for o in out if "splice" in o[2]], [23])
+        # each step's signal reads main from its own start, and its merged pull request reaches main
+        self.assertEqual(out[0][3], [[0.2, 1.0], [11.0, 11.8], [13.4, 14.2], [31.8, 32.6]])
+        # one mark per step, named by its kind and its track's letter; the next step 1.2 after the last one's End
+        self.assertEqual([o[4] for o in out], [["Track A", "Close"], ["Review"], ["Step"], ["Spec", "Track B", "Track"]])
+        self.assertEqual(out[0][5], [0, 13.2])
+        # the spec glows as each step's signal reaches it; the replay ends 1.2 after the last step's End at 32.8
+        self.assertEqual(out[0][6], [[1.4, 2.8], [14.6, 16.0]])
+        self.assertEqual(out[0][7], 34.0)
 
     def test_graph_11s_cell_is_mounted_only_with_steps_and_says_why_when_it_is_not(self):
         out = node(RFX_CELL_MOUNT, driver_cell_data())
@@ -3439,6 +3541,7 @@ class PageFilesTest(unittest.TestCase):
     def test_an_eyebrow_names_a_fold_only_where_one_is_under_it(self):
         html = read("index.html")
         eyebrow = lambda i: re.search(rf'<section class="graph" id="{i}"[ >].*?<p class="graph-n">([^<]*)</p>', html, re.S).group(1)  # noqa: E731
+        self.assertEqual(eyebrow("rfx"), EYEBROWS["rfx"])
         self.assertEqual({i: eyebrow(i) for i in EYEBROWS}, EYEBROWS)
         self.assertEqual([i for i in ("rdg", "gel", "mrg", "prf", "act") if "folded below" not in eyebrow(i)], [])
 

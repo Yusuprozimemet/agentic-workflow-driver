@@ -1701,7 +1701,7 @@ footer { font-size: 12.5px; color: var(--muted); }
 #act .exact .scroll-x{max-width:100%;overflow-x:auto}
 #act .exact th,#act .exact td{white-space:nowrap}
 
-/* Graph 11: the driver's steps, each replayed as a cell. Every rule is under #rfx; the colours are the dashboard's tokens. */
+/* Graph 11: the driver's steps, replayed as a cell per Day of the trial project. Every rule is under #rfx; the colours are the dashboard's tokens. */
 #rfx{gap:10px}
 
 #rfx .stamp{font:400 12px/1.4 var(--mono);color:var(--muted);margin:12px 0 0}
@@ -1728,7 +1728,7 @@ footer { font-size: 12.5px; color: var(--muted); }
 #rfx .keys>span{display:inline-flex;align-items:center;gap:6px}
 #rfx .keys svg{flex:none;overflow:visible}
 #rfx .keys>span[hidden]{display:none}
-/* rings, as the strip draws each step's small cell: a fault's and an open step's dashed the same */
+/* rings, as the strip draws each Day's small cell by how its last step ended: a fault's and an open one's dashed the same */
 #rfx .x-end{fill:var(--card);stroke-width:2}
 #rfx .x-end.merged,#rfx .x-end.fixed{stroke:var(--proven)}
 #rfx .x-end.maint{stroke:var(--bar)}

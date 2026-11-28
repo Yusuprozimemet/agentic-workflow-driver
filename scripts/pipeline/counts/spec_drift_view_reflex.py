@@ -1,4 +1,4 @@
-"""Graph 11: the driver's steps, each replayed as a cell (`reflex`).
+"""Graph 11: the driver's steps, replayed as a cell per Day of the trial project (`reflex`).
 spec_drift_views.py imports it for spec-drift.py, demo-data.py and the tests."""
 
 import datetime
@@ -66,7 +66,7 @@ def _ago(seconds):
 
 def reflex(d):
     """Graph 11: one row per step the driver started, in its run log's order, with its kind, its sessions, its parks
-    and its pull request, which the page replays as a cell, one step at a time. The counts of steps, parks, crashed
+    and its pull request, which the page replays as a cell, one of the trial project's Days at a time. The counts of steps, parks, crashed
     steps, open and merged steps are _runs()'s, the proteins' "In real runs". No park is given a wait: a park names
     no issue whose closing would time it, so only the next session's start is said."""
     runs_of = d.get("driver_runs") or {}
@@ -264,6 +264,8 @@ def reflex(d):
         bends.append(["A park is not always a step that failed.", f"{_list([_said(r['label']) for r in idle])} ran no session: the driver stopped because "
                       "the plan had nothing more for it, which is the plan working."])
     t = local(counted) if counted else None
+    # the page draws one small cell per Day of the trial project, and the steps with no Day in one more
+    n_days = sum(1 for day in by_day if day is not None)
     return dict(
         missing=_rfx_missing(d), zone=zone_text, source=runs_of.get("source"), counted=counted,
         stamp=(f"the driver's run log counted up to {t:%H:%M} on {t.day} {_MONTHS[t.month - 1]} ({zone_text})" if t else "the driver's run log")
@@ -272,7 +274,10 @@ def reflex(d):
                     ended=len(ended), alone=len(alone), crashed_sessions=crashed_ses),
         level_2=dict(run=l2.get("run"), of=l2.get("of")) if l2 else None,
         rows=rows, tips=tips, figs=figs, finds=finds, bends=bends,
-        aria=f"{_n(n, 'step')} the driver started, one small cell each. {len(alone)} of the {len(ended)} that ended needed no park; "
+        aria=f"{_n(n, 'step')} the driver started"
+        + (f", on {_n(n_days, 'Day')} of the trial project" if n_days else "")
+        + f", one small cell per Day. {len(alone)} of the {len(ended)} that ended needed no park; "
         f"{_n(len(all_parks), 'park')} stopped a step for a person.",
-        hint="Pick a step in the row of small cells, then click a station or a moving mark for its session, its park or its pull request."
+        hint="Pick a Day in the row of small cells: its steps are replayed in order. Click a station or a moving mark for its session, its park "
+        "or its pull request."
         + (f" Only {_n(n, 'step')} on {_n(len(dates), 'date')} are counted: the picture is true, and proves little yet." if len(dates) < 5 else ""))
