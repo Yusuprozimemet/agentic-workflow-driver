@@ -2419,13 +2419,14 @@ CELL_BUTTONS = CELL_DOC.replace("BODY", r"""
 CELL_KINDS = CELL_DOC.replace("BODY", r"""
   if (typeof ctx.cellEngine !== "function") return null;
   const C = ctx.model(ctx.DATA).cell, R = root(), E = ctx.cellEngine(C, R, { reduced: true, at: { day: 1, paused: true, end: true } });
-  const said = info => { E.show(info); return words(R.getElementById("panel")); };
+  // a panel that throws says its error as its words, so that a station the engine does not know fails one assertion
+  const said = info => { try { E.show(info); return words(R.getElementById("panel")); } catch (e) { return "threw: " + ((e && e.message) || e); } };
   const D1 = C.days[0], crit = id => D1.crit.find(c => c[0] === id);
   const out = { day: said(null), agentFound: said({ type: "defect", d: D1.defects[0] }),
     trackFound: said({ type: "defect", d: { id: "D1.9", found: "Track A", cause: "implementation", step: "A", text: "made up", same: null } }),
     pr: said({ type: "pr", n: 12, step: D1.steps[2] }), code: said({ type: "code", step: D1.steps[2], m: 3 }), test: said({ type: "test", c: crit("C1.2") }) };
   ["gene", "pa", "spec", "sa", "pool", "test", "ribo", "chap", "ko", "ci", "gate", "main", "close", "rater", "recheck", "bin", "mhc", "mito", "loop",
-   "gAud", "gRead", "gStep", "sig"].forEach(id => { out["stn " + id] = said({ type: "stn", id }); });
+   "gAud", "gRead", "gStep", "sig", "brief", "brev", "splice", "unrec"].forEach(id => { out["stn " + id] = said({ type: "stn", id }); });
   E.open(2);
   out["sig 2"] = said({ type: "stn", id: "sig" });
   return out;
@@ -2441,6 +2442,42 @@ CELL_NOTE = CELL_DOC.replace("BODY", r"""
   out.note2 = sentences();
   return out;
 """)
+# Day 1 drawn at its end: where each defect was drawn and when, the beats, each promise strand's first place, and
+# whether the station of the catches that name no step is hidden (null when the engine keeps no trace)
+CELL_TRACE = CELL_DOC.replace("BODY", r"""
+  if (typeof ctx.cellEngine !== "function") return null;
+  const R = root(), E = ctx.cellEngine(ctx.model(ctx.DATA).cell, R, { reduced: true, at: { day: 1, paused: true, end: true } });
+  if (typeof E.trace !== "function") return null;
+  const said = id => { E.show(id ? { type: "stn", id } : null); return words(R.getElementById("panel")); };
+  return Object.assign(E.trace(), { unrec: "hidden" in R.getElementById("s-unrec").attrs,
+    said: { brev: said("brev"), chap: said("chap"), unrec: said("unrec"), day: said(null) } });
+""")
+# the station ids the engine asks its root for (the fake root makes a node for each id asked)
+CELL_IDS = CELL_DOC.replace("BODY", r"""
+  if (typeof ctx.cellEngine !== "function") return null;
+  const R = root();
+  ctx.cellEngine(ctx.model(ctx.DATA).cell, R, { reduced: true, at: { day: 1, paused: true, end: true } });
+  return Object.keys(R.els).filter(k => k.startsWith("s-")).sort();
+""")
+# graph 11's cell, each step opened in turn: the stations it pulses (null when the engine keeps no trace)
+DRIVER_PULSES = CELL_DOC.replace("BODY", r"""
+  if (typeof ctx.cellDriverStations !== "function") return null;
+  const M = ctx.model(ctx.DATA), E = ctx.cellEngine(M.cell, root(), { reduced: true, raf: null, steps: M.rfx });
+  if (typeof E.trace !== "function") return null;
+  return M.rfx.rows.map((r, i) => { E.open(i); return [r.kind, !!r.pr, [...new Set(E.trace().pulses.map(p => p[0]))].sort()]; });
+""")
+
+
+def trace_day(defects, track_prs=None):
+    """cell_data(1) with Day 1's defects replaced (its audit, spec change #11, track A #12 and close #13 kept);
+    `track_prs`, track A's pull requests instead of #12."""
+    d = cell_data(1)
+    one = d["one_day"]["days"][0]
+    one["defects"] = [dict(id=i, found=f, cause="spec", same=None, text=f"problem {i}", step=at, sub=sub, by="at" if at else "found")
+                      for i, f, at, sub in defects]
+    if track_prs is not None:
+        one["steps"][2]["prs"] = list(track_prs)
+    return d
 
 
 class CellPageTest(unittest.TestCase):
@@ -2542,12 +2579,91 @@ class CellPageTest(unittest.TestCase):
     def test_who_found_a_defect_names_its_station(self):
         found = ["auditor", "spec-change PR", "track-reviewer", "seen red", "Track A", "CI", "driver reviewer", "close", "rehearsal",
                  "evidence replay", "dashboard", "review", "self"]
-        want = ["sa", "spec", "chap", "test", "ribo", "ci", "ci", "close", "close", "recheck", "recheck", "ko", "ko"]
+        want = ["sa", "splice", "chap", "test", "ribo", "ci", "ci", "close", "close", "recheck", "recheck", "ko", "ko"]
         out = node(CELL_CATCHER, found)
         self.assertIsNotNone(out, "the page has no cellCatcher")
         # the finders drawn at another station than theirs, so that a failure stays short
         self.assertEqual([(f, got) for f, got, w in zip(found, out, want) if got != w], [])
         self.assertEqual(len(out), len(found))
+
+    def test_the_track_reviewer_is_drawn_at_the_read_that_caught_it(self):
+        out = node(CELL_TRACE, trace_day([("X1", "track-reviewer", "A", "brief"), ("X2", "track-reviewer", "A", "diff"),
+                                          ("X3", "track-reviewer", "A", None), ("X4", "track-reviewer", None, None)]))
+        self.assertIsNotNone(out, "the cell keeps no trace")
+        first = {}
+        for d, stn, t in out["where"]:
+            first.setdefault(d, (stn, t))
+        # X1 at its read of the brief, X2 of the diff; X3 names its track but no read, X4 nothing (placed on A, hollow)
+        self.assertEqual([first[k][0] if k in first else None for k in ("X1", "X2", "X3", "X4")], ["brev", "chap", "unrec", "unrec"])
+        diff = [b["t"] for b in out["beats"] if b["say"].startswith("The track-reviewer reads the diff")]
+        self.assertEqual(len(diff), 1)
+        self.assertEqual(("X3 not before the diff", first["X3"][1] >= diff[0]), ("X3 not before the diff", True))
+        self.assertEqual(out["unrec"], False)
+        out = node(CELL_TRACE, trace_day([("X1", "track-reviewer", "A", "brief"), ("X2", "track-reviewer", "A", "diff")]))
+        self.assertIsNotNone(out, "the cell keeps no trace")
+        self.assertEqual(out["unrec"], True)
+
+    def test_the_spec_change_is_drawn_in_the_nucleus(self):
+        out = node(CELL_TRACE, trace_day([("Y1", "auditor", "audit", None), ("Y2", "spec-change PR", "spec", "pr"),
+                                          ("Y3", "auditor", "audit", "recheck")]))
+        self.assertIsNotNone(out, "the cell keeps no trace")
+        first = {}
+        for d, stn, _ in out["where"]:
+            first.setdefault(d, stn)
+        self.assertEqual([first.get(k) for k in ("Y1", "Y2", "Y3")], ["sa", "splice", "splice"])
+        recheck = [b["say"] for b in out["beats"] if b["say"].startswith("The fixes are written into the spec")]
+        self.assertEqual([len(recheck), recheck[0].endswith("finds 1 defect.") if recheck else None], [1, True])
+        spec = [b["bio"] for b in out["beats"] if b["say"].startswith("The spec-change pull request")]
+        self.assertEqual([len(spec), spec[0].startswith("In the cell: splicing.") if spec else None], [1, True])
+        self.assertEqual(len(out["strands"]) > 0, True)
+        self.assertEqual(out["strands"][0][1:], [300, 360])
+
+    def test_the_panels_and_the_diff_beat_count_the_track_reviewers_catches_by_read(self):
+        out = node(CELL_TRACE, trace_day([("X1", "track-reviewer", "A", "brief"), ("X2", "track-reviewer", "A", "diff"),
+                                          ("X3", "track-reviewer", "A", None), ("X4", "track-reviewer", None, None)]))
+        self.assertIsNotNone(out, "the cell keeps no trace")
+        S = out["said"]
+        self.assertEqual([("Defects found here (%d)" % n) in S[k] for k, n in (("brev", 1), ("chap", 1), ("unrec", 2))], [True, True, True])
+        self.assertEqual(("overview", "Step not recorded 2" in S["day"]), ("overview", True))
+        diff = [b["say"] for b in out["beats"] if b["say"].startswith("The track-reviewer reads the diff")]
+        self.assertEqual(len(diff), 1)
+        self.assertEqual(("two name no step", diff[0].endswith(" 2 of its catches on this track name no step: they are drawn apart, as step not recorded.")),
+                         ("two name no step", True))
+        out = node(CELL_TRACE, trace_day([("X3", "track-reviewer", "A", None)]))
+        diff = [b["say"] for b in out["beats"] if b["say"].startswith("The track-reviewer reads the diff")]
+        self.assertEqual(len(diff), 1)
+        self.assertEqual(("one names no step", diff[0].endswith(" One of its catches on this track names no step: it is drawn apart, as step not recorded.")),
+                         ("one names no step", True))
+
+    def test_a_tracks_promises_pass_the_brief_only_when_it_has_a_pull_request(self):
+        out = node(CELL_TRACE, trace_day([("X3", "track-reviewer", "A", None)]))
+        self.assertIsNotNone(out, "the cell keeps no trace")
+        # C1.1 is track A's: from the spec change to the brief [508, 372], then to the test [505, 220]
+        paths = {c: pts for c, pts in out["paths"]}
+        self.assertIn("C1.1", paths)
+        pts = paths["C1.1"]
+        self.assertEqual([[508, 372] in pts, [505, 220] in pts], [True, True])
+        self.assertLess(pts.index([508, 372]), pts.index([505, 220]))
+        out = node(CELL_TRACE, trace_day([("X3", "track-reviewer", "A", None)], track_prs=[]))
+        self.assertEqual([s for d, s, _ in out["where"] if d == "X3"], ["unrec"])
+        self.assertEqual(sorted(c for c, pts in out["paths"] if [508, 372] in pts), [])
+
+    def test_another_finders_catch_in_a_track_is_drawn_at_its_own_station_during_the_build(self):
+        out = node(CELL_TRACE, trace_day([("Z1", "auditor", "A", None)]))
+        self.assertIsNotNone(out, "the cell keeps no trace")
+        at = [(s, t) for d, s, t in out["where"] if d == "Z1"]
+        self.assertEqual([s for s, _ in at], ["sa"])
+        build = [b["t"] for b in out["beats"] if b["say"].startswith("The implementer writes the code")]
+        diff = [b["t"] for b in out["beats"] if b["say"].startswith("The track-reviewer reads the diff")]
+        self.assertEqual([len(build), len(diff)], [1, 1])
+        self.assertEqual(build[0] <= at[0][1] < diff[0], True)
+
+    def test_every_station_the_engine_draws_is_in_the_page(self):
+        ids = node(CELL_IDS, cell_data(1))
+        self.assertIsNotNone(ids, "the page has no cellEngine")
+        self.assertIn("s-brief", ids)
+        html = set(re.findall(r'<g class="stn" id="(s-\w+)"', read("index.html")))
+        self.assertEqual([i for i in ids if i not in html], [])
 
     def test_the_cell_draws_one_day_and_another_when_asked(self):
         out = node(CELL_COUNTS, cell_data())
@@ -2692,6 +2808,10 @@ class CellPageTest(unittest.TestCase):
             "stn gStep": ["Refused on Day 1 0 Refused since the start 2"],
             "stn sig": ["None of the hand-offs on the dashboard’s list is addressed to Day 1.", "The list holds 2 hand-offs; 1 are addressed"],
             "sig 2": ["Addressed to Day 2 (1) picked up hand it on (Day 1 Notes)"],
+            "stn brief": ["The brief", "brief-check.py"],
+            "stn brev": ["In the cell: a chaperone"],
+            "stn splice": ["In the cell: splicing", "spliced out"],
+            "stn unrec": ["Step not recorded"],
         }
         # the panels that lack some of their words, by name first, then with the words each lacks
         self.assertEqual([k for k, words in want.items() if any(w not in out.get(k, "") for w in words)], [])
@@ -2699,6 +2819,9 @@ class CellPageTest(unittest.TestCase):
         # the panels with no words of their own beyond the station's: the track-reviewer and the defect-rater on a Day they
         # did not run; the rater lists no defects
         self.assertEqual(["Defects found here" in out["stn rater"], "It did not run on Day 1" in out["stn chap"]], [False, True])
+        # a station with no biology of its own says none: no "In the cell:" with nothing after it
+        self.assertEqual(["In the cell" in out["stn brief"], "In the cell" in out["stn unrec"]], [False, False])
+        self.assertEqual(sorted(k for k, v in out.items() if "undefined" in v), [])
 
     def test_the_cell_says_what_it_leaves_out(self):
         out = node(CELL_NOTE, cell_data())
@@ -2943,7 +3066,7 @@ def driver_cell_data():
 
 
 STATIONS = ["gene", "pa", "spec", "sa", "pool", "test", "ribo", "chap", "ko", "ci", "gate", "main", "close", "rater", "recheck", "bin",
-            "mhc", "mito", "loop", "gAud", "gRead", "gStep", "sig"]
+            "mhc", "mito", "loop", "gAud", "gRead", "gStep", "sig", "brief", "brev", "splice", "unrec"]
 # the cell in driver mode on graph 11's steps: what its strip, its stations, its marks, its counters and its panel show
 DRIVER_CELL = CELL_DOC.replace("BODY", r"""
   if (typeof ctx.cellDriverStations !== "function") return null;
@@ -2980,6 +3103,10 @@ DAY_CELL = CELL_DOC.replace("BODY", r"""
   const R = root(), E = ctx.cellEngine(ctx.model(ctx.DATA).cell, R, { reduced: true, at: { day: 1, paused: true, end: true } });
   return { day: E.counts().day, hidden: JSON.parse(process.argv[2]).filter(id => "hidden" in R.getElementById("s-" + id).attrs),
     drv: (R.querySelector(".wrap").attrs.class || "").split(" ").includes("drv") };
+""")
+# cellDriverStations() on each row given
+DRIVER_ROWS = CELL_DOC.replace("BODY", r"""
+  return typeof ctx.cellDriverStations !== "function" ? null : ctx.DATA.map(r => ctx.cellDriverStations(r));
 """)
 # rfxCellMount() on a page whose host gives a fake shadow root, for graph 11 empty, failed, drawn and with no cell
 RFX_CELL_MOUNT = CELL_DOC.replace("BODY", r"""
@@ -3194,10 +3321,33 @@ class DriverCellTest(unittest.TestCase):
         self.assertEqual(out["jumped"], True)
         self.assertEqual(out["mid"], ["1 of 2", "0 of 2", "0 of 1", "0 of 1"])
 
-    def test_without_steps_the_cell_opens_on_its_day_and_hides_no_station(self):
-        # a hold: the Day mode as it was before graph 11 used the cell
+    def test_without_steps_the_cell_opens_on_its_day_and_hides_only_the_empty_pile(self):
+        # the Day mode as it was before graph 11 used the cell, but for the pile of track-reviewer catches that name
+        # no step: Day 1 has no track-reviewer catch, so it is hidden
         out = node_with(DAY_CELL, cell_data(1), json.dumps(STATIONS))
-        self.assertEqual(out, dict(day=1, hidden=[], drv=False))
+        self.assertEqual(out, dict(day=1, hidden=["unrec"], drv=False))
+
+    def test_the_driver_cell_shows_the_spec_change_only_with_a_spec_pull_request(self):
+        pr, ses = dict(number=7, state="merged"), [dict(session="s-1", crashed=False, cost=0.1)]
+        rows = [dict(kind="spec", pr=pr, sessions=ses, parks=[]), dict(kind="spec", pr=None, sessions=ses, parks=[]),
+                dict(kind="track", pr=pr, sessions=ses, parks=[])]
+        out = node(DRIVER_ROWS, rows)
+        self.assertIsNotNone(out, "the page has no cellDriverStations")
+        self.assertEqual(len(out), 3)
+        new = ("brief", "brev", "splice", "unrec")
+        self.assertEqual([[s for s in new if s in got] for got in out], [["splice"], [], []])
+
+    def test_a_spec_steps_pull_request_pulses_the_spec_change(self):
+        runs = driver_runs_fixture(dict(run=3, of=15))
+        runs["steps"].append(dict(step="Day 23: the spec change", day=23, prefix="day-23/spec", fixes=0, crashes=0, pr=160,
+                                  merged="2026-11-13T10:30:00Z", parks=[], ended="merged",
+                                  sessions=[dict(session="s-9", start="2026-11-13T10:00:00Z", end="2026-11-13T10:20:00Z", cost=0.2, denials=0,
+                                                 fixes=0, crashed=False)]))
+        out = node(DRIVER_PULSES, dict(cell_data(1), reflex=views.reflex(dict(driver_runs=runs))))
+        self.assertIsNotNone(out, "the driver's cell keeps no trace")
+        # the stations each step pulses, splice alone: only on the spec step with a pull request
+        self.assertEqual([k for k, pr, p in out if "splice" in p], ["spec"])
+        self.assertEqual([[k, pr] for k, pr, _ in out if k == "spec"], [["spec", True]])
 
     def test_graph_11s_cell_is_mounted_only_with_steps_and_says_why_when_it_is_not(self):
         out = node(RFX_CELL_MOUNT, driver_cell_data())

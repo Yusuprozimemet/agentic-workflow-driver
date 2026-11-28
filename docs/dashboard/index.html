@@ -548,6 +548,11 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
             <path class="flow" d="M1050,220 H1230 V266"/>
             <path class="flow" d="M1230,312 V342"/>
             <path class="flow" d="M1230,378 V418"/>
+            <path class="flow" d="M462,372 H488"/>
+            <path class="flow" d="M528,360 H548 V244"/>
+            <path class="flow" d="M508,394 V424"/>
+            <path class="flow" d="M300,290 V346"/>
+            <path class="flow" d="M316,360 H382"/>
             <path class="arrow" d="M1225,262 l5,9 l5,-9 z"/>
             <path class="arrow" d="M1225,414 l5,9 l5,-9 z"/>
             <path class="flow" id="trunk" d="M1050,236 V260"/>
@@ -582,10 +587,31 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
               <text class="lbl" x="276" y="272" text-anchor="end">spec-auditor</text>
               <text class="sub" x="276" y="286" text-anchor="end">reading the template</text>
             </g>
+            <g class="stn" id="s-splice" tabindex="0" role="button" aria-label="The spec change, splicing">
+              <circle class="halo" cx="300" cy="360" r="26"/>
+              <rect class="shape" x="284" y="350" width="12" height="20" rx="3"/>
+              <rect class="shape" x="304" y="350" width="12" height="20" rx="3"/>
+              <path class="ink" d="M296,356 q4,-10 8,0"/>
+              <text class="lbl" x="276" y="358" text-anchor="end">The spec change</text>
+              <text class="sub" x="276" y="372" text-anchor="end">splicing</text>
+            </g>
             <g class="stn" id="s-pool" tabindex="0" role="button" aria-label="The promises, the transcripts">
               <rect class="soft" x="394" y="290" width="68" height="112" rx="8" style="fill:none;stroke-dasharray:3 4"/>
               <text class="lbl" x="428" y="420" text-anchor="middle">promises</text>
               <text class="sub" x="428" y="434" text-anchor="middle">the transcripts</text>
+            </g>
+            <g class="stn" id="s-brief" tabindex="0" role="button" aria-label="The brief, written by the main session">
+              <circle class="halo" cx="508" cy="372" r="30"/>
+              <rect class="shape" x="488" y="350" width="40" height="44" rx="4"/>
+              <path class="ink" d="M496,362 H520 M496,372 H520 M496,382 H512"/>
+              <text class="lbl" x="556" y="368" text-anchor="start">The brief</text>
+              <text class="sub" x="556" y="382" text-anchor="start">written by the main session</text>
+            </g>
+            <g class="stn" id="s-brev" tabindex="0" role="button" aria-label="Track-reviewer on the brief, a chaperone">
+              <circle class="halo" cx="508" cy="440" r="24"/>
+              <path class="dia" d="M508,424 L524,440 L508,456 L492,440 Z"/>
+              <text class="lbl" x="532" y="438" text-anchor="start">track-reviewer</text>
+              <text class="sub" x="532" y="452" text-anchor="start">reads the brief</text>
             </g>
             <g class="stn" id="s-test" tabindex="0" role="button" aria-label="A test that fails first, the negative control">
               <circle class="halo" cx="505" cy="220" r="50"/>
@@ -601,11 +627,16 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
               <text class="lbl" x="610" y="172" text-anchor="middle">implementer</text>
               <text class="sub" x="610" y="186" text-anchor="middle">the ribosome</text>
             </g>
-            <g class="stn" id="s-chap" tabindex="0" role="button" aria-label="Track-reviewer, the folding check">
+            <g class="stn" id="s-chap" tabindex="0" role="button" aria-label="Track-reviewer on the diff, the folding check">
               <circle class="halo" cx="770" cy="220" r="28"/>
               <path class="dia" d="M770,204 L786,220 L770,236 L754,220 Z"/>
               <text class="lbl" x="762" y="172" text-anchor="middle">track-reviewer</text>
-              <text class="sub" x="762" y="186" text-anchor="middle">folding check</text>
+              <text class="sub" x="762" y="186" text-anchor="middle">folding check · the diff</text>
+            </g>
+            <g class="stn" id="s-unrec" tabindex="0" role="button" aria-label="Step not recorded: track-reviewer catches whose line names no step">
+              <circle class="halo" cx="680" cy="305" r="20"/>
+              <circle class="soft" cx="680" cy="305" r="12" style="stroke-dasharray:3 4"/>
+              <text class="sub" x="680" y="329" text-anchor="middle">step not recorded</text>
             </g>
             <g class="stn" id="s-ko" tabindex="0" role="button" aria-label="Review and a planted bug, the knock-out">
               <circle class="halo" cx="815" cy="220" r="22"/>
