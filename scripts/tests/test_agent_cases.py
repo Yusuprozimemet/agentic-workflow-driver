@@ -101,6 +101,19 @@ class ReportTest(unittest.TestCase):
             agent_cases.report(key(), ["no"], None),
         )
 
+    def test_cases_from_more_than_one_day_are_all_counted(self):
+        # relabel.compare heads each Day's counts with "Day NN:" when the key spans Days; the
+        # count kept only the last Day's lines: 33 of the defect-rater's 91 entries.
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "day-45-example.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("## Notes\n- **Defect** — found: review · cause: spec · made: Day 45 · a typo.\n")
+        both = key() + agent_cases.relabel.entries(path)
+        right = RIGHT + [{"id": "D45-1", "stage": "before_merge", "cause": "spec", "made": "this"}]
+        lines, worst = agent_cases.report(both, [json.dumps(right)], None)
+        self.assertEqual("stage: 4 of 4 agree at worst (4)", lines[0])
+        self.assertEqual({"stage": 4, "cause": 4, "made": 4, "runs": 1}, worst)
+
 
 class RunTest(unittest.TestCase):
     """A scratch repository: the spec committed, then its Notes edited in the working tree."""
