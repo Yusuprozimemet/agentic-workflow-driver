@@ -4834,7 +4834,7 @@ const CELL_CARD = { sa: ["Spec-auditor", "known faults named"], chap: ["Track-re
 // The station a defect is drawn at, from who found it.
 function cellCatcher(f) {
   if (f === "auditor") return "sa";
-  if (f === "spec-change PR") return "spec";
+  if (f === "spec-change PR") return "splice";
   if (f === "track-reviewer") return "chap";
   if (f === "seen red") return "test";
   if (/^Track /.test(f)) return "ribo";
@@ -4842,6 +4842,15 @@ function cellCatcher(f) {
   if (f === "close" || f === "rehearsal") return "close";
   if (f === "evidence replay" || f === "dashboard") return "recheck";
   return "ko";
+}
+
+// The station a defect is drawn at: a recheck's at the spec change, the track-reviewer's at the read that caught it
+// (the brief or the diff), or apart when its line names neither; any other at its finder's station.
+function cellDrawnAt(d) {
+  var c = cellCatcher(d.found);
+  if (d.sub === "recheck") return "splice";
+  if (c === "chap") return d.sub === "brief" ? "brev" : d.sub === "diff" ? "chap" : "unrec";
+  return c;
 }
 
 /* Which steps of one Day of one_day have happened, and the step each defect is drawn in. `played` is the steps up to
@@ -4867,7 +4876,8 @@ function cellPlace(day) {
     var m = /^Track (\w+)$/.exec(f), c = cellCatcher(f), k = null, as = false;
     if (m && codeKeys.indexOf(m[1]) >= 0) k = m[1];
     else if (c === "sa") k = firstKey("audit");
-    else if (c === "spec") k = firstKey("spec");
+    // found by the spec-change pull request: at the spec change
+    else if (c === "splice") k = firstKey("spec");
     else if (c === "close" || c === "recheck") k = firstKey("close");
     else if (codeKeys.length) { k = codeKeys[rr++ % codeKeys.length]; as = true; }
     if (!k) k = firstKey("close") || (played.length ? played[played.length - 1].key : null);
@@ -4894,19 +4904,24 @@ function cellEngine(C, root, opts) {
 
   var P = { gene: [120, 190], pa: [213, 190], spec: [300, 190], sa: [300, 275], pool: [428, 346], test: [505, 220], ribo: [610, 220],
     chap: [770, 220], ko: [815, 220], ci: [860, 220], gate: [936, 220], out: [1050, 220], main: [1050, 220],
-    close: [1230, 290], rater: [1230, 360], recheck: [1230, 444], bin: [514, 516], mito: [720, 400], loop: [1126, 21], mhc: [936, 516], gAud: [170, 112], gRead: [250, 630], gStep: [1150, 220], sig: [560, 70] };
+    close: [1230, 290], rater: [1230, 360], recheck: [1230, 444], bin: [514, 516], mito: [720, 400], loop: [1126, 21], mhc: [936, 516], gAud: [170, 112], gRead: [250, 630], gStep: [1150, 220], sig: [560, 70],
+    brief: [508, 372], brev: [508, 440], splice: [300, 360], unrec: [680, 305] };
   var GD = { gAud: 'auditor-guard', gRead: 'read-guard', gStep: 'step-guard' };
   // where a fix's tag sits beside the check it strengthened: x, y, and the step to the next tag
   var FXP = { sa: [246, 302, -48], test: [482, 160, 48], chap: [762, 150, 0], ko: [815, 292, 0], spec: [360, 176, 0], ci: [866, 150, 0] };
   var INFO = {
     gene: { n: 'The goal', bio: 'the gene', what: 'plan.md, the one text everything else is copied from. It changes rarely, and only through a pull request of its own.' },
     pa: { n: 'Plan-auditor', bio: 'proofreading the gene', what: 'On the first Day of a phase it reads the phase’s specs against the plan and the code. It only reports.', agent: 'plan-auditor' },
-    spec: { n: 'The Day’s spec', bio: 'transcription', what: 'The Day’s promises, each tagged new (fails today) or hold (true today), each with the check that proves it. Its fixes merge first, as the spec-change pull request.' },
+    spec: { n: 'The Day’s spec', bio: 'transcription', what: 'The Day’s promises, each tagged new (fails today) or hold (true today), each with the check that proves it. What the auditors find in it is fixed at the spec change, below.' },
     sa: { n: 'Spec-auditor', bio: 'reading the template', what: 'Runs every check of the spec on the code as it is and tries to break every hold. Most defects are found here, before any code is written.', agent: 'spec-auditor' },
+    splice: { n: 'The spec change', bio: 'splicing', what: 'What the auditors found is fixed in the spec: the fixes are written, the spec-auditor reads them again (the recheck), and the spec-change pull request merges them. A promise replaced here is spliced out: cut from the spec, with the one that replaces it joined in its place.' },
     pool: { n: 'The promises', bio: 'the transcripts', what: 'One strand per promise of the Day. Each waits here until its track starts.' },
+    brief: { n: 'The brief', bio: '', what: 'For each track the main session writes it from the merged spec: the files, the changes, the tests and the spec’s exact expected outputs. brief-check.py checks that each name it quotes is in the file it names, and the track-reviewer reads it before the implementer starts.' },
+    brev: { n: 'Track-reviewer, on the brief', bio: 'a chaperone', what: 'Before the implementer starts, a fresh context greps the callers of what the brief changes, walks each fake’s states and works out each expected count. What it finds is fixed in the brief and recorded as a defect at the brief.', agent: 'track-reviewer' },
     test: { n: 'A test that fails first', bio: 'the negative control', what: 'A new test is seen red before its code exists. A test that passes before and after a change proves nothing.' },
     ribo: { n: 'Implementer', bio: 'the ribosome', what: 'Writes the code and the tests from the brief. It never commits or pushes.', agent: 'implementer' },
-    chap: { n: 'Track-reviewer', bio: 'the folding check', what: 'A fresh context reads the brief before the build and the diff after it, and checks each claim of the pull request.', agent: 'track-reviewer' },
+    chap: { n: 'Track-reviewer, on the diff', bio: 'the folding check', what: 'After the build, a fresh context reads the diff and checks each claim of the pull request against it.', agent: 'track-reviewer' },
+    unrec: { n: 'Step not recorded', bio: '', what: 'Track-reviewer catches whose Defect line names no step. The track-reviewer read the brief and then the diff, but the line does not say which read caught it, so it is drawn at neither. The step (at:) is recorded from Day 16.' },
     ko: { n: 'Review and a planted bug', bio: 'the knock-out', what: 'The main session reads the diff itself, then breaks each check on purpose once to see it fail, and puts the code back.', agent: 'main' },
     ci: { n: 'CI’s checks', bio: 'quality control', what: 'The required checks run on the open pull request. From Day 16 a fault they show is recorded as found by CI.' },
     gate: { n: 'The maintainer', bio: 'the membrane gate', what: 'Nothing leaves the cell without the maintainer’s merge. The merge is a go-ahead: CI and the auditors are the gate.' },
@@ -4933,7 +4948,8 @@ function cellEngine(C, root, opts) {
 
   function build(day) {
     var dyn = $('dyn'); dyn.replaceChildren();
-    var M = { actors: [], pulses: [], beats: [], marks: [], day: day, step: null, T: 0, nAs: 0, noStep: 0, fxN: 0, trA: [], tsA: [], dfA: [], prA: [], esA: [], seA: [], pkA: [], fxA: [] };
+    // `where` keeps each defect's station and time, in the order drawn, for trace()
+    var M = { actors: [], pulses: [], beats: [], marks: [], day: day, step: null, T: 0, nAs: 0, noStep: 0, fxN: 0, trA: [], tsA: [], dfA: [], prA: [], esA: [], seA: [], pkA: [], fxA: [], where: [] };
     var gT = S('g', {}, dyn), gB = S('g', {}, dyn), gV = S('g', {}, dyn), gD = S('g', {}, dyn);
     function mk(e, base, info) {
       var a = { el: e, base: base, seg: [], st: [], t0: null, t1: null, info: info };
@@ -4960,9 +4976,9 @@ function cellEngine(C, root, opts) {
       var c = S('circle', { r: 4.2, cx: 0, cy: 0 }, gD), a = mk(c, 'df' + (o.as ? ' as' : '') + repCls(o.d), { type: 'defect', d: o.d, as: o.as });
       var p = jit(id), b = binN++;
       at(a, tp, p[0], p[1]); go(a, tp + 0.8, tp + 1.8, 456 + (b % 12) * 10.6, 478 + Math.floor(b / 12) * 10.6);
-      a.st.push([tp + 1.8, 'bin']); M.dfA.push(a); if (o.as) M.nAs++;
+      a.st.push([tp + 1.8, 'bin']); M.dfA.push(a); if (o.as) M.nAs++; M.where.push([o.d.id, id, tp]);
     }
-    function spread(list, t0, t1, id) { list.forEach(function (o, i) { defect(o, t0 + (t1 - t0) * (i + 0.5) / list.length, id || catcher(o.d.found)); }); }
+    function spread(list, t0, t1, id) { list.forEach(function (o, i) { defect(o, t0 + (t1 - t0) * (i + 0.5) / list.length, id || cellDrawnAt(o.d)); }); }
     function vesicle(s, n, kind, tv, pore) {
       var g = S('g', {}, gV); S('circle', { r: 10, cx: 0, cy: 0, 'class': 'vs-o' }, g); S('circle', { r: 3.5, cx: 0, cy: 0, 'class': 'vs-i' }, g);
       var tx = S('text', { x: 15, y: 4, 'class': 'vs-t' }, g); tx.textContent = '#' + n + ' ' + (s.kind === 'code' ? s.key : s.kind);
@@ -5002,24 +5018,32 @@ function cellEngine(C, root, opts) {
       var ds = byStep[s.key] || [], N = s.name;
       M.marks.push({ t: t, name: N });
       if (s.kind === 'audit') {
-        var dur = Math.max(5, Math.min(16, 4 + ds.length * 0.15));
-        beat(t, N, 'Before anything is built, the auditors read Day ' + day.d + '’s spec against the code as it is today' + (ds.length ? ', and find ' + cplural(ds.length, 'defect') + ' in it.' : '.'),
+        // the recheck's catches are the spec-auditor's second read, of the fixes, at the spec change
+        var rc0 = ds.filter(function (o) { return o.d.sub === 'recheck'; }), ds0 = ds.filter(function (o) { return o.d.sub !== 'recheck'; });
+        var dur = Math.max(5, Math.min(16, 4 + ds0.length * 0.15));
+        beat(t, N, 'Before anything is built, the auditors read Day ' + day.d + '’s spec against the code as it is today' + (ds0.length ? ', and find ' + cplural(ds0.length, 'defect') + ' in it.' : '.'),
           'In the cell: proofreading. The template is checked inside the nucleus before any copy leaves it.');
         if (hasAgent('plan-auditor')) pulse('pa', t + 0.3, t + 2);
-        pulse('sa', t + 1.2, t + dur - 0.4); spread(ds, t + 1.5, t + dur - 1.6);
+        pulse('sa', t + 1.2, t + dur - 0.4); spread(ds0, t + 1.5, t + dur - 1.6);
+        if (rc0.length) {
+          beat(t + dur, N, 'The fixes are written into the spec, and the spec-auditor reads them again: the recheck finds ' + cplural(rc0.length, 'defect') + '.',
+            'In the cell: splicing. The draft is cut and rejoined before it leaves the nucleus.');
+          pulse('splice', t + dur + 0.2, t + dur + 2.8); pulse('sa', t + dur + 0.3, t + dur + 2.4); spread(rc0, t + dur + 0.5, t + dur + 2.5, 'splice');
+          dur += 3;
+        }
         t += dur;
       } else if (s.kind === 'spec') {
         var first = !specDone; specDone = true;
-        beat(t, N, first ? 'The spec-change pull request' + prTxt(s) + ' puts the fixes into the spec and sets the Day’s ' + cplural(day.crit.length, 'promise') + '.'
+        beat(t, N, first ? 'The spec-change pull request' + prTxt(s) + ' merges the fixes and sets the Day’s ' + cplural(day.crit.length, 'promise') + '.'
           : 'Another spec-change pull request' + prTxt(s) + ': the spec is corrected while the Day is open.',
-        first ? 'In the cell: transcription. The corrected template is copied into transcripts, one for each promise, and they leave through the pores.'
-          : 'In the cell: the template is repaired, and what is built from now on follows the repair.');
-        pulse('spec', t, t + 2.6);
+        first ? 'In the cell: splicing. The draft is cut and rejoined before it leaves the nucleus; then one transcript for each promise leaves through the pores.'
+          : 'In the cell: splicing again. The template is repaired, and what is built from now on follows the repair.');
+        if (first) { pulse('spec', t, t + 0.8); pulse('splice', t + 0.4, t + 2.6); } else pulse('splice', t, t + 2.6);
         if (first) day.crit.forEach(function (c, j) {
           var p = S('g', {}, gT); S('rect', { x: -8, y: -6, width: 16, height: 11 }, p); S('path', { d: 'M-7,0 q1.75,-5 3.5,0 t3.5,0 t3.5,0 t3.5,0' }, p); if (c[2] === 'replaced') S('ellipse', { cx: 0, cy: -1, rx: 9.5, ry: 5.5, 'class': 'ring' }, p);
           var a = mk(p, 'tr ' + c[1] + (c[2] === 'replaced' ? ' gone' : ''), { type: 'crit', c: c });
           var ts = t + 0.4 + j * Math.min(0.2, 3 / day.crit.length);
-          at(a, ts, P.spec[0], P.spec[1] + 30); go(a, ts, ts + 0.7, 374, [310, 340, 370][j % 3]); go(a, ts + 0.7, ts + 1.3, 405 + (j % 4) * 15, 301 + Math.floor(j / 4) * 13);
+          at(a, ts, P.splice[0], P.splice[1]); go(a, ts, ts + 0.7, 374, [310, 340, 370][j % 3]); go(a, ts + 0.7, ts + 1.3, 405 + (j % 4) * 15, 301 + Math.floor(j / 4) * 13);
           M.trA.push(a);
         });
         spread(ds, t + 0.5, t + 2.5);
@@ -5028,22 +5052,27 @@ function cellEngine(C, root, opts) {
       } else if (s.kind === 'code') {
         var cs = day.crit.filter(function (c) { return c[3] === s.key; }), m = cs.length;
         var nNew = cs.filter(function (c) { return c[1] === 'new'; }).length, nHold = m - nNew;
-        var B = { brief: [], red: [], build: [], diff: [], ko: [], ci: [] }, alt = 0;
+        // the track-reviewer's catches by the read that caught them; `none`, those whose line names no read. Any other
+        // finder not listed is drawn at its own station during the build.
+        var B = { brief: [], red: [], build: [], diff: [], ko: [], ci: [], none: [] };
         ds.forEach(function (o) {
           var c = catcher(o.d.found), sub = o.d.sub;
-          if (c === 'chap') B[sub === 'brief' ? 'brief' : sub === 'diff' ? 'diff' : (alt++ % 2 ? 'diff' : 'brief')].push(o);
+          if (c === 'chap') B[sub === 'brief' ? 'brief' : sub === 'diff' ? 'diff' : 'none'].push(o);
           else if (c === 'test') B.red.push(o); else if (c === 'ribo') B.build.push(o); else if (c === 'ci') B.ci.push(o);
-          else if (c === 'ko') B.ko.push(o); else B.brief.push(o);
+          else if (c === 'ko') B.ko.push(o); else B.build.push(o);
         });
-        beat(t, N, N + ': the main session writes the brief, and the track-reviewer reads it before the implementer starts.',
+        beat(t, N, N + ': the main session writes the brief from the merged spec, brief-check.py checks it, and the track-reviewer reads it before the implementer starts.',
           'In the cell: a chaperone checks the instructions before the ribosome begins.');
-        pulse('chap', t + 0.2, t + 1.6);
-        B.brief.forEach(function (o, i) { defect(o, t + 0.4 + 1.1 * (i + 0.5) / B.brief.length, catcher(o.d.found) === 'chap' ? 'chap' : catcher(o.d.found)); });
+        pulse('brief', t + 0.1, t + 0.9); pulse('brev', t + 0.6, t + 1.6);
+        B.brief.forEach(function (o, i) { defect(o, t + 0.4 + 1.1 * (i + 0.5) / B.brief.length, 'brev'); });
         if (!s.prs.length) {
           ['red', 'build', 'diff', 'ko', 'ci'].forEach(function (k) { spread(B[k], t + 1.2, t + 2.2); });
+          spread(B.none, t + 1.2, t + 2.2, 'unrec');
           beat(t + 1.7, N, N + ' has no merged pull request yet.', 'In the cell: the ribosome has not finished with these transcripts.');
           t += 3.2; return;
         }
+        // this track's promises come to the brief before their tests
+        cs.forEach(function (c) { var tr = findTr(c[0]); if (tr) go(tr, t + 1.1, t + 1.7, P.brief[0], P.brief[1]); });
         beat(t + 1.7, N, m ? (nNew ? cplural(nNew, 'new test') + (nNew === 1 ? ' is' : ' are') + ' written and seen failing before any code exists' : 'No new test here') + (nHold ? '; ' + cplural(nHold, 'hold test') + (nHold === 1 ? ' is' : ' are') + ' true already and must stay true.' : '.')
           : N + ' carries no promise of its own; its tests still run before the code changes.',
         'In the cell: the negative control. A test that cannot say no proves nothing.');
@@ -5069,9 +5098,12 @@ function cellEngine(C, root, opts) {
         var bg = S('g', {}, gB); S('circle', { r: 11, cx: 0, cy: 0 }, bg); S('circle', { r: 5, cx: 8, cy: -7 }, bg); S('circle', { r: 5, cx: -8, cy: 6 }, bg);
         var bl = mk(bg, 'bl', { type: 'code', step: s, m: m });
         at(bl, t + 7.0, 694, 220); go(bl, t + 7.0, t + 7.5, P.chap[0], P.chap[1]);
-        beat(t + 7.0, N, 'The track-reviewer reads the diff and checks each claim of the pull request against it.',
+        var k0 = B.none.length;
+        beat(t + 7.0, N, 'The track-reviewer reads the diff and checks each claim of the pull request against it.' + (k0 === 1
+          ? ' One of its catches on this track names no step: it is drawn apart, as step not recorded.'
+          : k0 > 1 ? ' ' + k0 + ' of its catches on this track name no step: they are drawn apart, as step not recorded.' : ''),
           'In the cell: the folding check. A misfolded protein is caught here, before it travels.');
-        pulse('chap', t + 7.3, t + 8.5); spread(B.diff, t + 7.5, t + 8.4);
+        pulse('chap', t + 7.3, t + 8.5); spread(B.diff, t + 7.5, t + 8.4, 'chap'); spread(B.none, t + 7.5, t + 8.4, 'unrec');
         go(bl, t + 8.5, t + 8.9, P.ko[0], P.ko[1]);
         beat(t + 8.5, N, 'The main session reads the diff itself, then plants a bug on purpose to see a check fail, and takes it out again.',
           'In the cell: the knock-out. Break the product once and watch whether the cell notices.');
@@ -5193,6 +5225,8 @@ function cellEngine(C, root, opts) {
       var v = S('g', {}, g); S('circle', { r: 10, cx: 0, cy: 0, 'class': 'vs-o' }, v); S('circle', { r: 3.5, cx: 0, cy: 0, 'class': 'vs-i' }, v);
       S('text', { x: 15, y: 4, 'class': 'vs-t' }, v).textContent = '#' + r.pr.number;
       var a = mk(v, 'vs k-code', 's' + i + 'r');
+      // a spec change's pull request is spliced before it leaves the nucleus
+      if (r.kind === 'spec') pulse('splice', t, t + 0.8);
       at(a, t, r.sessions.length ? st : 'spec'); go(a, t + 0.2, t + 1.0, 'ci'); pulse('ci', t + 1.0, t + 2.0);
       go(a, t + 2.0, t + 2.6, 'gate'); pulse('gate', t + 2.4, t + 3.4);
       if (merged) { go(a, t + 3.4, t + 4.0, 'main'); a.st.push([t + 4.0, 'merged']); pulse('main', t + 4.0, t + 4.8); }
@@ -5359,7 +5393,7 @@ function cellEngine(C, root, opts) {
     if (!info) out.push(tip('s' + i), h('dl', null, row('How it ended', r.end), row('In all', r.end_sub)), h('p', { class: 'none' }, 'Click anything in the cell to see what it is.'));
     else if (info.type === 'stn') {
       var I = INFO[info.id];
-      out.push(h('h2', null, I.n), h('p', { class: 'bio' }, 'In the ' + (I.body ? 'body' : 'cell') + ': ' + I.bio), h('p', null, I.what), cardHtml(info.id), filesHtml(info.id), back);
+      out.push(h('h2', null, I.n), I.bio ? h('p', { class: 'bio' }, 'In the ' + (I.body ? 'body' : 'cell') + ': ' + I.bio) : null, h('p', null, I.what), cardHtml(info.id), filesHtml(info.id), back);
     } else out.push(tip(info.k), back);
     $('panel').replaceChildren.apply($('panel'), [out].flat(Infinity).filter(function (x) { return x != null && x !== false; }));
     render();
@@ -5371,7 +5405,7 @@ function cellEngine(C, root, opts) {
     STN.forEach(function (id) { stnEl[id].classList.toggle('sel', id === selStn); });
     if (!info) {
       var by = {}, order = [];
-      day.defects.forEach(function (d) { var c = d.step === 'after' ? 'after' : catcher(d.found); if (!by[c]) { by[c] = 0; order.push(c); } by[c]++; });
+      day.defects.forEach(function (d) { var c = d.step === 'after' ? 'after' : cellDrawnAt(d); if (!by[c]) { by[c] = 0; order.push(c); } by[c]++; });
       order.sort(function (a, b) { return by[b] - by[a]; });
       var mx = order.length ? by[order[0]] : 1;
       out.push(h('h2', null, 'Day ' + day.d), h('p', null, day.title),
@@ -5389,7 +5423,7 @@ function cellEngine(C, root, opts) {
         h('p', { class: 'none' }, 'Click anything in the cell to see what it is.'));
     } else if (info.type === 'stn') {
       var I = INFO[info.id], ag = I.agent ? day.ag.filter(function (a) { return a[0] === I.agent; })[0] : null;
-      out.push(h('h2', null, I.n), h('p', { class: 'bio' }, 'In the ' + (I.body ? 'body' : 'cell') + ': ' + I.bio), h('p', null, I.what));
+      out.push(h('h2', null, I.n), I.bio ? h('p', { class: 'bio' }, 'In the ' + (I.body ? 'body' : 'cell') + ': ' + I.bio) : null, h('p', null, I.what));
       out.push(cardHtml(info.id), fixHtml(info.id, day.d)); var FILES = filesHtml(info.id);
       if (info.id === 'mito') {
         out.push(h('dl', null, row('Day ' + day.d + ' in all', money(day.tot.cost)), row('Replies', day.tot.replies), row('Heat: re-reading a session past 150,000 tokens', money(BIO.heat[day.d] || 0))),
@@ -5419,7 +5453,7 @@ function cellEngine(C, root, opts) {
       } else {
         if (ag) out.push(h('dl', null, row('Replies on Day ' + day.d, ag[3]), row('Cost at list prices', money(ag[4]))), I.agent === 'main' ? h('p', { class: 'none' }, 'The main session’s figures cover every step of the Day, not this one alone.') : null);
         else if (I.agent) out.push(h('p', { class: 'none' }, 'It did not run on Day ' + day.d + ', or its session was not recorded.'));
-        var list = info.id === 'bin' ? day.defects.filter(function (d) { return d.step !== 'after'; }) : day.defects.filter(function (d) { return catcher(d.found) === info.id; });
+        var list = info.id === 'bin' ? day.defects.filter(function (d) { return d.step !== 'after'; }) : day.defects.filter(function (d) { return cellDrawnAt(d) === info.id; });
         if (info.id !== 'pa' && info.id !== 'rater') out.push(h('h3', null, (info.id === 'bin' ? 'All of them' : 'Defects found here') + ' (' + list.length + ')'), defList(list));
       }
       out.push(FILES, back);
@@ -5483,6 +5517,12 @@ function cellEngine(C, root, opts) {
     curDay = day;
     model = build(day); T = t0 || 0; curBeat = null; playing = !paused;
     $('scrub').max = model.T;
+    // the pile of track-reviewer catches that name no read is drawn only on a Day that has one in a track
+    var pl = cellPlace(day), nUn = 0;
+    pl.played.forEach(function (s) {
+      if (s.kind === 'code') (pl.byStep[s.key] || []).forEach(function (o) { if (catcher(o.d.found) === 'chap' && o.d.sub !== 'brief' && o.d.sub !== 'diff') nUn++; });
+    });
+    if (nUn) stnEl.unrec.removeAttribute('hidden'); else stnEl.unrec.setAttribute('hidden', '');
     $('specLbl').textContent = 'Day ' + day.d + '’s spec';
     $('mitoFig').textContent = money(day.tot.cost) + ' · ' + day.tot.replies + ' replies';
     var ht = BIO.heat[day.d] || 0, hg = $('heatG'), gd = BIO.guards[day.d] || {}, hn = ht / day.tot.cost > 0.25 ? 3 : ht / day.tot.cost > 0.12 ? 2 : ht >= 0.5 ? 1 : 0;
@@ -5622,7 +5662,7 @@ function cellEngine(C, root, opts) {
   // how many of its known cases each checking agent answers: an arc round its station, shown with the learning layer;
   // the defect-rater's has no total in its case set, so it has no arc
   (function () {
-    var g = $('learnG'), lab = { sa: [300, 316, 'middle'], chap: [746, 256, 'end'], ci: [868, 266, 'start'], rater: [1204, 382, 'end'] };
+    var g = $('learnG'), lab = { sa: [322, 300, 'start'], chap: [746, 256, 'end'], ci: [868, 266, 'start'], rater: [1204, 382, 'end'] };
     Object.keys(LEARN.cards).forEach(function (k) {
       var c = LEARN.cards[k], p = P[k]; if (!p || !lab[k] || typeof c.n !== 'number' || !c.of) return;
       var R = k === 'ci' ? 23 : 20, Cr = 2 * Math.PI * R;
@@ -5649,12 +5689,20 @@ function cellEngine(C, root, opts) {
     counts: function () {
       return { step: curStep, stations: model.stations.slice(), sessions: model.seA.length, crashed: model.crA.length, parks: model.pkA.length, prs: model.prA.length,
         marks: model.marks.map(function (m) { return m.name; }), paths: model.actors.map(function (a) { return a.path.slice(); }) };
-    }
+    },
+    // the step's pulses, each [station, from, to]
+    trace: function () { return { pulses: model.pulses.map(function (p) { return p.slice(); }) }; }
   };
   return {
     open: function (n) { var D = DAYS.filter(function (x) { return x.d === n; })[0]; if (D && D !== curDay) { pick(D, 0, true); T = model.T; render(); } },
     show: function (info) { show(info); },
-    counts: function () { return { day: model.day.d, promises: model.trA.length, tests: model.tsA.length, defects: model.dfA.length, prs: model.prA.length, assumed: model.nAs, fixes: model.fxA.length }; }
+    counts: function () { return { day: model.day.d, promises: model.trA.length, tests: model.tsA.length, defects: model.dfA.length, prs: model.prA.length, assumed: model.nAs, fixes: model.fxA.length }; },
+    // where each defect was drawn and when, the beats, and each promise strand's first place, for the Day shown
+    trace: function () {
+      return { where: model.where.map(function (w) { return w.slice(); }), beats: model.beats.map(function (b) { return { t: b.t, say: b.say, bio: b.bio }; }),
+        strands: model.trA.map(function (a) { return [a.info.c[0], a.seg[0][2], a.seg[0][3]]; }),
+        paths: model.trA.map(function (a) { return [a.info.c[0], a.seg.map(function (g) { return [g[4], g[5]]; })]; }) };
+    }
   };
 }
 
@@ -5718,12 +5766,14 @@ function rfxCellMount(M, $, env) {
 const CELL_DRIVER_AT = { spec: "sa", track: "ribo", close: "close", review: "ci" };
 
 /* The stations a step the driver started used, sorted: the spec and main always (it reads main and the spec and
-   picks the step); with a session, its kind's stations and the cost; with a pull request, CI and the gate; with a
-   park, the gate. */
+   picks the step); with a session, its kind's stations and the cost; with a pull request, CI and the gate, and on a
+   spec change the splice it merges; with a park, the gate. The brief, its reviewer and the pile of catches that name
+   no step are a Day's, never drawn here. */
 function cellDriverStations(r) {
   const on = new Set(["spec", "main"]), kinds = { spec: ["sa"], track: ["test", "ribo", "ko"], close: ["close"], review: ["ci"] };
   if ((r.sessions || []).length) { (kinds[r.kind] || []).forEach(s => on.add(s)); on.add("mito"); }
   if (r.pr) { on.add("ci"); on.add("gate"); }
+  if (r.pr && r.kind === "spec") on.add("splice");
   if ((r.parks || []).length) on.add("gate");
   return [...on].sort();
 }
