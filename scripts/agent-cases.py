@@ -147,8 +147,12 @@ def report(key, replies, recorded):
         try:
             if got is None:
                 raise SystemExit("no JSON array in the reply")
-            found = [COUNT.match(line) for line in relabel.compare(key, got)]
-            runs.append({m.group(1): (int(m.group(2)), int(m.group(3))) for m in found if m})
+            # Over more than one Day, compare prints each Day's counts: add them up.
+            run = {}
+            for m in filter(None, (COUNT.match(line) for line in relabel.compare(key, got))):
+                agree, total = run.get(m.group(1), (0, 0))
+                run[m.group(1)] = (agree + int(m.group(2)), total + int(m.group(3)))
+            runs.append(run)
         except SystemExit as e:
             lines.append(f"run {n}: counted as 0 ({e})")
             runs.append(None)
