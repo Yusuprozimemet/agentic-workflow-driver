@@ -475,7 +475,7 @@ details.bends{margin-top:10px;font-size:13px;color:var(--ink-2)}
 details.bends summary{cursor:pointer;color:var(--ink-2)}
 details.bends .note{margin:8px 0 0;max-width:110ch}
 .byhand{font-family:var(--sans);font-size:10.5px;fill:var(--learn);font-style:italic}
-/* graph 11's cell, in driver mode: a strip of the driver's steps, and only the stations a step used (the user agent's
+/* graph 11's cell, in driver mode: a strip of the trial project's Days, and only the stations a Day's steps used (the user agent's
    rule for [hidden] does not reach SVG) */
 [hidden]{display:none}
 .drv .body-only,.drv #lgHand{display:none}
@@ -1104,9 +1104,9 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
 
   <section class="graph" id="rfx">
   <div class="graph-head">
-    <p class="graph-n">Graph 11 · each step the driver started, replayed as a cell</p>
+    <p class="graph-n">Graph 11 · each Day the driver worked on, replayed as a cell</p>
     <h2>Can it run without a person?</h2>
-    <p class="graph-say">Pick a step in the row of small cells and press play: only the stations that step used are drawn.</p>
+    <p class="graph-say">Pick a Day in the row of small cells and press play: its steps are replayed in order, and only the stations they used are drawn.</p>
   </div>
   <div class="figs" id="rfx-figs"></div>
   <div class="l2" id="rfx-l2" hidden></div>
@@ -1114,8 +1114,8 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
   <details class="under" id="rfx-under"><summary><b>Under the picture</b><span class="under-n" id="rfx-under-n"></span></summary>
   <p class="hint" id="rfx-hint"></p>
   <details class="exact"><summary>How to read it</summary>
-    <p class="read">Each small cell in the row is one step the driver started, in the order it started them, coloured by how the step ended: merged with no park, parked for the maintainer, parked by a fault, or still open. Pick one, and the big cell replays that step.</p>
-    <p class="read">Play shows the driver reading the project's main and its spec and picking the step; each session it ran, at the station that does that kind of work; a session that crashed, as a cross where it stopped; a park, which goes to the membrane and waits there for a person; and the pull request, through CI's checks to the maintainer and, once merged, out to main. A station the step did not use is not drawn.</p>
+    <p class="read">Each small cell in the row is one of the trial project's Days that the driver worked on, in Day order, coloured by how its last step ended: merged with no park, parked for the maintainer, parked by a fault, or still open; the step the driver started when every Day was done has a cell of its own, last. Pick one, and the big cell replays that Day's steps, one after another.</p>
+    <p class="read">Play shows, for each step of the Day in turn, the driver reading the project's main and its spec and picking the step; each session it ran, at the station that does that kind of work; a session that crashed, as a cross where it stopped; a park, which goes to the membrane and waits there for a person; and the pull request, through CI's checks to the maintainer and, once merged, out to main. A station none of the Day's steps used is not drawn.</p>
     <p class="read">The go-ahead to merge is the maintainer's at every pull request: the plan requires it, so it is drawn on every step and is not a park. "Without a person" here means without a park, no more. The Days and the pull request numbers are those of the project the driver ran on, not this repository's.</p>
     <p class="keys"><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end merged" cx="6" cy="6" r="5"/></svg>merged with no park</span><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end fixed" cx="6" cy="6" r="5"/></svg>merged after fixing itself</span><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end maint" cx="6" cy="6" r="5"/></svg>parked for the maintainer</span><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end fault" cx="6" cy="6" r="5"/></svg>parked by a fault</span><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end still" cx="6" cy="6" r="5"/></svg>still open</span><span id="rfx-l2-k" hidden><span class="l2-key" aria-hidden="true"><i class="box run"></i><i class="box"></i><i class="box"></i></span>the trial for level 2: one box for each pull request in a row with no change asked; <span id="rfx-l2-of"></span> before the driver merges</span></p>
     <p class="stamp" id="rfx-stamp"></p>

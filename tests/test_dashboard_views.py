@@ -3440,6 +3440,39 @@ class ReflexTest(unittest.TestCase):
         )
         self.assertEqual(r["level_2"], {"run": 0, "of": 15})
 
+    def test_the_cells_words_say_one_small_cell_per_day_of_the_trial_project(self):
+        # the four steps the page's cell tests replay: a track and a close on Day 13, a step with no Day, a step on
+        # Day 22; then the step with no Day alone
+        data = runs_data()
+        steps = data["driver_runs"]["steps"]
+        steps[4]["day"] = 22
+        data["driver_runs"]["steps"] = [steps[0], steps[2], steps[3], steps[4]]
+        r = self.views().reflex(data)
+        days = re.findall(
+            r", on (\d+ Days?) of the trial project, one small cell per Day\.", r["aria"]
+        )
+        self.assertEqual(days, ["2 Days"])
+        self.assertEqual(
+            r["aria"],
+            "4 steps the driver started, on 2 Days of the trial project, one small cell per Day. "
+            "1 of the 3 that ended needed no park; 2 parks stopped a step for a person.",
+        )
+        self.assertEqual(r["hint"][:40], "Pick a Day in the row of small cells: it")
+        self.assertEqual(
+            r["hint"],
+            "Pick a Day in the row of small cells: its steps are replayed in order. Click a station or a moving "
+            "mark for its session, its park or its pull request. Only 4 steps on 2 dates are counted: the picture "
+            "is true, and proves little yet.",
+        )
+        data["driver_runs"]["steps"] = [steps[3]]
+        aria = self.views().reflex(data)["aria"]
+        self.assertEqual(aria.split(". ")[0], "1 step the driver started, one small cell per Day")
+        self.assertEqual(
+            aria,
+            "1 step the driver started, one small cell per Day. "
+            "0 of the 1 that ended needed no park; 1 park stopped a step for a person.",
+        )
+
     def test_with_the_run_log_or_the_data_branch_missing_it_says_so_and_draws_nothing(self):
         v = self.views()
         self.assertEqual(

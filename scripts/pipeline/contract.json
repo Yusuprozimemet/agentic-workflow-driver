@@ -527,7 +527,7 @@
     "graph": "Graph 10"
   },
   "reflex": {
-    "what": "The driver's steps, each replayed as a cell.",
+    "what": "The driver's steps, replayed as a cell per Day of the trial project.",
     "made_by": "spec_drift_view_reflex:reflex",
     "read_by": [],
     "drawn_by": [
