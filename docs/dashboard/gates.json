@@ -199,5 +199,6 @@
 {"date":"2026-11-28","day":null,"gate":"hooks","runs":11,"replies":20,"context":1173051,"output":4724,"cost":1.6537},
 {"date":"2026-11-28","day":null,"gate":"seen red","runs":84,"replies":138,"context":12810574,"output":154163,"cost":10.0431},
 {"date":"2026-11-28","day":null,"gate":"track-reviewer","runs":14,"replies":739,"context":70373895,"output":579448,"cost":42.329},
+{"date":"2026-11-29","day":null,"gate":"break on purpose","runs":3,"replies":6,"context":1042867,"output":4756,"cost":0.3832},
 {"date":"2026-11-29","day":null,"gate":"track-reviewer","runs":0,"replies":4,"context":468092,"output":9599,"cost":0.3344}
 ]
