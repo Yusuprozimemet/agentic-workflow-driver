@@ -825,7 +825,7 @@ function model(DATA) {
     const R = DATA.reflex;
     if (!R) return { empty: "the driver's run log is not counted for this project yet, so no step is drawn." };
     if (R.missing) return { empty: R.missing };
-    return (R.rows || []).length ? R : { empty: "the driver has started no step yet, so there is no step to replay." };
+    return (R.rows || []).length ? R : { empty: "the driver has started no step yet, so there is no step to list." };
   }
   function mrgGraph() {
     const G = DATA.merge_graph;
@@ -4085,9 +4085,9 @@ function actDraw(A, get, onDay, onDate) {
   return fig;
 }
 
-/* Graph 11 around its cell: the figures, the trial for level 2, and the folded lists. Every figure and sentence is
-   made in Python (spec_drift_views.reflex); the steps themselves are replayed in the cell, a Day at a time (rfxCellMount). The Days
-   are the driven project's, so the page's Day buttons are not wired here. */
+/* Graph 11: the figures, the trial for level 2, the table of steps and the folded lists. Every figure, sentence and
+   cell is made in Python (spec_drift_views.reflex). The Days are the driven project's, so the page's Day buttons are
+   not wired here. */
 function rfxDraw(R, get) {
   const $ = id => get("rfx-" + id), L2 = R.level_2, T = (R.tips || {}).l2, bar = $("l2");
   $("figs").replaceChildren(...R.figs.map(f => h("div", null, h("span", { class: "num" }, f.num, f.small ? h("small", null, f.small) : null),
@@ -4105,12 +4105,35 @@ function rfxDraw(R, get) {
   const ask = L2 && L2.of ? L2.of : null;
   $("l2-of").textContent = ask == null ? "" : String(ask);
   $("l2-k").hidden = ask == null;
-  $("cell-host").setAttribute("aria-label", R.aria);
+  // the table: a row a step, a heavier line where the project's Day changes, a dash for nothing, and a row of totals
+  const TB = R.table, num = [0, 3, 4], cell = v => v == null ? h("span", { class: "nil" }, "—") : typeof v === "number" ? comma(v) : v;
+  $("steps-n").textContent = TB.summary;
+  $("table").setAttribute("aria-label", R.aria);
+  $("table").replaceChildren(
+    h("thead", null, h("tr", null, TB.head.map((x, k) => h("th", { scope: "col", class: num.includes(k) ? "r" : null }, x)))),
+    h("tbody", null, TB.rows.map(r => h("tr", { class: r.first ? "rfx-row first" : "rfx-row" }, r.cells.map((v, k) =>
+      h("td", { class: num.includes(k) ? "r" : null }, k === 7 ? h("span", { class: "end " + r.fin }, v) : cell(v)))))),
+    h("tfoot", null, h("tr", { class: "rfx-foot" }, TB.foot.map((v, k) =>
+      h("td", { class: k === 2 || k === 3 ? "r" : null, colspan: k === 1 ? 2 : null }, v == null ? null : typeof v === "number" ? comma(v) : v)))));
+  $("steps").hidden = false; $("none").hidden = true;
   $("hint").textContent = R.hint;
   $("stamp").textContent = R.stamp.charAt(0).toUpperCase() + R.stamp.slice(1);
   $("finds").replaceChildren(...R.finds.map(([c, b, t]) => h("li", { class: c || null }, h("b", null, b), " ", t)));
   $("bends").replaceChildren(...R.bends.map(([b, t]) => h("li", null, h("b", null, b), " ", t)));
   return bar;
+}
+
+/* Graph 11, drawn or not: with no step to list, or a model that failed, the table's fold is hidden and #rfx-none says
+   why, and a failure is logged. It returns true when it drew. */
+function rfxShow(R, get) {
+  const none = text => { get("rfx-steps").hidden = true; get("rfx-none").textContent = text; get("rfx-none").hidden = false; return false; };
+  if (R.error) { console.error(`rfx: ${R.error}`); return none(`This graph could not be drawn: ${R.error}`); }
+  if (R.empty) return none(`Not measured yet: ${R.empty}`);
+  try { rfxDraw(R, get); return true; } catch (e) {
+    const why = (e && e.message) || e;
+    console.error(`rfx: ${why}`);
+    return none(`This graph could not be drawn: ${why}`);
+  }
 }
 
 /* A link to a graph folded under its new drawing (#g1, #g2, #g6, #g7, #g10) opens every fold around it, and
@@ -4373,15 +4396,9 @@ function draw(M, DATA) {
   try {
     cellMount(M, $, onDay, cellEnv);
   } catch (e) { console.error(`cell: ${(e && e.message) || e}`); }
-  /* Graph 11: its figures (rfxDraw), then each of the trial project's Days replayed in a cell of its own (rfxCellMount),
-     which says on #rfx-cell-none why it is not drawn. Its Days are the driven project's, so it takes no Day button. */
-  if (!M.rfx.error && !M.rfx.empty) {
-    try { rfxDraw(M.rfx, $); } catch (e) {
-      const why = (e && e.message) || e;
-      put("rfx-figs", h("p", { class: "load-error" }, `This graph could not be drawn: ${why}`)); console.error(`rfx: ${why}`);
-    }
-  }
-  try { rfxCellMount(M, $, cellEnv); } catch (e) { console.error(`rfx: ${(e && e.message) || e}`); }
+  /* Graph 11: its figures and its table of steps, or the reason it has none. Its Days are the driven project's, so it
+     takes no Day button. */
+  try { rfxShow(M.rfx, $); } catch (e) { console.error(`rfx: ${(e && e.message) || e}`); }
 
   /* Graph 1 */
   graph("g1", (m, mark) => {
@@ -4888,24 +4905,10 @@ function cellPlace(day) {
 
 /* The cell's engine on M.cell (`C`), in the shadow root `root`. `opts`: `reduced`, no motion; `raf`, the frame
    scheduler, none where nothing moves; `at`, the Day it opens on ({ day, paused, end }). It returns open(day), which
-   shows that Day at its end, paused; show(info), which opens a panel; and counts(), what the Day shown has drawn.
-   With `opts.steps` (graph 11's model) it is in driver mode: its strip is the trial project's Days, it opens on the
-   highest at its end, open(d) opens Day d (null: the steps with no Day), and counts() says what that Day drew. */
+   shows that Day at its end, paused; show(info), which opens a panel; and counts(), what the Day shown has drawn. */
 function cellEngine(C, root, opts) {
   'use strict';
   var DAYS = C.days, LEARN = C.learn, BIO = C.bio, EXTRA = C.extra, NS = SVG_NS, start = opts.at || {}, reduced = !!opts.reduced, raf = opts.raf || null;
-  // driver mode: `opts.steps` is graph 11's (reflex's rows, tips and level 2), and the cell replays one of the trial
-  // project's Days at a time, its steps one after another
-  var DRV = opts.steps || null, ROWS = DRV ? DRV.rows || [] : [], TIPS = DRV ? DRV.tips || {} : {}, curDDay = null;
-  // the trial project's Days: one entry per numeric Day, in order, each with its steps in the run log's order; the
-  // steps with no Day are an entry of their own, last
-  var DDAYS = (function () {
-    var by = {}, none = [], out = [];
-    ROWS.forEach(function (r, i) { if (typeof r.day === 'number') (by[r.day] = by[r.day] || []).push(i); else none.push(i); });
-    Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).forEach(function (d) { out.push({ d: d, rows: by[d] }); });
-    if (none.length) out.push({ d: null, rows: none });
-    return out;
-  })();
   function $(i) { return root.getElementById(i); }
   function S(tag, at, par) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (par) par.appendChild(e); return e; }
   function money(x) { return '$' + Number(x).toFixed(2); }
@@ -4959,7 +4962,7 @@ function cellEngine(C, root, opts) {
   function build(day) {
     var dyn = $('dyn'); dyn.replaceChildren();
     // `where` keeps each defect's station and time, in the order drawn, for trace()
-    var M = { actors: [], pulses: [], beats: [], marks: [], day: day, step: null, T: 0, nAs: 0, noStep: 0, fxN: 0, trA: [], tsA: [], dfA: [], prA: [], esA: [], seA: [], pkA: [], fxA: [], where: [] };
+    var M = { actors: [], pulses: [], beats: [], marks: [], day: day, step: null, T: 0, nAs: 0, noStep: 0, fxN: 0, trA: [], tsA: [], dfA: [], prA: [], esA: [], fxA: [], where: [] };
     var gT = S('g', {}, dyn), gB = S('g', {}, dyn), gV = S('g', {}, dyn), gD = S('g', {}, dyn);
     function mk(e, base, info) {
       var a = { el: e, base: base, seg: [], st: [], t0: null, t1: null, info: info };
@@ -5181,97 +5184,6 @@ function cellEngine(C, root, opts) {
     return M;
   }
 
-  // One of the trial project's Days, replayed as build(day) replays one of this repository's: its steps back to
-  // back, each starting 1.2 after the last one's End, so that End is seen before the next Reads. Only the stations
-  // its steps used are drawn, and its counters count every step's.
-  function buildDay(k) {
-    var E = DDAYS[k], seen = {}, t = 0;
-    $('dyn').replaceChildren();
-    var M = { actors: [], pulses: [], beats: [], marks: [], day: null, dday: k, rows: E.rows, T: 0, stations: [], seA: [], crA: [], pkA: [], prA: [] };
-    E.rows.forEach(function (i, n) {
-      var t0 = n ? t + 1.2 : 0;
-      // what an earlier step left in the cell (a park that never came back, a crash's cross, its pull request) goes
-      // when the next step starts; the last step's stay to the Day's end
-      M.actors.forEach(function (a) { if (a.t1 === null) a.t1 = t0; });
-      t = stepInto(M, i, t0);
-      cellDriverStations(ROWS[i]).forEach(function (id) { seen[id] = 1; });
-    });
-    M.stations = Object.keys(seen).sort();
-    M.T = t + 1.2;
-    return M;
-  }
-  // A step's name on its jump button: a track by its letter, a spec, a close or a review by its kind, any other "Step"
-  function markName(r) {
-    var m = /Track ([A-Za-z0-9]+)/.exec(r.label || '');
-    if (r.kind === 'track') return m ? 'Track ' + m[1].toUpperCase() : 'Track';
-    return r.kind === 'spec' ? 'Spec' : r.kind === 'close' ? 'Close' : r.kind === 'review' ? 'Review' : 'Step';
-  }
-  // One step the driver started, added to the Day's model M from time t0: the driver reads main and the spec; each
-  // session works at its kind's station, each park goes to the gate where it went up (after session `up`, or
-  // before any); the pull request goes through CI to the gate, and on to main once merged. Every say is reflex's tip,
-  // and every tip key the row's own index. It returns the time its End beat is at.
-  function stepInto(M, i, t0) {
-    var r = ROWS[i], g = S('g', {}, $('dyn')), st = CELL_DRIVER_AT[r.kind] || 'spec', t = t0;
-    function mk(e, base, k) {
-      var a = { el: e, base: base, seg: [], st: [], path: [], t0: null, t1: null, info: k && TIPS[k] ? { type: 'tip', k: k } : null };
-      e.setAttribute('class', base); e.setAttribute('display', 'none'); M.actors.push(a);
-      if (a.info) e.addEventListener('click', function (ev) { ev.stopPropagation(); show(a.info, a); });
-      return a;
-    }
-    // `path` keeps the stations an actor passes, in order, for counts()
-    function at(a, t0, id) { a.seg.push([t0, t0, P[id][0], P[id][1], P[id][0], P[id][1]]); a.path.push(id); if (a.t0 === null) a.t0 = t0; }
-    function go(a, t0, t1, id) { var L = a.seg[a.seg.length - 1]; a.seg.push([t0, t1, L[4], L[5], P[id][0], P[id][1]]); a.path.push(id); }
-    function pulse(id, a, b) { M.pulses.push([id, a, b]); }
-    function beat(name, say, bio) { M.beats.push({ t: t, pill: name, say: say, bio: bio }); }
-    function said(k) { return ((TIPS[k] || {}).l || []).join(' '); }
-    function park(p, j) {
-      beat('Park', said('s' + i + 'p' + j), 'In the cell: a checkpoint. The cell waits at it for a signal from outside before it goes on.');
-      var a = mk(S('rect', { x: -7, y: -7, width: 14, height: 14, rx: 3 }, g), 'pk ' + (p.by === 'fault' ? 'fault' : 'maint'), 's' + i + 'p' + j);
-      at(a, t, p.up == null ? 'spec' : st); go(a, t + 0.2, t + 1.4, 'gate'); pulse('gate', t + 1.2, t + 3.0);
-      if (p.back != null) a.t1 = t + 3.4;
-      M.pkA.push(a); t += 3.6;
-    }
-
-    // one jump mark per step, at its start; the beats under it still say each moment
-    M.marks.push({ t: t0, name: markName(r) });
-    // a label that is a sentence of its own is quoted and takes no second stop, as reflex's _said() writes it
-    beat('Reads', 'The driver reads the project’s main and its open pull requests, and picks the next step: '
-      + (/[.!?]$/.test(r.label) ? '"' + r.label + '"' : r.label + '.'),
-      'In the cell: signalling. A signal from outside reaches the cell, and the cell starts the work it names.');
-    var sg = mk(S('circle', { r: 5, cx: 0, cy: 0 }, g), 'sg', null);
-    at(sg, t0 + 0.2, 'main'); go(sg, t0 + 0.4, t0 + 1.6, 'spec'); sg.t1 = t0 + 2.2;
-    pulse('main', t0 + 0.2, t0 + 1.0); pulse('spec', t0 + 1.4, t0 + 2.8);
-    t = t0 + 3;
-    r.parks.forEach(function (p, j) { if (p.up == null) park(p, j); });
-    r.sessions.forEach(function (x, j) {
-      var k = 's' + i + 'x' + j;
-      beat('Session ' + (j + 1) + (x.crashed ? ' crashed' : ''), said(k), x.crashed
-        ? 'In the cell: a cell that stops mid-division. The run log has no end for this session.'
-        : 'In the cell: the work inside. The session runs at its station until it ends.');
-      var a = mk(S('circle', { r: 7, cx: 0, cy: 0 }, g), 'se', k);
-      at(a, t, 'spec'); go(a, t + 0.2, t + 1.2, st); pulse(st, t + 1.2, t + 3.4); a.t1 = t + 3.6; M.seA.push(a);
-      if (x.crashed) { var c = mk(S('path', { d: 'M-7,-7 L7,7 M7,-7 L-7,7' }, g), 'cx', k); at(c, t + 3.2, st); M.crA.push(c); }
-      t += 4;
-      r.parks.forEach(function (p, pj) { if (p.up === j) park(p, pj); });
-    });
-    if (r.pr) {
-      var merged = r.pr.state === 'merged';
-      beat('#' + r.pr.number, said('s' + i + 'r'), merged ? 'In the cell: quality control, then the membrane gate. The product leaves the cell.'
-        : 'In the cell: the product waits at the membrane gate for the signal to leave.');
-      var v = S('g', {}, g); S('circle', { r: 10, cx: 0, cy: 0, 'class': 'vs-o' }, v); S('circle', { r: 3.5, cx: 0, cy: 0, 'class': 'vs-i' }, v);
-      S('text', { x: 15, y: 4, 'class': 'vs-t' }, v).textContent = '#' + r.pr.number;
-      var a = mk(v, 'vs k-code', 's' + i + 'r');
-      // a spec change's pull request is spliced before it leaves the nucleus
-      if (r.kind === 'spec') pulse('splice', t, t + 0.8);
-      at(a, t, r.sessions.length ? st : 'spec'); go(a, t + 0.2, t + 1.0, 'ci'); pulse('ci', t + 1.0, t + 2.0);
-      go(a, t + 2.0, t + 2.6, 'gate'); pulse('gate', t + 2.4, t + 3.4);
-      if (merged) { go(a, t + 3.4, t + 4.0, 'main'); a.st.push([t + 4.0, 'merged']); pulse('main', t + 4.0, t + 4.8); }
-      M.prA.push(a); t += 5;
-    }
-    beat('End', r.end + '.', r.end_sub);
-    return t;
-  }
-
   function render() {
     var M = model, t = T, i;
     M.actors.forEach(function (a) {
@@ -5291,21 +5203,13 @@ function cellEngine(C, root, opts) {
     var b = M.beats[0]; M.beats.forEach(function (x) { if (x.t <= t) b = x; });
     if (b !== curBeat) { curBeat = b; $('pill').textContent = b.pill; $('say').textContent = b.say; $('bio').textContent = b.bio; }
     function cnt(list, key) { var n = 0; list.forEach(function (a) { var x = key ? a[key] : a.t0; if (x !== null && x !== undefined && x <= t) n++; }); return n; }
-    if (M.rows) {
-      // a Day's sessions, the ones that crashed, its parks and its pull requests, each counted once the replay passes it
-      $('c-tr').textContent = cnt(M.seA) + ' of ' + M.seA.length;
-      $('c-ts').textContent = cnt(M.crA) + ' of ' + M.seA.length;
-      $('c-df').textContent = cnt(M.pkA) + ' of ' + M.pkA.length;
-      $('c-pr').textContent = cnt(M.prA) + ' of ' + M.prA.length;
-    } else {
-      var nd = cnt(M.dfA) + cnt(M.esA), ne = cnt(M.esA);
-      $('c-tr').textContent = cnt(M.trA) + ' of ' + M.day.crit.length;
-      $('c-ts').textContent = cnt(M.tsA, 'gT') + ' of ' + M.tsA.length;
-      $('c-df').textContent = nd + ' of ' + M.day.defects.length;
-      $('c-pr').textContent = cnt(M.prA, 'mT') + ' of ' + M.prA.length;
-      $('binLbl').textContent = 'broken down: ' + (nd - ne);
-      $('escLbl').textContent = ne ? 'found after the close: ' + ne : '';
-    }
+    var nd = cnt(M.dfA) + cnt(M.esA), ne = cnt(M.esA);
+    $('c-tr').textContent = cnt(M.trA) + ' of ' + M.day.crit.length;
+    $('c-ts').textContent = cnt(M.tsA, 'gT') + ' of ' + M.tsA.length;
+    $('c-df').textContent = nd + ' of ' + M.day.defects.length;
+    $('c-pr').textContent = cnt(M.prA, 'mT') + ' of ' + M.prA.length;
+    $('binLbl').textContent = 'broken down: ' + (nd - ne);
+    $('escLbl').textContent = ne ? 'found after the close: ' + ne : '';
     var mi = 0; M.marks.forEach(function (m, j) { if (m.t <= t) mi = j; });
     stepBtns.forEach(function (sb, j) { sb.setAttribute('aria-pressed', j === mi ? 'true' : 'false'); });
     $('scrub').value = t;
@@ -5416,39 +5320,7 @@ function cellEngine(C, root, opts) {
     var a = null; model.actors.forEach(function (x) { if (x.info && x.info.type === 'defect' && x.info.d.id === id) a = x; });
     if (a) { playing = false; T = Math.min(model.T, a.t0 + 0.6); show(a.info, a); }
   }
-  // the steps with no Day, by how many there are; a first letter raised or lowered, for a name or a step's end in a sentence
-  function noDay(E) { return 'the ' + (E.rows.length === 1 ? 'step' : 'steps') + ' with no Day'; }
-  function upFirst(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-  function lowFirst(s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); }
-  // a trial project's Day's panel, which reads none of this repository's Days: the Day (its steps, each a button to its
-  // start and tip), a station's text, or an actor's own tip
-  function showDDay(info, actor) {
-    var E = DDAYS[model.dday], out = [], back = button('back', 'Back to ' + (E.d == null ? noDay(E) : 'Day ' + E.d), function () { show(null); });
-    selActor = actor || null; selStn = info && info.type === 'stn' ? info.id : null;
-    STN.forEach(function (id) { stnEl[id].classList.toggle('sel', id === selStn); });
-    function tip(k) {
-      var X = TIPS[k] || {};
-      return [h('h2', null, X.t || ''), (X.l || []).map(function (l) { return h('p', null, l); }), X.q ? h('blockquote', null, X.q) : null];
-    }
-    if (!info) {
-      var ses = 0, cost = 0;
-      E.rows.forEach(function (i) { ROWS[i].sessions.forEach(function (x) { ses++; cost += x.cost || 0; }); });
-      out.push(h('h2', null, E.d == null ? upFirst(noDay(E)) : 'Day ' + E.d + ' on the trial project'),
-        h('ul', { class: 'dl' }, E.rows.map(function (i, n) {
-          var r = ROWS[i];
-          return h('li', null, button('lk', r.label, function () { playing = false; T = model.marks[n].t + 0.01; show({ type: 'tip', k: 's' + i }); }), ' ' + r.end);
-        })),
-        h('dl', null, row('Steps', E.rows.length), row('Sessions', ses), row('Cost', money(cost))),
-        h('p', { class: 'none' }, 'Click anything in the cell to see what it is.'));
-    } else if (info.type === 'stn') {
-      var I = INFO[info.id];
-      out.push(h('h2', null, I.n), I.bio ? h('p', { class: 'bio' }, 'In the ' + (I.body ? 'body' : 'cell') + ': ' + I.bio) : null, h('p', null, I.what), cardHtml(info.id), filesHtml(info.id), back);
-    } else out.push(tip(info.k), back);
-    $('panel').replaceChildren.apply($('panel'), [out].flat(Infinity).filter(function (x) { return x != null && x !== false; }));
-    render();
-  }
   function show(info, actor) {
-    if (DRV) return showDDay(info, actor);
     var day = model.day, out = [], back = button('back', 'Back to Day ' + day.d, function () { show(null); });
     selActor = actor || null; selStn = info && info.type === 'stn' ? info.id : null;
     STN.forEach(function (id) { stnEl[id].classList.toggle('sel', id === selStn); });
@@ -5619,53 +5491,6 @@ function cellEngine(C, root, opts) {
     }));
   }
 
-  // driver mode: one small cell per Day of the trial project, coloured by how its last step ended, the steps with no
-  // Day last; no phase, no immunity layer; the highest Day opens
-  function drvMode() {
-    var w = root.querySelector('.wrap');
-    w.classList.toggle('learn', false); w.classList.add('drv');
-    $('learnBtn').hidden = true;
-    root.querySelector('.modes .hint').textContent = 'One of the trial project’s Days, drawn as one cell: its steps are replayed in order, and only the stations they used are drawn.';
-    [['l-tr', 'Sessions'], ['l-ts', 'Crashed'], ['l-df', 'Parks'], ['l-pr', 'Pull requests']].forEach(function (x) { $(x[0]).textContent = x[1]; });
-    var ds = ROWS.map(function (r) { return r.day; }).filter(function (d) { return typeof d === 'number'; });
-    var lo = Math.min.apply(null, ds), hi = Math.max.apply(null, ds);
-    $('orgH').textContent = 'The driver’s ' + cplural(ROWS.length, 'step') + (ds.length ? ', on the trial project’s ' + (lo === hi ? 'Day ' + lo : 'Days ' + lo + ' to ' + hi) : '') + ', one cell per Day';
-    $('orgS').textContent = 'Pick a Day: each small cell is one of the trial project’s Days, its steps replayed in order';
-    orgBtns = DDAYS.map(function (E, k) {
-      var n = E.rows.length, r = ROWS[E.rows[n - 1]], svg = S('svg', { viewBox: '0 0 54 54', 'aria-hidden': 'true' }), rr = 12 + Math.min(4, n) * 2.5;
-      S('circle', { 'class': 'm', cx: 27, cy: 27, r: rr }, svg);
-      S('circle', { 'class': 'n', cx: (27 - rr * 0.3).toFixed(1), cy: (27 - rr * 0.25).toFixed(1), r: (rr * 0.3).toFixed(1) }, svg);
-      var b = h('button', { class: 'cellbtn ' + r.fin, type: 'button', 'data-i': k, 'aria-pressed': 'false',
-        'aria-label': (E.d == null ? upFirst(noDay(E)) + ': ' : 'Day ' + E.d + ' of the trial project: ' + cplural(n, 'step') + '; the last ') + lowFirst(r.end) },
-        svg, h('b', null, E.d == null ? 'no Day' : 'Day ' + E.d));
-      b.addEventListener('click', function () { pickDay(k, 0, reduced); });
-      return [b, k];
-    });
-    $('org').replaceChildren(h('div', { class: 'strip' }, orgBtns.map(function (x) { return x[0]; })));
-    var last = DDAYS.length - 1;
-    pickDay(last > 0 && DDAYS[last].d == null ? last - 1 : last, 0, true);
-    T = model.T; render();
-  }
-  function pickDay(k, t0, paused) {
-    var E = DDAYS[k], cost = 0;
-    curDDay = k; model = buildDay(k); T = t0 || 0; curBeat = null; playing = !paused;
-    $('scrub').max = model.T;
-    // only the stations the Day's steps used are drawn
-    STN.forEach(function (id) { if (model.stations.indexOf(id) >= 0) stnEl[id].removeAttribute('hidden'); else stnEl[id].setAttribute('hidden', ''); });
-    $('specLbl').textContent = E.d == null ? 'no Day' : 'the trial project’s spec, Day ' + E.d;
-    E.rows.forEach(function (i) { ROWS[i].sessions.forEach(function (x) { cost += x.cost || 0; }); });
-    $('mitoFig').textContent = money(cost);
-    $('mitoHeat').textContent = ''; $('heatG').replaceChildren(); $('binLbl').textContent = ''; $('escLbl').textContent = '';
-    stepBtns = model.marks.map(function (m) { return button('ctl', m.name, function () { T = m.t + 0.01; render(); }); });
-    $('steps').replaceChildren.apply($('steps'), [h('span', null, 'Jump to')].concat(stepBtns));
-    orgBtns.forEach(function (x) { x[0].setAttribute('aria-pressed', x[1] === k ? 'true' : 'false'); });
-    // each step and how it ended; a label that ends its own sentence gives up its stop to the comma
-    $('note').textContent = cplural(E.rows.length, 'step') + ': ' + E.rows.map(function (i) {
-      return String(ROWS[i].label).replace(/[.!?]$/, '') + ', ' + lowFirst(ROWS[i].end);
-    }).join('; ') + '.';
-    show(null);
-  }
-
   // the gene's helix
   (function () {
     var g = $('helix'), a = '', b = '', x;
@@ -5721,31 +5546,11 @@ function cellEngine(C, root, opts) {
     });
   })();
   $('learnBtn').addEventListener('click', function () { learn = !learn; setMode(); });
-  if (DRV) {
-    // driver mode keeps the immunity layer off, and opens on the trial project's highest Day at its end
-    learn = false;
-    drvMode();
-  } else {
-    learn = start.learn !== false;
-    setMode();
-    // opens on its Day, stopped where the Day is now
-    if (start.end) { T = model.T; playing = false; render(); }
-  }
+  learn = start.learn !== false;
+  setMode();
+  // opens on its Day, stopped where the Day is now
+  if (start.end) { T = model.T; playing = false; render(); }
   if (raf) raf(frame);
-  if (DRV) return {
-    // a Day number, or null for the steps with no Day; a Day not there, or the one shown, changes nothing
-    open: function (d) {
-      var k = -1; DDAYS.forEach(function (E, j) { if (E.d === d) k = j; });
-      if (k >= 0 && k !== curDDay) { pickDay(k, 0, true); T = model.T; render(); }
-    },
-    show: function (info) { show(info); },
-    counts: function () {
-      return { day: DDAYS[curDDay].d, steps: model.rows.slice(), stations: model.stations.slice(), sessions: model.seA.length, crashed: model.crA.length, parks: model.pkA.length, prs: model.prA.length,
-        marks: model.marks.map(function (m) { return m.name; }), markTimes: model.marks.map(function (m) { return m.t; }), paths: model.actors.map(function (a) { return a.path.slice(); }) };
-    },
-    // the Day's pulses, each [station, from, to]
-    trace: function () { return { pulses: model.pulses.map(function (p) { return p.slice(); }) }; }
-  };
   return {
     open: function (n) { var D = DAYS.filter(function (x) { return x.d === n; })[0]; if (D && D !== curDay) { pick(D, 0, true); T = model.T; render(); } },
     show: function (info) { show(info); },
@@ -5785,50 +5590,6 @@ function cellMount(M, $, onDay, env) {
   }
   onDay.push(day => { if (day != null) api.open(day); });
   return api;
-}
-
-/* Graph 11's cell: the same template in #rfx-cell-host's shadow root, its engine in driver mode on M.rfx's steps,
-   opening on the trial project's highest Day. With no step (graph 11 empty or failed), no cell, no template or an engine that throws,
-   the host is hidden and #rfx-cell-none says which. Where shadow roots are missing nothing starts. It returns the
-   engine's API, or null. */
-function rfxCellMount(M, $, env) {
-  const C = M.cell, R = M.rfx || {};
-  const fail = text => { $("rfx-cell-host").hidden = true; $("rfx-cell-none").textContent = text; $("rfx-cell-none").hidden = false; return null; };
-  if (R.error) { console.error(`rfx: ${R.error}`); return fail(`This graph could not be drawn: ${R.error}`); }
-  if (R.empty) return fail(`Not measured yet: ${R.empty}`);
-  if (!(R.rows || []).length) return fail("Not measured yet: the driver has started no step yet, so there is no step to replay.");
-  if (!C) return fail("The cell needs the Day-by-Day data, which this page does not have.");
-  // the cell's own error, which cellMount has logged already
-  if (C.error) return fail(`The cell's data could not be read: ${C.error}`);
-  if (!env.shadow) return null;
-  try {
-    const tpl = $("cell-tpl");
-    if (!tpl || !tpl.content) throw new Error("the page has no template for the cell");
-    const root = $("rfx-cell-host").attachShadow({ mode: "open" });
-    root.appendChild(tpl.content.cloneNode(true));
-    return cellEngine(C, root, { reduced: env.reduced, raf: env.raf, steps: R });
-  } catch (e) {
-    const why = (e && e.message) || e;
-    console.error(`rfx: ${why}`);
-    return fail(`This graph could not be drawn: ${why}`);
-  }
-}
-
-// Where a step's sessions work, by its kind (reflex's `kind`): a spec change at the spec-auditor, a track at the
-// implementer, a close at the close, a review at CI's checks; a step of no kind at the spec it read.
-const CELL_DRIVER_AT = { spec: "sa", track: "ribo", close: "close", review: "ci" };
-
-/* The stations a step the driver started used, sorted: the spec and main always (it reads main and the spec and
-   picks the step); with a session, its kind's stations and the cost; with a pull request, CI and the gate, and on a
-   spec change the splice it merges; with a park, the gate. The brief, its reviewer and the pile of catches that name
-   no step are a Day's, never drawn here. */
-function cellDriverStations(r) {
-  const on = new Set(["spec", "main"]), kinds = { spec: ["sa"], track: ["test", "ribo", "ko"], close: ["close"], review: ["ci"] };
-  if ((r.sessions || []).length) { (kinds[r.kind] || []).forEach(s => on.add(s)); on.add("mito"); }
-  if (r.pr) { on.add("ci"); on.add("gate"); }
-  if (r.pr && r.kind === "spec") on.add("splice");
-  if ((r.parks || []).length) on.add("gate");
-  return [...on].sort();
 }
 
 function boot(DATA) {
