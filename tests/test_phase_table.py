@@ -14,6 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+if str(ROOT / "dashboard" / "build") not in sys.path:
+    sys.path.insert(0, str(ROOT / "dashboard" / "build"))
 
 import pipeline  # noqa: F401  (importing it puts the pipeline's folders on the path)
 import spec_drift_metrics as metrics

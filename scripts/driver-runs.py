@@ -7,7 +7,7 @@
 The run log (<state>/run.jsonl, driver/runlog.py) sits on the maintainer's machine, uncommitted: CI
 cannot read it, and a step session cannot either (the driver's hook refuses a command that names its
 folder). So, as scripts/token-usage.py does for the transcripts, it runs on that machine, outside a
-session: scripts/publish-counts.py runs it with --out at each session's start and end and pushes the
+session: dashboard/build/publish-counts.py runs it with --out at each session's start and end and pushes the
 file to the dashboard-data branch, where the page's build takes it (one may also be committed in the
 project). That file is all the page knows of the driver; its format is the contract, and the page
 draws nothing of the driver without it:
@@ -31,7 +31,7 @@ session. It ended "parked" when it has a park, whatever came after: it needed a 
 "fixed" when it merged after a fix round, "merged" when it merged with none, and "open" until then.
 A session crashed when its last line is not an end line and its process is gone, and no halt in the
 switch log names it. A park's wait is not
-here: it is how long its issue stayed open, which scripts/spec-drift.py reads from GitHub.
+here: it is how long its issue stayed open, which dashboard/build/spec-drift.py reads from GitHub.
 The level_2 count is the one driver/status.py prints, published here so the page does not count it again.
 
 The switches are the lines of <state>/switches.jsonl (driver/switchlog.py), as they were written.

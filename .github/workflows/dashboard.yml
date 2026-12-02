@@ -2,10 +2,10 @@ name: Dashboard
 
 # Rebuilds the project dashboard after every merge to main and publishes it
 # to GitHub Pages, so anyone can see where the project stands without an
-# account. The page is docs/dashboard/; scripts/spec-drift.py --build fills in
+# account. The page is dashboard/page/; dashboard/build/spec-drift.py --build fills in
 # the data from git history and the pull request list, and reads what neither
 # holds from the dashboard-data branch: the sessions' and the driver's counts,
-# pushed from the maintainer's machine (scripts/publish-counts.py), and the
+# pushed from the maintainer's machine (dashboard/build/publish-counts.py), and the
 # re-check rows, pushed by recheck.yml. Nothing of that is committed to main.
 # With the branch or a file on it missing, the page says so and draws none of it.
 #
@@ -84,7 +84,7 @@ jobs:
           JIRA_KEY: ${{ vars.JIRA_KEY }}
         run: python scripts/close-evidence.py --all docs/dashboard/evidence-checks.json --cache .evidence-cache.json
 
-      # What earlier runs read from git, by commit SHA (scripts/spec-drift.py, CACHE_FILE): only the
+      # What earlier runs read from git, by commit SHA (dashboard/build/spec-drift.py, CACHE_FILE): only the
       # new merge is read again. A save needs a key no run has used, so each run saves its own and
       # restores the latest; a change to the script starts the cache over by itself.
       - uses: actions/cache@v4
@@ -98,7 +98,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p site
-          python scripts/spec-drift.py --build site/index.html
+          python dashboard/build/spec-drift.py --build site/index.html
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -293,10 +293,10 @@ For each view, read its picture and its text in `views.txt`, then write four lin
   the same data, so a difference is a drawing bug). Then the headline figure recounted from git,
   `gh`, the spec files, `specs/plan/promises.json` or the `dashboard-data` branch
   (`git show origin/dashboard-data:docs/dashboard/<file>.json`), by a route that does not go
-  through the dashboard's code (`docs/dashboard/dashboard.js`, `scripts/pipeline/*/spec_drift_*.py`). Say the
+  through the dashboard's code (`dashboard/page/js/`, `dashboard/build/pipeline/*/spec_drift_*.py`). Say the
   command. `<scratch>/sd.json`, saved by the script in step 1, is the page's data (`now.head` is
   the commit it was built at): compare with it to tell a data error from a drawing error, never to
-  recount. Do not run `scripts/spec-drift.py`: it takes 20 minutes and more.
+  recount. Do not run `dashboard/build/spec-drift.py`: it takes 20 minutes and more.
 - **Its own words:** the sentence the view prints about itself (the readout, the line under the
   title). Is it still true of the picture and of the repository?
 - **Says to fix:** what the view, read as true, asks for. Name the items and the figures: for the

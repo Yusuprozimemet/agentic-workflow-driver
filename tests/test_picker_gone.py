@@ -28,7 +28,7 @@ def grep_files(names, paths):
 
 class PickerGoneTest(unittest.TestCase):
     def test_page_half_gone(self):
-        code, files = grep_files(PAGE_NAMES, ["docs/dashboard", "scripts", "tests"])
+        code, files = grep_files(PAGE_NAMES, ["dashboard", "scripts", "tests"])
         self.assertEqual(files, [])
         self.assertEqual(code, 1)
 

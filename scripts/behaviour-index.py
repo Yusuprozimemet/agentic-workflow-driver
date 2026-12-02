@@ -12,7 +12,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SPEC_DRIFT = importlib.util.spec_from_file_location("spec_drift", os.path.join(HERE, "spec-drift.py"))
+SPEC_DRIFT = importlib.util.spec_from_file_location("spec_drift", os.path.join(HERE, os.pardir, "dashboard", "build", "spec-drift.py"))
 sd = importlib.util.module_from_spec(SPEC_DRIFT)
 SPEC_DRIFT.loader.exec_module(sd)
 DAY_FILE = re.compile(r"day-(\d+)-[^/\\]+\.md$")

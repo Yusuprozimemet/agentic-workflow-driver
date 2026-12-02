@@ -18,7 +18,7 @@ The closing PR, `day-NN/close-the-day` (`CLAUDE.md`, "A day, in order", step 3):
   the step it was caught at, `at:`, which these views do not print (`specs/README.md`).
 - The close commits no counts: the session hooks push them to the `dashboard-data` branch
   ("Where the counts live", below). For the notebook's figures, run
-  `python scripts/publish-counts.py` and read them from that branch
+  `python dashboard/build/publish-counts.py` and read them from that branch
   (`git show origin/dashboard-data:docs/dashboard/token-usage.json`).
 - At a phase's last close only, relabel the defects of the phase's Days blind (each Day the phase
   has not relabelled at its own close; Phase 3: Days 16 to 18):
@@ -93,7 +93,7 @@ owns a `new` criterion and passes the rest.
   runner about half (337 s against 164 s, back to back), since the suite's time is spent starting
   processes (#60); the runner's floor is its slowest file, `test_on.py`. Run the serial command
   only to reproduce CI. Nothing is built first; the tests need `numpy` (`ContractTest` loads
-  `scripts/spec-drift.py`). CI runs the style check and the serial command, nothing the local
+  `dashboard/build/spec-drift.py`). CI runs the style check and the serial command, nothing the local
   commands do not. A failing file's output is kept in `.claude/state/test-failures/` and its path
   printed: a failure seen once is not lost (D07.27, D08.81). For a file that fails on and off,
   `--repeat 10 <file>` says how often, and `--repeat 10 --of <file>` says it with the whole suite
@@ -169,12 +169,12 @@ wording.
 
 ## The dashboard script
 
-- `scripts/spec-drift.py` reads `main` by name: on a branch it shows `main`. To see a branch's
+- `dashboard/build/spec-drift.py` reads `main` by name: on a branch it shows `main`. To see a branch's
   effect, clone into a scratch directory, merge the branch with `--no-ff`, and run there. Pass
   `--cache <scratch>/c.json` by hand; `--build` and `--out` do not go together. Its output holds an
   en dash: grep it with `grep -a`.
 - `--out spec-drift.json` rebuilds the dashboard's data from git and GitHub; `--build` writes the
-  page (`docs/dashboard/`) with it, and until the first day spec exists it shows example data under
+  page (`dashboard/page/`) with it, and until the first day spec exists it shows example data under
   a banner; `--out` never does. Every merge to `main` republishes it to
   [GitHub Pages](https://yusuprozimemet.github.io/agentic-workflow-driver/).
 - In a spec, put in backticks only identifiers, paths and commands; quote literal output. The gap
@@ -205,7 +205,7 @@ The defect-rater, the track-reviewer, the spec-auditor and the driver's reviewer
 
 What git and GitHub cannot give the page has one route, the `dashboard-data` branch, filled by
 machines and never committed to `main` (the seven files are gitignored there). A SessionStart and
-a SessionEnd hook run `scripts/publish-counts.py --detach`: it counts in the background from the
+a SessionEnd hook run `dashboard/build/publish-counts.py --detach`: it counts in the background from the
 last count on the branch, pushes the five count files (`token-usage.json`, `refusals.json`,
 `gates.json`, `sessions.json`, `counted.json`) and the driver's count (`driver-runs.json`, from the
 run log beside `run-steps.py`) to that branch (no working tree or branch here moves) and asks for

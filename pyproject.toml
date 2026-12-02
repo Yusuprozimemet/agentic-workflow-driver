@@ -1,5 +1,5 @@
 [tool.ruff]
-# The kit's scripts are in the kit's style, not this project's; an agent case's brief is kept
-# as it was written.
-extend-exclude = ["scripts", "specs/agent-cases"]
+# The kit's scripts are in the kit's style, not this project's, and so is the dashboard's build with
+# the tests that came with it from scripts/ (#335); an agent case's brief is kept as it was written.
+extend-exclude = ["scripts", "specs/agent-cases", "dashboard/build", "dashboard/tests/dashboard_page", "dashboard/tests/test_spec_drift*.py", "dashboard/tests/test_data_contract.py", "dashboard/tests/test_demo_data.py", "dashboard/tests/test_publish_counts.py", "dashboard/tests/test_dashboard_page.py", "dashboard/tests/test_build_layout.py"]
 line-length = 100

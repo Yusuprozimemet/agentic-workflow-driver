@@ -93,7 +93,7 @@ flowchart LR
     ROOT --> SC["scripts/<br/>the tools and their tests"]
     ROOT --> GHD[".github/<br/>workflows/, PR template"]
     ROOT --> DOC["docs/<br/>workflow.md, architecture.md,<br/>lab-notebook.md, dashboard/"]
-    ROOT --> CFG["spec-drift.config.json<br/>services, frozen, areas, test_count"]
+    ROOT --> CFG["dashboard/config.json<br/>services, frozen, areas, test_count"]
 ```
 
 ## Roles and their limits
@@ -358,7 +358,7 @@ flowchart TD
 
 ## The dashboard
 
-[`scripts/spec-drift.py`](../scripts/spec-drift.py) reads git, GitHub and the specs, and builds
+[`dashboard/build/spec-drift.py`](../dashboard/build/spec-drift.py) reads git, GitHub and the specs, and builds
 the page; the page runs nothing.
 
 ```mermaid
@@ -367,13 +367,13 @@ flowchart LR
         GL["main's merge and squash commits<br/>and PR metadata"]
         GHAPI["PRs and their<br/>broken: and seen red: lines"]
         SPECS["specs: criteria,<br/>Defect and Hand-off lines"]
-        CFG[spec-drift.config.json]
+        CFG[dashboard/config.json]
         TOK["dashboard-data branch:<br/>the counts, the driver's,<br/>the re-check rows"]
         EVJ[evidence-checks.json]
     end
     SDP[spec-drift.py]
     GL & GHAPI & SPECS & CFG & TOK & EVJ --> SDP
-    SDP --> PAGE["docs/dashboard/"]
+    SDP --> PAGE["dashboard/page/"]
     subgraph Graphs
         P1["1 What the driver can do,<br/>and when it learned it"]
         P2["2 Can we trust it:<br/>the promise board"]

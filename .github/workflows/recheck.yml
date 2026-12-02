@@ -2,8 +2,8 @@ name: Re-check history
 
 # After every merge to main, re-checks each in-force criterion on the merges that have no Linux row
 # yet (scripts/replay-history.py: its breaks re-run on that merge's code), pushes the rows to the
-# dashboard-data branch beside the sessions' counts (scripts/publish-counts.py --put) and asks for
-# the page's rebuild, which reads them from that branch (scripts/spec-drift.py). It runs here, not in
+# dashboard-data branch beside the sessions' counts (dashboard/build/publish-counts.py --put) and asks for
+# the page's rebuild, which reads them from that branch (dashboard/build/spec-drift.py). It runs here, not in
 # the page's build, which stays as fast as it was; and nobody runs it by hand.
 #
 # replay-history.py starts from the rows the branch holds, the only copy (none is on main), and skips
@@ -67,5 +67,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python scripts/publish-counts.py --put "$RUNNER_TEMP/replay-history.json" \
+          python dashboard/build/publish-counts.py --put "$RUNNER_TEMP/replay-history.json" \
             --message "Re-check the merges up to ${GITHUB_SHA::12}"

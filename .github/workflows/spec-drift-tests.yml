@@ -1,13 +1,13 @@
 name: Dashboard metric tests
 
 # The dashboard's drift and gap are only worth reading if they move when they
-# should. scripts/tests/test_spec_drift.py builds small repositories and checks that
+# should. dashboard/tests/test_spec_drift.py builds small repositories and checks that
 # they do. The tests job runs every scripts/tests/test_*.py and the three scripts/test_*.py that
 # stay beside the scripts, that one and the tests of each
 # tool beside it (token counts, frozen files, breaks on purpose, the blind relabel, evidence,
 # seen-red and track-red whatever TRACK_RED_RUNNER is, the auditors' hook, ...), on every pull
 # request that touches a script or a file they read. A new test file runs without an edit here;
-# the page's tests in scripts/tests/dashboard_page/ run through scripts/test_dashboard_page.py, which finds them.
+# the page's tests in dashboard/tests/dashboard_page/ run through dashboard/tests/test_dashboard_page.py, which finds them.
 # The token counts also run on Windows, where a transcript's path can pass 260 characters.
 
 on:
@@ -35,7 +35,7 @@ jobs:
       - name: Compare with the base
         id: diff
         env:
-          PATHS: '^(scripts/(tests/(dashboard_page/)?|pipeline/([^/]+/)?)?[^/]+\.py$|scripts/README\.md$|scripts/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|spec-drift\.config\.json$|docs/dashboard/(js/[^/]+\.js|css/[^/]+\.css|index\.html)$|kit/(compare-page\.py|page/.*)$|\.github/workflows/(spec-drift-tests|pr-checks)\.yml$)'
+          PATHS: '^(scripts/(tests/(dashboard_page/)?|pipeline/([^/]+/)?)?[^/]+\.py$|scripts/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|kit/(compare-page\.py|page/.*)$|\.github/workflows/(spec-drift-tests|pr-checks)\.yml$)'
         run: |
           files=$(git diff --name-only HEAD^1 HEAD)
           if grep -qE "$PATHS" <<< "$files"; then run=true; else run=false; fi

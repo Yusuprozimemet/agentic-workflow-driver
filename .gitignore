@@ -1,4 +1,4 @@
-# --- dashboard: what scripts/spec-drift.py read from git, kept between runs, and its output ---
+# --- dashboard: what dashboard/build/spec-drift.py read from git, kept between runs, and its output ---
 .spec-drift-cache.json
 .evidence-cache.json
 spec-drift.json
@@ -7,7 +7,7 @@ __pycache__/
 evidence-rehearsal.json
 # the replay report the dashboard workflow writes before each build (scripts/close-evidence.py --all)
 docs/dashboard/evidence-checks.json
-# what the dashboard-data branch holds, and only it (scripts/publish-counts.py, recheck.yml): a copy
+# what the dashboard-data branch holds, and only it (dashboard/build/publish-counts.py, recheck.yml): a copy
 # written here by running a counter by hand is never committed
 docs/dashboard/token-usage.json
 docs/dashboard/refusals.json

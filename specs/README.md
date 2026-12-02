@@ -286,7 +286,7 @@ Ticked short-spec criteria join the behaviour index; a later day replaces one wi
     counts, per Day, the lines an earlier layer could have caught, and reports a value off the
     list; `relabel.py` strips it with the tags.
   - `same-as:`, only when the defect repeats one an earlier Defect line records: that line's ID
-    (`same-as: D21.2`), after `made:` and before the text. `scripts/spec-drift.py` counts it as
+    (`same-as: D21.2`), after `made:` and before the text. `dashboard/build/spec-drift.py` counts it as
     a recurrence, ringed in the dashboard's graph of defects, and reports an ID it cannot place
     (malformed, unknown, used twice, or not earlier); `scripts/relabel.py` strips it with the
     tags, so the blind rater does not read the earlier defect's.

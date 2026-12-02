@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
 
 
 def load_spec_drift():
-    spec = importlib.util.spec_from_file_location("spec_drift", ROOT / "scripts" / "spec-drift.py")
+    spec = importlib.util.spec_from_file_location("spec_drift", ROOT / "dashboard/build/spec-drift.py")  # fmt: skip
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -41,7 +41,7 @@ class ContractTest(unittest.TestCase):
         steps = importlib.import_module("driver.steps")
         kit = load_spec_drift()
 
-        source = (ROOT / "scripts" / "spec-drift.py").read_text(encoding="utf-8")
+        source = (ROOT / "dashboard/build/spec-drift.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
         next_step_def = next(
             n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "next_step"

@@ -16,7 +16,7 @@ flowchart LR
     SA["spec-auditor<br/>one day:<br/>spec ↔ code"]
     I["implementer (Opus)<br/>code and tests<br/>from a brief"]
     CI["CI on GitHub<br/>tests, checks,<br/>400-line gate"]
-    D["Dashboard<br/>scripts/spec-drift.py"]
+    D["Dashboard<br/>dashboard/build/spec-drift.py"]
 
     M -- "'start Day N' / 'merged'" --> S
     S -- "calls" --> PA
@@ -98,7 +98,7 @@ flowchart TD
 The dashboard refresh needs no step from anyone. Every merge to `main` rebuilds the page from git and
 GitHub, and from the `dashboard-data` branch for what those do not hold: the sessions' counts and the
 driver's, pushed from the maintainer's machine when a session starts or ends
-(`scripts/publish-counts.py`), and the re-check rows, pushed after every merge by
+(`dashboard/build/publish-counts.py`), and the re-check rows, pushed after every merge by
 `.github/workflows/recheck.yml`. Nothing of that is committed to `main`, the close included. With the
 branch or one of its files missing, the page says so instead of drawing it.
 
@@ -107,7 +107,7 @@ branch or one of its files missing, the page says so instead of drawing it.
 1. Clone the repository and open Claude Code in it. `CLAUDE.md` and the two agents load on
    their own; there is nothing to install for them.
 2. Read `plan.md`, then `specs/README.md`.
-3. Run `python scripts/spec-drift.py --out spec-drift.json`, or open the dashboard (https://yusuprozimemet.github.io/agentic-workflow-driver/), for the
+3. Run `python dashboard/build/spec-drift.py --out spec-drift.json`, or open the dashboard (https://yusuprozimemet.github.io/agentic-workflow-driver/), for the
    current day and the next step.
 4. Say "start Day N". The session follows the order above and stops at every PR.
 

@@ -289,7 +289,7 @@ class Sampling(unittest.TestCase):
         root = os.path.dirname(HERE)
         with open(os.path.join(root, ".github", "workflows", "recheck.yml"), encoding="utf-8") as f:
             self.assertRegex(f.read(), r"on:\s*\n\s*push:\s*\n\s*branches: \[main\]")
-        sys.path.insert(0, HERE)
+        sys.path.insert(0, os.path.join(root, "dashboard", "build"))
         import pipeline  # noqa: F401  (puts the pipeline's folders on the path)
         from spec_drift_common import page_script
 

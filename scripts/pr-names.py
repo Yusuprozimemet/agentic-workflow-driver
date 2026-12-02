@@ -3,7 +3,7 @@
     python scripts/pr-names.py <base sha> <head sha>     # reads PR_BRANCH, PR_TITLE, PR_BODY
 
 JIRA_KEY names the tracker's project key (`ABC` for ABC-123); unset or empty, no key is checked.
-The project file, spec-drift.config.json at the root, may list more areas (`areas`).
+The project file, dashboard/config.json at the root, may list more areas (`areas`).
 
 spec-drift.py reads a day's progress from branch names and Jira from the keys in them, so a name
 that disagrees is a wrong state on the dashboard or in Jira, found only after the merge. Three
@@ -31,7 +31,7 @@ import sys
 
 JIRA_KEY = os.environ.get("JIRA_KEY", "")  # an unset CI variable arrives empty
 KEY_TEXT = re.escape(JIRA_KEY) if JIRA_KEY else "(?!)"  # (?!) matches nothing: no key
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "spec-drift.config.json")
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "dashboard/config.json")
 
 
 def project_areas(path=CONFIG_FILE):
