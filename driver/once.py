@@ -653,7 +653,7 @@ def command(args, home, config, settings, session, extra=()):
         "--append-system-prompt-file",
         "/driver/rules/session.md"
         if boxed
-        else os.path.join(os.path.abspath(str(home)), "rules", "session.md"),
+        else os.path.join(os.path.abspath(str(home)), "driver", "rules", "session.md"),
         *extra,
         "--session-id",
         session,

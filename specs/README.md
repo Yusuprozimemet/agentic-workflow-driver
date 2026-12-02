@@ -160,7 +160,7 @@ Ticked short-spec criteria join the behaviour index; a later day replaces one wi
     stashed, CLAUDE.md "The implementer") and says what it reported, "FAILED (failures=2)";
     the closing PR copies it into the Evidence as "seen red first on `<sha>`'s code". In
     wordtally, Days 4 and 5 recorded their breaks but not this, and each close had to run it.
-    `scripts/seen-red.py` does that run for tests under `tests/` (CLAUDE.md "The implementer").
+    `scripts/seen-red.py` does that run for tests under `tests/` or `driver/tests/` (CLAUDE.md "The implementer").
     Give every `new` criterion a `Test:` field with backticked test names immediately after
     the colon, for example Test: `ExampleTest.test_new_behavior`. Replace the template's
     example with a real test. Separate multiple names with commas or "and". `Evidence:`
@@ -245,7 +245,7 @@ Ticked short-spec criteria join the behaviour index; a later day replaces one wi
     `seen red` (a new test that passed on `main`'s code), `break on purpose`, `self`, `Track <X>`,
     `CI` (a required check that failed on the open pull request and showed a real fault; the
     close's rehearsal failing stays `rehearsal`) and
-    `driver reviewer` (the driver's reviewer, `rules/reviewer.md`, on a pull request it read),
+    `driver reviewer` (the driver's reviewer, `driver/rules/reviewer.md`, on a pull request it read),
     both from Day 16 (before merge); `close`, `rehearsal` (the close's rehearsal failed, before
     its merge), `evidence replay` (the replay after its merge failed), `dashboard`,
     `Day <NN> review` (after the track merged: an escape). The list is closed: `spec-drift.py`
@@ -473,7 +473,7 @@ run for that merge commit with `gh run list --workflow evidence.yml --commit <sh
 a failed, missing, pending or cancelled run blocks advancement. Inspect the checks and retain
 the evidence artifact. For a local run on fresh `main`, use
 `python scripts/evidence.py specs/day-NN-slug.md --ref main --json evidence.json`.
-Retain the report and inspect each result: named tests are checked for existence under `tests/`,
+Retain the report and inspect each result: named tests are checked for existence under `tests/` and the folders `tooling/path-map.json` moved tests to,
 Verify commands are executed, and recorded breaks are replayed at historical commits.
 Replay finds a **merged closing commit**; the post-merge gate cannot block its own closing PR's
 merge. What can is the rehearsal: on a pull request the same check, "A closed day's evidence

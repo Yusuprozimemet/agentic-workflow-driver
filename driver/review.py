@@ -1,5 +1,5 @@
 """The reviewer: a session the driver starts once a pull request's checks are green, new and never the
-step's, from the brief rules/reviewer.md. agents() writes <state>/agents.json, the file --agents reads,
+step's, from the brief driver/rules/reviewer.md. agents() writes <state>/agents.json, the file --agents reads,
 afresh: one agent, reviewer, whose prompt is the brief. The file goes in <state>, not on the command
 line: cmd.exe drops a newline and what follows it.
 
@@ -40,7 +40,7 @@ ADVICE = "found: advice — "
 def agents(state, home, inside=False):
     state = os.path.abspath(state)
     os.makedirs(state, exist_ok=True)
-    with open(os.path.join(home, "rules", "reviewer.md"), "rb") as f:
+    with open(os.path.join(home, "driver", "rules", "reviewer.md"), "rb") as f:
         prompt = f.read().decode("utf-8")
     body = {"reviewer": {"description": DESCRIPTION, "prompt": prompt, "tools": TOOLS}}
     path = os.path.join(state, "agents.json")

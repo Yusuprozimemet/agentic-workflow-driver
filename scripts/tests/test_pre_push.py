@@ -36,10 +36,12 @@ class PrePushTest(unittest.TestCase):
         self.assertEqual(plain[1:], ["scripts/test-parallel.py"])
         # The dashboard's tests run beside them, as tests.yml runs them (#335).
         self.assertEqual(dashboard[1:], ["-m", "unittest", "discover", "-s", "dashboard/tests", "-t", "."])
-        # A deleted file, a file in a folder under tests/ and the scripts' own tests are not repeated.
-        files = ["tests/test_on.py", "tests/test_gone.py", "tests/fakes/test_x.py", "scripts/test_pre_push.py"]
+        # A deleted file, a file in a folder under tests/ and the scripts' own tests are not repeated;
+        # the driver's tests in driver/tests/ are, by name, as test-parallel.py runs them (#336).
+        files = ["driver/tests/test_on.py", "tests/test_picker_gone.py", "tests/test_gone.py", "tests/fakes/test_x.py",
+                 "scripts/test_pre_push.py"]
         [again, _] = self.names(files=files)["Tests"]
-        self.assertEqual(again[2:], ["--repeat", "5", "--of", "test_on.py"])
+        self.assertEqual(again[2:], ["--repeat", "5", "--of", "test_on.py", "test_picker_gone.py"])
         self.assertEqual(self.names(files=files, skip_tests=True)["Tests"], "skip: --skip-tests")
 
     def test_the_scripts_tests_of_both_places_run_when_one_of_either_changes(self):

@@ -32,8 +32,8 @@ Each check gets one state:
   Claude Code that has no replay;
 - not yet in force: a merge before the day's close, where the named test or the edited code is not there yet.
 
-A check is keyed by a hash of what it reads at the merge: the trees of tests/, driver/, hooks/ and
-rules/, run-steps.py, the file a break edits and the files the named test modules name under scripts/
+A check is keyed by a hash of what it reads at the merge: the trees of tests/, driver/ (which holds the
+driver's hooks/, rules/ and tests/ since #336), hooks/ and rules/ (where an older merge holds them), run-steps.py, the file a break edits and the files the named test modules name under scripts/
 or the root, the entry, break.py, the platform and Python. A key already measured is copied, with
 `reused_from`, not run again. Rows are written in a fixed order, one a line, with no times.
 

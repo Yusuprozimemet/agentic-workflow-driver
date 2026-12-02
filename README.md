@@ -16,7 +16,7 @@ spec at a time, as the kit describes ([docs/kit.md](docs/kit.md)); the driver ne
 
 Run the tests with `python scripts/test-parallel.py`, one test file per process (they need
 `numpy`: `python -m pip install -r requirements.txt`); CI runs the same tests serially with
-`python -m unittest discover -s tests`. The style check is
+`python -m unittest discover -s tests` and, for the driver's own, `-s driver/tests -t .`. The style check is
 `ruff check . && ruff format --check .`.
 
 ## Findings

@@ -5,14 +5,14 @@ path, each quoted, so a space in a path does not split it. Both hooks log their 
 <state>/container-settings.json instead, whose commands name the paths the container mounts the
 hooks at, so the session in the container runs them there. review() writes
 <state>/review-settings.json (inside: review-container-settings.json), the same two hooks then
-hooks/readonly.py on Bash and PowerShell, for the reviewer's session."""
+driver/hooks/readonly.py on Bash and PowerShell, for the reviewer's session."""
 
 import json
 import os
 import sys
 from pathlib import Path
 
-HOOKS = Path(__file__).resolve().parent.parent / "hooks"
+HOOKS = Path(__file__).resolve().parent / "hooks"
 GUARDED = "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit"
 READONLY = "Bash|PowerShell"
 

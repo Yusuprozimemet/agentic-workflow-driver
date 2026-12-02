@@ -2,7 +2,7 @@
 
     python scripts/agent-cases.py defect-rater              # 3 runs, compared with the recorded count
     python scripts/agent-cases.py defect-rater --record     # and keep this count as the recorded one
-    python scripts/agent-cases.py reviewer                  # the driver's reviewer, rules/reviewer.md
+    python scripts/agent-cases.py reviewer                  # the driver's reviewer, driver/rules/reviewer.md
     python scripts/agent-cases.py reviewer --brief d.md     # a draft in its brief's place, never recorded
 
 Nothing else runs an agent on a case whose answer is known: the tests read a brief's shape, and an
@@ -313,7 +313,7 @@ def ask(runner, prompt, cwd, env=None):
 
 
 def review_agents(out, brief):
-    """The driver's reviewer for --agents, the draft at `brief` in place of rules/reviewer.md."""
+    """The driver's reviewer for --agents, the draft at `brief` in place of driver/rules/reviewer.md."""
     if brief is None:
         return review.agents(out, ROOT)
     with open(brief, encoding="utf-8") as f:

@@ -88,6 +88,11 @@ class TestInventoryTest(unittest.TestCase):
         groups = self.inventory(["dashboard/tests/dashboard_page/test_page_cell.py", "dashboard/tests/dashboard_page/page_harness.py"])
         self.assertEqual((groups["tooling"]["files"], groups["tooling"]["tests"]), (1, 2))
 
+    def test_the_drivers_tests_in_its_folder_count_as_driver_and_live(self):
+        # The driver's tests sit in driver/tests/ (repository layout, PR 4).
+        groups = self.inventory(["driver/tests/test_once.py", "driver/tests/test_live_cli.py", "driver/tests/fake_docker.py"])
+        self.assertEqual({k: g["files"] for k, g in groups.items()}, dict(driver=1, live=1, gap=0, tooling=0))
+
     def test_only_a_test_method_of_a_class_counts(self):
         self.assertEqual(self.inventory(["tests/test_x.py"])["driver"]["tests"], 2)
 

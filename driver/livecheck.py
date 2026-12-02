@@ -1,6 +1,6 @@
 """The live check: `on` starts a session only on a Claude Code whose version is in
 <state>/live-checked.txt. `run-steps.py live-check` writes that record, and only after the driver's
-own tests (tests/test_live_cli.py) pass on the installed CLI with no skip. This module imports only
+own tests (driver/tests/test_live_cli.py) pass on the installed CLI with no skip. This module imports only
 the standard library and driver.preflight, so that driver/once.py can import it."""
 
 import os
@@ -45,7 +45,7 @@ def run(args, home):
     # The tests skip unless DRIVER_LIVE_CLI names the program they check.
     env = {**os.environ, "DRIVER_LIVE_CLI": program}
     done = subprocess.run(
-        [shutil.which(args.python) or args.python, "-m", "unittest", "tests.test_live_cli"],
+        [shutil.which(args.python) or args.python, "-m", "unittest", "driver.tests.test_live_cli"],
         cwd=home,
         env=env,
         stdout=subprocess.PIPE,

@@ -347,7 +347,7 @@ block on starting work:
 flowchart TD
     MG([closing PR merged]) --> EVY["evidence.yml<br/>close-evidence.py"]
     MG --> DBY["dashboard.yml"]
-    EVY --> E1["the named tests exist under tests/"]
+    EVY --> E1["the named tests exist under tests/ or driver/tests/"]
     EVY --> E2["the Verify lines run and print<br/>what their comments say"]
     EVY --> E3["each recorded break, replayed,<br/>makes its check fail"]
     E1 & E2 & E3 --> RES{result}

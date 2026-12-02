@@ -1,6 +1,6 @@
-"""Run tests/ one file per process, in parallel; print failures and the counts.
+"""Run tests/ and driver/tests/ one file per process, in parallel; print failures and the counts.
 
-The same tests as `python -m unittest discover -s tests`, each file run by
+The same tests as `python -m unittest discover -s tests` and `-s driver/tests -t .`, each file run by
 exactly that command restricted to it (`-p <file>`), so imports and paths do
 not change. Most of the suite's time is spent starting processes (the driver,
 git, the fake gh), which parallelises well. Each file's time is kept in
@@ -34,7 +34,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TESTS = ROOT / "tests"
+# The driver's tests sit in driver/tests/ since the repository layout (#336); a file name is in one of the two.
+TESTS = {"tests": ROOT / "tests", "driver/tests": ROOT / "driver" / "tests"}
 TIMES = ROOT / ".claude" / "state" / "test-times.json"
 FAILURES = ROOT / ".claude" / "state" / "test-failures"
 # Timing-sensitive: the driver must stop within 5 seconds of a halt, which a
@@ -42,10 +43,15 @@ FAILURES = ROOT / ".claude" / "state" / "test-failures"
 SOLO = {"test_once_halt.py"}
 
 
+def folder_of(name):
+    """The discover arguments of the folder that holds the file: driver/tests/ imports as driver.tests."""
+    return ["-s", "driver/tests", "-t", "."] if (TESTS["driver/tests"] / name).exists() else ["-s", "tests"]
+
+
 def run(name):
     start = time.monotonic()
     proc = subprocess.run(
-        [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", name],
+        [sys.executable, "-m", "unittest", "discover", *folder_of(name), "-p", name],
         check=False,
         cwd=ROOT,
         capture_output=True,
@@ -106,7 +112,7 @@ def main(argv=None):
                         help="with --repeat, the files to run N times; the others run once, as the load")
     args = parser.parse_args(argv)
 
-    jobs = sorted(p.name for p in TESTS.glob(args.pattern))
+    jobs = sorted(p.name for folder in TESTS.values() for p in folder.glob(args.pattern))
     if not jobs:
         print("no test files match", file=sys.stderr)
         return 2
