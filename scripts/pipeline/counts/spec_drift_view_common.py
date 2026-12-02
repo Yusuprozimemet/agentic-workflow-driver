@@ -6,7 +6,7 @@ import re
 
 
 # Each replay state, as the group a reader sees it in: dashboard-reconcile.py's recount keeps the same groups, and
-# tests/test_dashboard_views.py holds the two to each other.
+# tests/test_views_citations.py holds the two to each other.
 REPLAY_GROUP = {
     "code broken": "broken",
     "test weakened": "repair",
