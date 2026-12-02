@@ -4,7 +4,7 @@ import re
 import shutil
 import unittest
 
-from page_harness import FLIP, PLAN_BAR, data, node, nodes, read, texts
+from page_harness import FLIP, PLAN_BAR, data, node, nodes, page_script, read, texts
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node to draw the page's plan bar")
@@ -70,7 +70,7 @@ class ThemeTest(unittest.TestCase):
 
     def test_the_header_has_the_switch_and_the_page_wires_it_before_it_draws(self):
         self.assertIn('<button type="button" class="theme" id="theme" aria-pressed="false">Dark mode</button>', read("index.html"))
-        start = re.search(r"function start\(\) \{(.*?)\n\}", read("dashboard.js"), re.S).group(1)
+        start = re.search(r"function start\(\) \{(.*?)\n\}", page_script(), re.S).group(1)
         self.assertEqual(start.strip().splitlines()[0], "themeToggle();")
 
 

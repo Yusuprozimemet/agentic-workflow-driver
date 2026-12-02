@@ -3,7 +3,7 @@
 import datetime
 import unittest
 
-from page_harness import data, demo_data, node, read, views
+from page_harness import data, demo_data, node, page_script, read, views
 
 
 # actDraw() on the model of the data from stdin, on a document that keeps every node it is given and the listeners
@@ -169,8 +169,8 @@ class ActogramPageTest(unittest.TestCase):
             self.assertRegex(key, rf'class="{cls}"')
         self.assertEqual(key.count('<i class="act-sep" aria-hidden="true"></i>'), 3)
         self.assertIn("a half-height bar", section)
-        for name in ("index.html", "dashboard.css", "dashboard.js"):
-            self.assertNotIn("act-ml", read(name), name)
+        for name, text in (("index.html", read("index.html")), ("dashboard.css", read("dashboard.css")), ("js/", page_script())):
+            self.assertNotIn("act-ml", text, name)
 
     def test_a_row_for_each_date_and_a_mark_for_each_merge_and_wait(self):
         data = act_data()
@@ -209,7 +209,7 @@ class ActogramPageTest(unittest.TestCase):
             self.assertEqual((out["drew"], out["rows"]), (False, 0))
             self.assertEqual((sum(out["n"].values()), out["box"]), (0, None))
             self.assertRegex(out["empty"], r"^the dashboard-data branch (has no sessions\.json|is missing), so no session is drawn\.$")
-        loop = read("dashboard.js")
+        loop = page_script()
         loop = loop[loop.index('["rng", rngDraw], ["act", actDraw]]'):]
         self.assertIn('"Not measured yet: ", rich(g.empty)', loop[:loop.index("});")])
 

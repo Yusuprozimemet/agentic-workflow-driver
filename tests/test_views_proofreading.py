@@ -1,13 +1,12 @@
 """Graph 7: every defect in one stream through four layers of checking."""
 
 import json
-import os
 import re
 import shutil
 import subprocess
 import unittest
 
-from tests.dashboard_views_common import ROOT, demo_data, keys_in, load
+from tests.dashboard_views_common import demo_data, keys_in, load, page_script
 
 
 def prf_data(absent=(), commit="abc"):
@@ -362,8 +361,7 @@ class ProofreadingTest(unittest.TestCase):
             self.assertEqual(sorted(x.group(1) for x in per if x), sorted(old["per"].values()))
             p = data["proofreading"]
             self.assertEqual(got["gates"], [[g["key"], g["caught"], g["per"]] for g in p["gates"]])
-        with open(os.path.join(ROOT, "docs", "dashboard", "dashboard.js"), encoding="utf-8") as f:
-            script = f.read()
+        script = page_script()
         self.assertEqual(re.findall(r"^const (GATES|gateOf|PHASES)\b", script, re.MULTILINE), [])
 
     @unittest.skipUnless(shutil.which("node"), "needs node to run the page's model")

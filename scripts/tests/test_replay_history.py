@@ -260,8 +260,11 @@ class Sampling(unittest.TestCase):
         root = os.path.dirname(HERE)
         with open(os.path.join(root, ".github", "workflows", "recheck.yml"), encoding="utf-8") as f:
             self.assertRegex(f.read(), r"on:\s*\n\s*push:\s*\n\s*branches: \[main\]")
-        with open(os.path.join(root, "docs", "dashboard", "dashboard.js"), encoding="utf-8") as f:
-            page = f.read()
+        sys.path.insert(0, HERE)
+        import pipeline  # noqa: F401  (puts the pipeline's folders on the path)
+        from spec_drift_common import page_script
+
+        page = page_script()
         self.assertEqual(page.count("run by hand"), 0)
         # once, where graph 7 says what the gate does; the readouts that also said it have left the page
         self.assertEqual(page.count("recheck.yml: after every merge, re-checks"), 1)

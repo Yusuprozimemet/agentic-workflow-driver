@@ -15,6 +15,7 @@ from spec_drift_common import (
     FINISHED,
     PAGE,
     PLACEHOLDERS,
+    page_script,
 )
 from spec_drift_git import (
     own_day,
@@ -411,11 +412,15 @@ def build(data):
         with open(os.path.join(PAGE, name), encoding="utf-8") as f:
             return f.read()
     page = read("index.html")
-    for tag, name, wrap in (('<link rel="stylesheet" href="dashboard.css">', "dashboard.css", "style"),
-                            ('<script src="dashboard.js"></script>', "dashboard.js", "script")):
-        if page.count(tag) != 1:
-            raise SystemExit(f"index.html: expected one {tag}")
-        page = page.replace(tag, f"<{wrap}>\n{read(name)}</{wrap}>")
+    tag = '<link rel="stylesheet" href="dashboard.css">'
+    if page.count(tag) != 1:
+        raise SystemExit(f"index.html: expected one {tag}")
+    page = page.replace(tag, f"<style>\n{read('dashboard.css')}</style>")
+    # the script's parts, and the comment over their list, become one inline script of the parts joined in order
+    page, n = re.subn(r'(?:<!--(?:(?!-->).)*-->\n)?(?:<script src="js/[^"]+\.js"></script>\n)+',
+                      lambda _: f"<script>\n{page_script()}</script>\n", page, flags=re.S)
+    if n != 1:
+        raise SystemExit(f"index.html: expected one list of <script src=\"js/...\"> tags, found {n}")
     return fill(page, data, "index.html")
 
 

@@ -1,5 +1,5 @@
 """The data contract (scripts/pipeline/contract.json): each key of spec-drift.json, the function that makes it, the
-views of scripts/pipeline/ that read it, and the functions of docs/dashboard/dashboard.js that draw it.
+views of scripts/pipeline/ that read it, and the functions of the page's script (docs/dashboard/js/) that draw it.
 
 Each of the three is read here from the code itself, so a key added, dropped, read or drawn without the contract
 saying so fails the test that names it. A key's `what` and `graph` are words for a reader and are not checked
@@ -17,11 +17,11 @@ SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir)
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)
 import pipeline  # noqa: E402
+from spec_drift_common import page_script  # noqa: E402
 
 ROOT = os.path.join(SCRIPTS, os.pardir)
 CONTRACT = os.path.join(SCRIPTS, "pipeline", "contract.json")
 DRIFT = os.path.join(SCRIPTS, "spec-drift.py")
-PAGE_JS = os.path.join(ROOT, "docs", "dashboard", "dashboard.js")
 # The folders whose modules read the data spec-drift.py has gathered: a view, the score, the page's build.
 READERS = ("counts", "build")
 # The name a view gives the data it is handed, as its first parameter.
@@ -176,11 +176,10 @@ def _code(text):
 
 
 def drawers():
-    """{key: the functions of dashboard.js that read DATA.key}: the innermost function declared at the file's
+    """{key: the functions of the page's script that read DATA.key}: the innermost function declared at the file's
     top level or one level in (model()'s graphs, as `  function prfGraph() {`) whose braces hold the read.
     Comments and the text of strings are not read."""
-    with open(PAGE_JS, encoding="utf-8") as f:
-        code = _code(f.read())
+    code = _code(page_script())
     spans = []
     for m in re.finditer(r"^(?:  )?(?:async\s+)?function\s+(\w+)\s*\([^)]*\)\s*\{", code, re.M):
         depth, j = 1, m.end()

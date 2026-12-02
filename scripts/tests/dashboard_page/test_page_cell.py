@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import unittest
 
-from page_harness import GEL_PRT, MODEL, SCRIPT, cell, data, demo_data, model, node, read, spec, views
+from page_harness import GEL_PRT, MODEL, SCRIPT, cell, data, demo_data, model, node, page_script, read, spec, views
 
 
 def cell_data(current_day=None):
@@ -318,7 +318,7 @@ class CellPageTest(unittest.TestCase):
             self.skipTest("needs node")
 
     def test_the_cell_stands_first_under_its_chapter_and_the_file_map_on_the_back(self):
-        html, script = read("index.html"), read("dashboard.js")
+        html, script = read("index.html"), page_script()
         self.assertIn('<div class="view" id="v-front">', html)
         self.assertIn('<div class="view" id="v-back" hidden>', html)
         front = html[html.index('<div class="view" id="v-front">'):html.index('<div class="view" id="v-back" hidden>')]

@@ -20,7 +20,12 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCRIPT = os.path.join(HERE, "..", "docs", "dashboard", "dashboard.js")
+sys.path.insert(0, HERE)
+import pipeline  # noqa: E402, F401  (puts the pipeline's folders on the path)
+from spec_drift_common import page_script_file  # noqa: E402
+
+# The page's script, its parts in docs/dashboard/js/ joined in index.html's order, in one file node can read.
+SCRIPT = page_script_file()
 
 # model() on the data from stdin, printed as JSON.
 MODEL = r"""
@@ -31,7 +36,7 @@ console.log(JSON.stringify(vm.runInContext(fs.readFileSync(process.argv[1], "utf
 
 
 def model(data):
-    """The page's model of `data`, from dashboard.js run in node."""
+    """The page's model of `data`, script run in node."""
     out = subprocess.run(["node", "-e", MODEL, SCRIPT], input=json.dumps(data), capture_output=True,
                          encoding="utf-8", check=True)
     return json.loads(out.stdout)

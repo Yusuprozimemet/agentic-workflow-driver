@@ -4,7 +4,7 @@ import re
 import shutil
 import unittest
 
-from page_harness import ABILITIES, BOOT_PRESS, FOLD_ITEMS, GONE_KEYS, HOW_BLOB, NEEDS, PROMISES, UNDER_LINE, VIEW_FOR, a_day, an_issue, boot, data, demo_data, lane, model, node, park, promise, read, run_step, sd, views
+from page_harness import ABILITIES, BOOT_PRESS, FOLD_ITEMS, GONE_KEYS, HOW_BLOB, NEEDS, PROMISES, UNDER_LINE, VIEW_FOR, a_day, an_issue, boot, data, demo_data, lane, model, node, page_script, park, promise, read, run_step, sd, views
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node to run the page's model")
@@ -779,7 +779,7 @@ class ModelTest(unittest.TestCase):
             [dict(kind="table", title=f"T{n}", rows=0) for n in range(1, 10)],
         ]
         out = node(UNDER_LINE, cases)
-        self.assertIsNotNone(out, "dashboard.js has no underLine")
+        self.assertIsNotNone(out, "the page's script has no underLine")
         want = [["What the picture shows", "x" * 71 + "…", "Broken since Day 3", "Exact numbers (12 rows)", "How to read it", "As it was"],
                 [f"T{n}" for n in range(1, 7)] + ["and 3 more"]]
         self.assertEqual([sum(s not in got for s in w) for got, w in zip(out, want)], [0] * len(want))
@@ -795,7 +795,7 @@ class ModelTest(unittest.TestCase):
             [dict(kind="list", heads=[f"{h} · {n}" for h, n in zip(("Not holding when last run, since replaced by one not shown to hold", "Not holding when last run, since replaced by one that holds"), (0, 5))])],
         ]
         out = node(UNDER_LINE, cases)
-        self.assertIsNotNone(out, "dashboard.js has no underLine")
+        self.assertIsNotNone(out, "the page's script has no underLine")
         want = [["Stops grouped by suspect window · 13 groups", f"{long[:71]}… · 2", "Doubtful citations · 5 groups", "Where it stopped"],
                 [f"h{n}" for n in range(1, 7)] + ["and 4 more", "As it was"],
                 [f"{h} · {n}" for h, n in zip(("Not holding when last run, since replaced by one not shown to hold", "Not holding when last run, since replaced by one that holds"), (0, 5))]]
@@ -814,7 +814,7 @@ class ModelTest(unittest.TestCase):
                   el("div", el("details", el("summary", text="Graph 1 as it was")), cls=["mock-fold"]),
                   cls=["under"])
         out = node(FOLD_ITEMS, fold)
-        self.assertIsNotNone(out, "dashboard.js has no foldItems")
+        self.assertIsNotNone(out, "the page's script has no foldItems")
         # the kinds and row counts first, so that a wrong count fails short
         self.assertEqual([(it.get("kind"), it.get("rows")) for it in out], [("list", None), ("notes", None), ("table", 2), ("old", None)])
         self.assertEqual(out, [dict(kind="list", heads=["Broken · 2", "Older"]), dict(kind="notes", heads=["Doubtful citations 5 groups"]),
@@ -846,8 +846,8 @@ class BootTest(unittest.TestCase):
 
     def test_the_page_names_no_repository_of_its_own(self):
         # a link to the repository is made from the data's meta.repo_url, so the page built from demo data names none
-        found = sorted({m for name in ("index.html", "dashboard.js", "dashboard.css")
-                        for m in re.findall(r"github\.com/[\w.-]+/[\w.-]+", read(name))})
+        found = sorted({m for text in (read("index.html"), page_script(), read("dashboard.css"))
+                        for m in re.findall(r"github\.com/[\w.-]+/[\w.-]+", text)})
         self.assertEqual(found, [])
 
     def test_the_quality_score_shows_under_the_now_line_only_when_the_data_has_one(self):

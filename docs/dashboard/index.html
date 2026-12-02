@@ -1439,7 +1439,30 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
   </footer>
 
 </div>
-<script src="dashboard.js"></script>
+<!-- The page's script, one file per concern, run in this order: each part may use only what an earlier part declared
+     at load time. scripts/pipeline/sources/spec_drift_common.py (page_scripts) reads this list for the build and the
+     tests. -->
+<script src="js/common.js"></script>
+<script src="js/model.js"></script>
+<script src="js/draw-helpers.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/gene.js"></script>
+<script src="js/where-ring.js"></script>
+<script src="js/reading.js"></script>
+<script src="js/merge.js"></script>
+<script src="js/gel-protein.js"></script>
+<script src="js/proofreading.js"></script>
+<script src="js/one-day.js"></script>
+<script src="js/rewrites.js"></script>
+<script src="js/budget.js"></script>
+<script src="js/growth-rings.js"></script>
+<script src="js/actogram.js"></script>
+<script src="js/reflex.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/files.js"></script>
+<script src="js/cell.js"></script>
+<script src="js/boot.js"></script>
 <script>
 window.SPEC_DRIFT = null;
 start();

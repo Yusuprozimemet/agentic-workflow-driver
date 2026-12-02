@@ -1,8 +1,10 @@
 """What every part of spec-drift.py reads: the patterns, the project file's values, and where the page and its data live."""
 
+import hashlib
 import json
 import os
 import re
+import tempfile
 
 
 TICK = re.compile(r"`([^`\n]+)`")
@@ -103,6 +105,39 @@ INFRA_WORKFLOW = CONFIG["INFRA_WORKFLOW"]
 FINISHED = ("done", "closed")
 CHANCE_DRAWS = 1000
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, os.pardir, "docs", "dashboard")
+
+
+def page_scripts():
+    """The page's script files, as paths under PAGE, in the order index.html runs them: its one list."""
+    with open(os.path.join(PAGE, "index.html"), encoding="utf-8") as f:
+        return re.findall(r'<script src="(js/[^"]+\.js)"></script>', f.read())
+
+
+def page_script():
+    """The page's script as one text, its parts joined in index.html's order: what the built page inlines, and what
+    the tests read and run in node."""
+    parts = []
+    for name in page_scripts():
+        with open(os.path.join(PAGE, name), encoding="utf-8") as f:
+            parts.append(f.read())
+    return "".join(parts)
+
+
+def page_script_file():
+    """page_script() in a file, for node to read. Named by a hash of its text, so runs side by side write the same
+    bytes, and a part changed (a break on purpose) makes a file of its own."""
+    text = page_script()
+    path = os.path.join(tempfile.gettempdir(), f"dashboard-{hashlib.sha256(text.encode()).hexdigest()[:16]}.js")
+    if not os.path.exists(path):
+        tmp = f"{path}.{os.getpid()}"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        try:
+            os.replace(tmp, path)
+        except PermissionError:  # Windows: another run wrote the same file and node has it open
+            os.remove(tmp)
+    return path
+
 # What the page cannot compute from git and GitHub: the sessions' counts and the driver's, from the
 # maintainer's machine (scripts/publish-counts.py), and the re-check rows (recheck.yml). Machines push
 # them to a branch of their own and nothing commits them to main: the page reads them there, and says
