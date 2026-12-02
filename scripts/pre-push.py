@@ -41,7 +41,7 @@ SECTIONS = ("## User story", "## What I built", "## Why this approach", "## Cont
 DRIFT_PATHS = re.compile(r"^(scripts/(tests/(dashboard_page/)?|pipeline/([^/]+/)?)?[^/]+\.py$|scripts/README\.md$|scripts/pipeline/contract\.json$|"
                          r"\.claude/agents/.*\.md$|"
                          r"\.claude/settings\.json$|"
-                         r"spec-drift\.config\.json$|docs/dashboard/(js/[^/]+\.js|index\.html|dashboard\.css)$|"
+                         r"spec-drift\.config\.json$|docs/dashboard/(js/[^/]+\.js|css/[^/]+\.css|index\.html)$|"
                          r"kit/(compare-page\.py|page/.*)$|\.github/workflows/(spec-drift-tests|pr-checks)\.yml$)")
 EXCLUDED = (":(exclude)**/uv.lock", ":(exclude)**/package-lock.json", ":(exclude)**/poetry.lock",
             ":(exclude)**/*.lock", ":(exclude)**/target/**", ":(exclude)**/dbt_packages/**",

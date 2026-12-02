@@ -15,7 +15,7 @@ const tipFill = (tip, d) => { tip.replaceChildren(); const div = (c, t) => { con
   div("t", d.t); (d.l || []).filter(Boolean).forEach(l => Array.isArray(l) ? div(l[0], l[1]) : div("l", l)); if (d.q) div("q", d.q); tip.hidden = false; return true; };
 
 /* Graph 2 as a gel, as the mockup at #228 draws it: counted in scripts/pipeline/counts/spec_drift_views.py (gel); this lays it out and
-   words it. `get` finds an element by its id; `onDay` is the page's Day buttons. Colours are in dashboard.css, under #gel. */
+   words it. `get` finds an element by its id; `onDay` is the page's Day buttons. Colours are in css/gel-protein.css, under #gel. */
 // What one of a yardstick's figures is a figure of, as the pointer box says it.
 const GEL_NOUN = { cost: ["for each merged pull request"], replies: ["reply for each merged pull request", "replies for each merged pull request"],
   escapes: ["escaped defect", "escaped defects"], parks: ["stop for a person", "stops for a person"], refusals: ["refused call", "refused calls"],
@@ -120,7 +120,7 @@ function gelDraw(G, get, onDay) {
 
 /* Graphs 3 to 5 as proteins, as the mockup at #228 draws them: counted in scripts/pipeline/counts/spec_drift_views.py (protein); this
    folds each chain and words it. `get` finds an element by its id; `onDay` is the page's Day buttons; `toCell`, when given,
-   opens a Day in the cell, and a Day's number on a chain is then a button for it. Colours are in dashboard.css, under #prt. */
+   opens a Day in the cell, and a Day's number on a chain is then a button for it. Colours are in css/gel-protein.css, under #prt. */
 const PRT_MARK = { proven: ["proved", 13], unproven: ["unproved", 11.4], skipped: ["norun", 12], repair: ["stale", 13], broken: ["broken", 13],
   replaced: ["replaced", 12.1], open: ["unbuilt", 11.9], building: ["unbuilt", 11.9], unchecked: ["unbuilt", 11.9] };
 const PRT_SAYS = { proven: "holds, and a break on purpose proved its test", unproven: "holds, never seen to fail", skipped: "the replay cannot run its check",

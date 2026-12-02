@@ -113,6 +113,22 @@ def page_scripts():
         return re.findall(r'<script src="(js/[^"]+\.js)"></script>', f.read())
 
 
+def page_styles():
+    """The page's stylesheet files, as paths under PAGE, in the order index.html links them: its one list."""
+    with open(os.path.join(PAGE, "index.html"), encoding="utf-8") as f:
+        return re.findall(r'<link rel="stylesheet" href="(css/[^"]+\.css)">', f.read())
+
+
+def page_style():
+    """The page's stylesheet as one text, its parts joined in index.html's order: what the built page inlines, and
+    what the tests read."""
+    parts = []
+    for name in page_styles():
+        with open(os.path.join(PAGE, name), encoding="utf-8") as f:
+            parts.append(f.read())
+    return "".join(parts)
+
+
 def page_script():
     """The page's script as one text, its parts joined in index.html's order: what the built page inlines, and what
     the tests read and run in node."""

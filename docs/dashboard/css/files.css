@@ -1,0 +1,60 @@
+/* The file map: every file of the repository, hung at the station of the workflow it serves. Every rule is under #fil. */
+#fil{--fil-shadow:rgba(14,17,22,.16)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #fil{--fil-shadow:rgba(0,0,0,.5)}}
+:root[data-theme="dark"] #fil{--fil-shadow:rgba(0,0,0,.5)}
+#fil .k-doc{--c:var(--spec)}#fil .k-try{--c:var(--code)}#fil .k-after{--c:var(--ink)}
+#fil h3{font:600 15px/1.25 var(--display);margin:0}
+#fil .figs{display:grid;grid-template-columns:minmax(0,2.3fr) repeat(3,minmax(0,1fr));gap:12px 26px;border-block:1px solid var(--line);padding:12px 0}
+#fil .figs>div{min-width:0}
+#fil .figs .num{font:700 26px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--ink)}
+#fil .figs .what{font-weight:600;margin-top:6px;color:var(--ink)}
+#fil .figs .sub{display:block;font:400 12.5px/1.4 var(--sans);color:var(--muted);margin:2px 0 0}
+@media (max-width:900px){#fil .figs{grid-template-columns:repeat(3,minmax(0,1fr))}#fil .figs .wide{grid-column:1/-1}}
+@media (max-width:520px){#fil .figs{grid-template-columns:1fr}}
+#fil .key{display:flex;flex-wrap:wrap;align-items:center;gap:5px 18px;font-size:12.5px;color:var(--ink-2)}
+#fil .key span{display:inline-flex;align-items:center;gap:7px}
+#fil .key svg{flex:none;overflow:visible}
+#fil .scroll{overflow-x:auto;min-width:0}
+#fil .fig{display:block;width:100%;min-width:1120px;height:auto}
+#fil .fig text{font-family:var(--sans)}
+#fil .cellb{fill:none;stroke:var(--s3);stroke-width:1.4}
+#fil .mem-c{fill:none;stroke:var(--s3);stroke-width:1.2;stroke-dasharray:1 3.4;stroke-linecap:round}
+#fil .nuc{fill:var(--wash);stroke:var(--s3);stroke-width:1.2;stroke-dasharray:7 4}
+#fil .wipe{fill:var(--card)}
+#fil .pore{fill:var(--card);stroke:var(--s3);stroke-width:1.2}
+#fil .way{stroke:var(--s3);stroke-width:2.2;fill:none}
+#fil .head{fill:var(--s3)}
+#fil .sw{fill:var(--card);stroke:var(--c);stroke-width:2.2}
+#fil .chk{fill:var(--s4)}
+#fil .ribo{fill:var(--s1);stroke:var(--s3);stroke-width:1.2}
+#fil .pill{fill:var(--card);stroke:var(--c);stroke-width:2.2}
+#fil .no{fill:var(--card);stroke:var(--c);stroke-width:1.8}
+#fil .plasmid{fill:none;stroke:var(--s3);stroke-width:1.2}
+#fil .loop-line{fill:none;stroke:var(--s4);stroke-width:1.3;stroke-dasharray:4 3}
+#fil .loop-head{fill:var(--s4)}
+#fil .loop-start{fill:var(--card);stroke:var(--s4);stroke-width:1.3}
+#fil .t-nm{font:600 10.5px var(--sans);fill:var(--ink)}
+#fil .t-no{font:600 10px var(--mono);fill:var(--ink)}
+#fil .t-bio{font:400 9.5px var(--mono);letter-spacing:.02em;fill:var(--muted)}
+#fil .t-g{font:600 10.5px var(--sans);fill:var(--ink-2)}
+#fil .t-reg{font:600 10px var(--mono);letter-spacing:.07em;fill:var(--ink-2)}
+#fil .t-reg .t-bio{font-weight:400;letter-spacing:.02em}
+#fil .t-sub{font:500 9.5px var(--mono);fill:var(--ink-2)}
+#fil .t-sub .n{fill:var(--muted);font-weight:400}
+#fil .f{stroke:var(--card);stroke-width:.6}
+#fil .f.spec{fill:var(--spec)}#fil .f.code{fill:var(--code)}#fil .f.test{fill:var(--test)}#fil .f.tool{fill:var(--other)}
+#fil .f.tooltest{fill:var(--card);stroke:var(--other);stroke-width:1.2}
+#fil .fig .f{cursor:default}
+#fil .fig .f:hover,#fil .fig .f.on{stroke:var(--ink);stroke-width:1.8}
+#fil .hint{font-size:12.5px;color:var(--muted);margin:0}
+#fil .stamp{font:400 12px/1.4 var(--mono);color:var(--muted);margin:10px 0 0}
+#fil .exact td.nm{font:400 11.5px/1.5 var(--mono);color:var(--ink-2);overflow-wrap:anywhere;min-width:260px}
+#fil .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 32px;padding-top:10px}
+#fil .cols>div{min-width:0;display:grid;gap:10px;align-content:start}
+#fil .plain{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink-2)}
+#fil .plain b{color:var(--ink);font-weight:600}
+#fil #fil-tip{position:fixed;z-index:20;left:0;top:0;max-width:min(360px,calc(100vw - 24px));background:var(--card);color:var(--ink-2);border:1px solid var(--s2);border-radius:7px;box-shadow:0 8px 26px var(--fil-shadow);padding:10px 12px;font-size:12.5px;line-height:1.4;pointer-events:none}
+#fil #fil-tip[hidden]{display:none}
+#fil #fil-tip .t{font:600 12px/1.35 var(--mono);color:var(--ink);margin-bottom:4px;overflow-wrap:anywhere}
+#fil #fil-tip .l{margin-top:4px}
+

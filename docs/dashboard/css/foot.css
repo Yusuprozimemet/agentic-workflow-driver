@@ -1,0 +1,16 @@
+/* ---------- the foot: what the figures cannot see, what is not measured ---------- */
+.foot h2 { font-size: 15px; font-family: var(--sans); font-weight: 600; margin: 0; }
+.foot ul { padding-left: 20px; color: var(--ink-2); display: grid; gap: 4px; font-size: 13px; }
+.foot ul + h2 { margin-top: 8px; }
+footer { font-size: 12.5px; color: var(--muted); }
+
+/* ---------- a phone: one column, and each wide plot scrolls sideways inside its card ---------- */
+@media (max-width: 760px) {
+  .ladder { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .wrap { padding-top: 20px; }
+  h1 { font-size: 24px; }
+  .graph { padding: 16px 14px; }
+  .pair > .graph { flex-basis: 100%; }
+}

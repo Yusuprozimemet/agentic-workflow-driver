@@ -4,7 +4,7 @@ import re
 import shutil
 import unittest
 
-from page_harness import ABILITIES, BOOT_PRESS, FOLD_ITEMS, GONE_KEYS, HOW_BLOB, NEEDS, PROMISES, UNDER_LINE, VIEW_FOR, a_day, an_issue, boot, data, demo_data, lane, model, node, page_script, park, promise, read, run_step, sd, views
+from page_harness import ABILITIES, BOOT_PRESS, FOLD_ITEMS, GONE_KEYS, HOW_BLOB, NEEDS, PROMISES, UNDER_LINE, VIEW_FOR, a_day, an_issue, boot, data, demo_data, lane, model, node, page_script, page_style, park, promise, read, run_step, sd, views
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node to run the page's model")
@@ -846,7 +846,7 @@ class BootTest(unittest.TestCase):
 
     def test_the_page_names_no_repository_of_its_own(self):
         # a link to the repository is made from the data's meta.repo_url, so the page built from demo data names none
-        found = sorted({m for text in (read("index.html"), page_script(), read("dashboard.css"))
+        found = sorted({m for text in (read("index.html"), page_script(), page_style())
                         for m in re.findall(r"github\.com/[\w.-]+/[\w.-]+", text)})
         self.assertEqual(found, [])
 

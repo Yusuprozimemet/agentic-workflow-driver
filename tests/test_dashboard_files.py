@@ -18,7 +18,7 @@ SCRIPTS = os.path.join(ROOT, "scripts")
 PAGE = os.path.join(ROOT, "docs", "dashboard")
 sys.path.insert(0, SCRIPTS)
 import pipeline  # importing it puts the pipeline's three folders on the path
-from spec_drift_common import page_script, page_script_file
+from spec_drift_common import page_script, page_script_file, page_style
 
 
 def load(name, file):
@@ -617,7 +617,7 @@ class FilePageTest(unittest.TestCase):
         html, script, style = (
             real("docs", "dashboard", "index.html"),
             page_script(),
-            real("docs", "dashboard", "dashboard.css"),
+            page_style(),
         )
         self.assertEqual(html.count('<section class="graph" id="fil"'), 1)
         self.assertIn("<h2>Where does each file belong?</h2>", html)

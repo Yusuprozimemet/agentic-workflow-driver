@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import unittest
 
-from tests.dashboard_views_common import ROOT, demo_data, load, path_points, ring_data
+from tests.dashboard_views_common import ROOT, demo_data, load, page_style, path_points, ring_data
 
 # ringDraw() and readingDraw() from dashboard.js on the data from stdin, on a document that keeps what is made: the
 # marks each drew, counted by class, and what the reading's pointer box says of the first hand-off.
@@ -340,8 +340,7 @@ class RingAndReadingPageTest(unittest.TestCase):
         # the mockup's form: no rule hides a closed arc until it is lit; pointing dims the others, a Day dims those
         # not of it, and the hint under the picture says nothing of drawing them only then
         page = os.path.join(ROOT, "docs", "dashboard")
-        with open(os.path.join(page, "dashboard.css"), encoding="utf-8") as f:
-            css = f.read()
+        css = page_style()
         with open(os.path.join(page, "index.html"), encoding="utf-8") as f:
             html = f.read()
         hides = re.findall(r"#rdg[^{}]*\.ho[^{}]*\{[^}]*display:\s*none", css)

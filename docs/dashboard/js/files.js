@@ -1,7 +1,7 @@
 /* The file map, "Where does each file belong?": every tracked file as one dot under the station of the workflow it
    serves. Placed and laid out in Python (spec_drift_files.file_map) from git's file list and
    docs/dashboard/file-stations.json on every build; this draws the cell, its seven stations and the checks between
-   them, then the dots where the model put them. `get` finds an element by its id. Colours are in dashboard.css, under #fil. */
+   them, then the dots where the model put them. `get` finds an element by its id. Colours are in css/files.css, under #fil. */
 // the pill's x (its column's x in spec_drift_files.COLUMNS, less 46), its zone, its name in one or two lines, and what
 // it is in the cell in one or two lines
 const FIL_STATIONS = [

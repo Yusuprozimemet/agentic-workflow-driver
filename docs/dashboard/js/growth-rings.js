@@ -1,7 +1,7 @@
 /* Graph 9 as growth rings, as the mockup at #228 draws it: a ring for each Day, as wide as the lines its own pull
    requests changed, and below, a hatched ring for the work no Day owns, at the furthest Day begun when it merged. Counted in
    scripts/pipeline/counts/spec_drift_views.py (rings): every ring's lines, share and pull requests; this turns lines into px with one
-   scale for both strips, and words them. Colours are in dashboard.css, under #rng. */
+   scale for both strips, and words them. Colours are in css/growth-rings.css, under #rng. */
 const RNG_NAME = { prod: "Production code", test: "Tests", spec: "Specs", context: "Agent context", tooling: "Tooling" };
 // The layout, from the mockup's coordinates. A strip is 120 px tall (upper y 47, lower y 236); its rings start at x 7,
 // 2 px apart. A ring's left edge is one quadratic, x = x0 + 20t(1 - t), its control 10 px right at mid-height; a band

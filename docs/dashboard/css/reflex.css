@@ -1,0 +1,51 @@
+/* Graph 11: the driver's steps, one row each in a table. Every rule is under #rfx; the colours are the dashboard's tokens. */
+#rfx{gap:10px}
+
+#rfx .stamp{font:400 12px/1.4 var(--mono);color:var(--muted);margin:12px 0 0}
+#rfx h3{font:600 15px/1.25 var(--display);margin:0 0 8px;text-wrap:balance}
+
+/* the line of figures: the number, and beside it what it counts */
+#rfx .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 22px;border-block:1px solid var(--line);padding:9px 0}
+#rfx .figs>div{min-width:0;display:flex;align-items:flex-start;gap:10px}
+#rfx .figs .num{font:700 26px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;padding-top:2px}
+#rfx .figs .num small{font:500 12px/1 var(--sans);color:var(--muted);margin-left:4px}
+#rfx .figs .txt{min-width:0}
+#rfx .figs .what{display:block;font-weight:600;color:var(--ink);line-height:1.3}
+#rfx .figs .sub{display:block;font:400 12px/1.35 var(--sans);color:var(--muted)}
+
+/* the trial for level 2: a box for each pull request in a row with no change asked, filled up to the run */
+#rfx .l2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;color:var(--ink-2)}
+#rfx .l2[hidden]{display:none}
+#rfx .boxes,#rfx .l2-key{display:inline-flex;gap:3px}
+#rfx .box{display:block;width:11px;height:8px;border-radius:2px;border:1px solid var(--s2)}
+#rfx .box.run{background:var(--proven);border-color:var(--proven)}
+
+/* the key, folded */
+#rfx .keys{display:flex;flex-wrap:wrap;align-items:center;gap:3px 16px;margin:10px 0 0;font-size:12px;color:var(--ink-2)}
+#rfx .keys>span{display:inline-flex;align-items:center;gap:6px}
+#rfx .keys>span[hidden]{display:none}
+/* the table of steps: a heavier line where the project's Day changes, and how each step ended in the colour of its end */
+#rfx-steps{margin:0}
+#rfx-table{min-width:760px}
+#rfx-table th.r{text-align:right}
+#rfx-table tbody tr.first:not(:first-child)>td{border-top:2px solid var(--s2)}
+#rfx-table .end{font-weight:600}
+#rfx-table .end.merged,#rfx-table .end.fixed{color:var(--proven)}
+#rfx-table .end.fault{color:var(--broken)}
+#rfx-table .end.still{color:var(--muted);font-weight:400}
+#rfx-table .nil{color:var(--muted)}
+#rfx-table tfoot td{font-weight:600;border-top:2px solid var(--s2)}
+#rfx .read{margin:10px 0 0;max-width:860px;font-size:13.5px;color:var(--ink-2)}
+#rfx .hint{font-size:12.5px;color:var(--muted);margin:0}
+
+/* the folded lists */
+#rfx .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 32px;margin-top:12px}
+#rfx .cols>div{min-width:0}
+#rfx .finds{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+#rfx .finds li{font-size:13.5px;color:var(--ink-2);padding-left:12px;border-left:2px solid var(--s2)}
+#rfx .finds li.good{border-left-color:var(--proven)}
+#rfx .finds li.fault{border-left-color:var(--broken)}
+#rfx .finds li.maint{border-left-color:var(--bar)}
+#rfx .finds b,#rfx .plain b{color:var(--ink);font-weight:600}
+#rfx .plain{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink-2)}
+

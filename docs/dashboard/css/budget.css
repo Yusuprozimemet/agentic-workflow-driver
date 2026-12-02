@@ -1,0 +1,105 @@
+/* Graph 8 as an energy budget: one bead per fixed number of dollars, coloured by where they went. Every rule is under #atp; the colours are the dashboard's tokens, and only the ones it lacks are defined here. */
+#atp{--atp-day:var(--l5);--atp-dash:var(--code);--atp-tool:var(--l4);--atp-other:var(--l7);--atp-main:var(--bar);--shadow:rgba(14,17,22,.16)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #atp{--shadow:rgba(0,0,0,.5)}}
+:root[data-theme="dark"] #atp{--shadow:rgba(0,0,0,.5)}
+
+/* the two bands of figures: where the dollars went, with its bar of shares, then what they bought */
+#atp .band{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+#atp .band>h3{font:500 11px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0}
+#atp .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 26px}
+#atp .band.quiet .figs .num{font-size:21px;color:var(--ink-2)}
+#atp .share{display:flex;gap:2px;height:12px}
+#atp .share i{display:block;border-radius:3px;min-width:2px}
+#atp .share .p0{background:var(--atp-day)}
+#atp .share .p1{background:var(--atp-dash)}
+#atp .share .p2{background:var(--atp-tool)}
+#atp .share .p3{background:var(--atp-other)}
+#atp .share .p4{background:var(--atp-main)}
+#atp .share .p5{background:var(--card);box-shadow:inset 0 0 0 1px var(--s3)}
+#atp .figs>div{min-width:0}
+#atp .figs .num{font:700 26px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--ink)}
+#atp .figs .num small{font:500 13px/1 var(--sans);color:var(--muted);margin-left:6px}
+#atp .figs .what{font-weight:600;margin-top:6px;color:var(--ink)}
+#atp .figs .sub{font:400 12.5px/1.4 var(--sans);color:var(--muted);margin:0}
+
+/* controls */
+#atp .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;margin:0;font-size:13px;color:var(--muted)}
+#atp .ctl>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#atp .ctl span{margin-right:2px}
+#atp .ctl button{font:500 12px/1 var(--sans);color:var(--ink-2);background:var(--card);border:1px solid var(--axis);border-radius:15px;padding:0 12px;min-height:30px;cursor:pointer}
+#atp .ctl button:hover{border-color:var(--ink-2)}
+#atp .ctl button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#atp .ctl button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+
+/* the compact legend */
+#atp .key{display:flex;flex-wrap:wrap;align-items:center;gap:5px 18px;margin:0;font-size:12.5px;color:var(--ink-2)}
+#atp .key span{display:inline-flex;align-items:center;gap:6px}
+#atp .key b,#atp .lg b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+#atp .key .avg .ln{width:20px;height:0;border-top:1.5px dashed var(--ink-2)}
+#atp[data-grp="date"] .key .avg{display:none}
+#atp .key svg,#atp .lg svg{flex:none;overflow:visible}
+#atp .key .sep{width:1px;height:14px;background:var(--line)}
+/* words and a figure in one run of text: not flex items, which the gap would split ("$2 , rounded") */
+#atp .key span.kt,#atp .lg dd>span.kt{display:inline}
+@media (max-width:640px){#atp .key .sep{display:none}}
+
+/* the beads, coloured by where the dollars went; a row counted before the parts is hollow */
+#atp .q{stroke:none}
+#atp .p0{fill:var(--atp-day)}
+#atp .p1{fill:var(--atp-dash)}
+#atp .p2{fill:var(--atp-tool)}
+#atp .p3{fill:var(--atp-other)}
+#atp .p4{fill:var(--atp-main)}
+#atp .p5{fill:var(--card);stroke:var(--s3);stroke-width:1.1}
+#atp .qn{fill:var(--s3)}
+#atp .avgl{stroke:var(--ink-2);stroke-width:1.2;stroke-dasharray:5 3;fill:none}
+#atp .t-avg{font:500 10.5px var(--mono);fill:var(--ink)}
+#atp .tags text{pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round;transition:opacity .15s}
+#atp .tags .mk-dim{opacity:.25}
+
+/* the figure */
+#atp .scroll{overflow-x:auto;min-width:0}
+#atp .fig{display:block;width:100%;min-width:1080px;height:auto}
+#atp[data-grp="date"] .v-day,#atp[data-grp="day"] .v-date{display:none}
+#atp .t-usd{font:500 10px var(--mono);fill:var(--ink)}
+#atp .t-col{font:600 11px var(--sans);fill:var(--ink)}
+#atp .t-ref{font:400 10px var(--mono);fill:var(--muted)}
+#atp .t-row{font:400 10.5px var(--sans);fill:var(--muted)}
+#atp .t-pill{font:500 10px var(--sans);fill:var(--ink-2)}
+#atp .pill{fill:var(--wash);stroke:var(--line);stroke-width:1}
+#atp .base{stroke:var(--axis);stroke-width:1;fill:none}
+#atp .hit{fill:transparent;pointer-events:all}
+#atp .fig .col{cursor:default}
+#atp .fig .col:focus{outline:none}
+#atp .fig .col:hover .hit{fill:var(--wash)}
+#atp .fig .col:focus-visible .hit{stroke:var(--link);stroke-width:2}
+#atp .hint{font-size:12.5px;color:var(--muted);margin:0}
+
+/* the folded text */
+#atp details.exact>*:not(summary){margin-top:10px}
+#atp details.exact p{font-size:13px;color:var(--ink-2);max-width:900px;margin-bottom:0}
+#atp .stamp{font:400 12px/1.4 var(--mono);color:var(--muted)}
+#atp .lg{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;font-size:12.5px;color:var(--ink-2);max-width:980px}
+#atp .lg dt{font:500 11px/20px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+#atp .lg dt small{display:block;font:400 11px/1.2 var(--sans);letter-spacing:0;text-transform:none}
+#atp .lg dd{margin:0;display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 20px;min-width:0}
+#atp .lg dd>span{display:inline-flex;align-items:flex-start;gap:7px}
+#atp .lg dd>span>svg{margin-top:4px}
+@media (max-width:640px){#atp .lg{grid-template-columns:1fr;gap:2px 0}#atp .lg dd{margin-bottom:10px}}
+#atp .tbl{overflow-x:auto}
+#atp .tbl table{white-space:nowrap}
+#atp h3{font:600 15px/1.25 var(--display);margin:0 0 8px}
+#atp .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px 32px}
+#atp .cols>div{min-width:0}
+#atp .finds{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+#atp .finds li{font-size:13.5px;color:var(--ink-2);padding-left:12px;border-left:2px solid var(--s2)}
+#atp .finds b,#atp .plain b{color:var(--ink);font-weight:600}
+#atp .plain{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink-2)}
+
+#atp #atp-tip{position:fixed;z-index:20;left:0;top:0;max-width:min(380px,calc(100vw - 24px));background:var(--card);color:var(--ink-2);border:1px solid var(--s2);border-radius:7px;box-shadow:0 8px 26px var(--shadow);padding:10px 12px;font-size:12.5px;line-height:1.4;pointer-events:none}
+#atp #atp-tip[hidden]{display:none}
+#atp #atp-tip .t{font:600 12px/1.35 var(--mono);color:var(--ink);margin-bottom:4px}
+#atp #atp-tip .l{margin-top:4px}
+#atp #atp-tip .l b{color:var(--ink);font-weight:600}
+#atp #atp-tip .q{margin-top:6px;padding-left:8px;border-left:2px solid var(--s2);color:var(--muted)}
+

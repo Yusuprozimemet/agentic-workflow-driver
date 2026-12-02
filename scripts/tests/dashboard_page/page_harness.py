@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location("spec_drift", os.path.join(HERE, "
 sd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sd)
 import spec_drift_views as views  # noqa: E402  (spec-drift.py put scripts/ on the path)
-from spec_drift_common import page_script, page_script_file  # noqa: E402
+from spec_drift_common import page_script, page_script_file, page_style  # noqa: E402
 
 SCRIPT = page_script_file()  # docs/dashboard/js/ joined in index.html's order
 

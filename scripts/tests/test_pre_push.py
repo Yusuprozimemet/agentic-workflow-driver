@@ -65,6 +65,8 @@ class PrePushTest(unittest.TestCase):
             self.assertTrue(pp.DRIFT_PATHS.match(changed), changed)
         # The page's script is parts in docs/dashboard/js/, listed by index.html: a change to one part alone starts it.
         self.assertTrue(pp.DRIFT_PATHS.match("docs/dashboard/js/cell.js"))
+        # And its stylesheet is parts in docs/dashboard/css/, listed the same way.
+        self.assertTrue(pp.DRIFT_PATHS.match("docs/dashboard/css/cell.css"), "a stylesheet part does not start the run")
         [(_, _, jobs)] = [w for w in workflows() if w[0] == "spec-drift-tests.yml"]
         steps = [s for job in jobs.values() for s in job.get("steps", [])]
         [paths] = [s["env"]["PATHS"] for s in steps if "PATHS" in (s.get("env") or {})]

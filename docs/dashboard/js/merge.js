@@ -2,7 +2,7 @@
    per Day (or per merge) marking the criteria each merge gave evidence for and the times the replay saw one stop
    holding. Layout only, as the mockup at #228 drew it: every count it prints is in DATA.merge_graph, counted by
    scripts/pipeline/counts/spec_drift_views.py (merge_graph), for all Days (`all`) and for each Day (`by_day`). `get` finds an element
-   by its id; `onDay` is the page's Day buttons. Colours are in dashboard.css, under #mrg. */
+   by its id; `onDay` is the page's Day buttons. Colours are in css/merge.css, under #mrg. */
 function mergeDraw(D, get, onDay) {
   const NS = "http://www.w3.org/2000/svg";
   const crit = D.crit, merges = D.merges, events = D.events;

@@ -2,7 +2,7 @@
    clockwise from the top, each phase's arc outside its Days, a gate at each stop and a hand where the work stands.
    Layout only, as the mockup at #228 drew it: every count it prints is in DATA.where_ring, counted by
    scripts/pipeline/counts/spec_drift_views.py (where_ring). `get` finds an element by its id; `onDay` is the page's Day buttons and
-   `press(day)` presses one. Colours are in dashboard.css, under #whr. */
+   `press(day)` presses one. Colours are in css/where-ring.css, under #whr. */
 const RING_WORD = { done: "done", open: "closed, boxes open", active: "in progress", ready: "spec written", next: "next, no spec yet",
   planned: "provisional: plan.md names it, no spec yet", cut: "cut" };
 function ringDraw(W, get, onDay, press) {

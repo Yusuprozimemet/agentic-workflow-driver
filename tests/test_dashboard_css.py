@@ -9,7 +9,7 @@ from pathlib import Path
 PAGE = Path(__file__).resolve().parent.parent / "docs" / "dashboard"
 sys.path.insert(0, str(PAGE.parent.parent / "scripts"))
 import pipeline  # noqa: F401  (puts the pipeline's folders on the path)
-from spec_drift_common import page_script
+from spec_drift_common import page_script, page_style
 
 CLASS = re.compile(r"^\.[A-Za-z0-9_-]+$")
 
@@ -54,7 +54,7 @@ def declared_twice(css):
 class StylesheetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.css = (PAGE / "dashboard.css").read_text(encoding="utf-8")
+        cls.css = page_style()
         cls.script = page_script()
 
     def test_the_parser_sees_only_top_level_rules(self):

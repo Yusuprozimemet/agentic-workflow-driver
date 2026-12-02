@@ -3,7 +3,7 @@
 import datetime
 import unittest
 
-from page_harness import data, demo_data, node, page_script, read, views
+from page_harness import data, demo_data, node, page_script, page_style, read, views
 
 
 # actDraw() on the model of the data from stdin, on a document that keeps every node it is given and the listeners
@@ -169,7 +169,7 @@ class ActogramPageTest(unittest.TestCase):
             self.assertRegex(key, rf'class="{cls}"')
         self.assertEqual(key.count('<i class="act-sep" aria-hidden="true"></i>'), 3)
         self.assertIn("a half-height bar", section)
-        for name, text in (("index.html", read("index.html")), ("dashboard.css", read("dashboard.css")), ("js/", page_script())):
+        for name, text in (("index.html", read("index.html")), ("css/", page_style()), ("js/", page_script())):
             self.assertNotIn("act-ml", text, name)
 
     def test_a_row_for_each_date_and_a_mark_for_each_merge_and_wait(self):
