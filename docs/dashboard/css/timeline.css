@@ -1,0 +1,24 @@
+/* ---------- graph 6: the merge timeline ---------- */
+.g6 { display: flex; gap: 8px; }
+.g6-axis { flex: 0 0 44px; position: relative; height: 304px; font-size: 11px; color: var(--muted); text-align: right; }
+.g6-axis span { position: absolute; right: 0; white-space: nowrap; }
+.g6-main { flex: 1; min-width: 0; }
+.g6-bands { display: flex; height: 22px; }
+.g6-bands div { flex: 1 1 0; min-width: 0; text-align: center; font-size: 12px; font-weight: 600; border-bottom: 3px solid var(--bar-2); overflow: hidden; }
+.g6-bands div.odd { border-bottom-color: var(--bar); }
+.g6-area { position: relative; height: 280px; }
+.g6-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.g6-line.strong { border-top-color: var(--axis); }
+.g6-area svg { position: absolute; left: 0; top: 0; width: 100%; height: 200px; pointer-events: none; }
+.g6-area path { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: 0.45; vector-effect: non-scaling-stroke; }
+.g6-cols { position: absolute; inset: 0; display: flex; }
+.g6-col { flex: 1 1 0; min-width: 0; height: 280px; position: relative; padding: 0; border: 0; background: transparent; }
+.g6-col.on { background: var(--hot); outline: 0; }
+.pt { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--other); background: var(--other); flex: none; }
+.pt.spec { background: var(--spec); border-color: var(--spec); } .pt.code { background: var(--code); border-color: var(--code); }
+.pt.close { background: var(--card); border-color: var(--ink); }
+.pt.failed { width: 8px; height: 8px; border: 0; border-radius: 0; background: var(--broken); transform: rotate(45deg); }
+.g6-col .pt { position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
+.g6-col .pt.failed { top: 207px; width: 7px; height: 7px; margin: 0 0 0 -3.5px; }
+.open-bar { position: absolute; left: 50%; bottom: 0; width: 6px; margin-left: -3px; background: var(--other); border-radius: 2px 2px 0 0; }
+

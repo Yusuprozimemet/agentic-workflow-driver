@@ -7,7 +7,16 @@ import shutil
 import subprocess
 import unittest
 
-from tests.dashboard_views_common import ROOT, keys_in, load, prt_data, ring_data, short, specs
+from tests.dashboard_views_common import (
+    ROOT,
+    keys_in,
+    load,
+    page_style,
+    prt_data,
+    ring_data,
+    short,
+    specs,
+)
 
 
 def learn_data():
@@ -407,8 +416,7 @@ class ImmunityRowTest(unittest.TestCase):
         self.assertEqual(out["parts"][1][2:3], [["bk-gateh", 16.5, 11]])
         self.assertEqual(out["parts"][1][3:], [["bk-past", 22, 5.5], ["bk-pasth", 22, 5.5]])
         # the part that got past is red, the one a gate caught amber
-        with open(os.path.join(ROOT, "docs", "dashboard", "dashboard.css"), encoding="utf-8") as f:
-            css = f.read()
+        css = page_style()
         colours = [
             "#rdg .bk-past{fill:var(--broken)}" in css,
             "#rdg .bk-gate{fill:var(--repair)}" in css,

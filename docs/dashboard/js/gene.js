@@ -1,7 +1,7 @@
 /* The gene, drawn: the plan as two banded arms, each criterion's quotes under the commitment it names, the splice,
    the commitments still named closed up, a cell per criterion in force, and the code as a row of beads; the criteria
    off the plan as a ring beside it. Layout only: every class, state and count comes from the model. The marks carry
-   data-p (a commitment) and data-c (a criterion), which the pointer follows. Colours are in dashboard.css, under #gene. */
+   data-p (a commitment) and data-c (a criterion), which the pointer follows. Colours are in css/gene.css, under #gene. */
 /* Where slanted names stand along a line: each moved as little as it can be (least squares) so that each foot is at
    least `gap` past the one before, by pooling neighbours that would run into each other. `xs` is in order. At 52
    degrees a 10.5 px line of text needs about 15 px across its slant, so SEC_GAP px along the line. */

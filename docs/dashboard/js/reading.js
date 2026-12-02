@@ -73,7 +73,7 @@ function dayLink(e, day, toCell, tab) {
    prints is in DATA.reading, counted by scripts/pipeline/counts/spec_drift_views.py (reading). Every hand-off's arc is drawn, closed or open;
    pointing at one, or at its merge, lights it and fades the others, and a Day chosen fades those not of it. Under it, a row of the old
    problems that came back, Day by Day, from DATA.learning. `get` finds an element by its id; `onDay` is the page's Day buttons;
-   `toCell`, when given, opens a Day in the cell, and a Day's label or bar is then a button for it. Colours are in dashboard.css, under #rdg. */
+   `toCell`, when given, opens a Day in the cell, and a Day's label or bar is then a button for it. Colours are in css/reading.css, under #rdg. */
 function readingDraw(R, get, onDay, toCell) {
   const NS = "http://www.w3.org/2000/svg", $ = id => get("rdg-" + id), fig = $("fig"), tip = $("tip");
   const el = (n, a, txt, parent) => { const e = document.createElementNS(NS, n); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; (parent || fig).appendChild(e); return e; };

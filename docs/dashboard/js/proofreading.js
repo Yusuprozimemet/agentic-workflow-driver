@@ -1,7 +1,7 @@
 /* Graph 7 as proofreading, as the mockup at #228 draws it: one stream of defects, thinning left to right at each layer
    of checking. Counted in scripts/pipeline/counts/spec_drift_views.py (proofreading), by graph 7's rules; this lays it out and words
    it, and counts nothing. `get` finds an element by its id; `onDay` is the page's Day buttons. Colours are in
-   dashboard.css, under #prf. */
+   css/proofreading.css, under #prf. */
 const PRF_MEM = [316, 704, 872, 1060];  // each layer's membrane, left to right
 // The trays under the stream, [x, width]: one per layer for its gates, the leak's after the first layer, the marks'.
 const PRF_TRAY = { layers: [[20.5, 299], [514.5, 193], [726.5, 149], [894.5, 169]], leak: [338.5, 165], out: [1084.5, 167] };

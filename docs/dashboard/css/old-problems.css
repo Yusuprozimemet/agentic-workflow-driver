@@ -1,0 +1,18 @@
+/* Graph 1's row of old problems back: red (got past although a fix was in place) is never
+   alone, since both parts past a fix are hatched; a Day a fix counts from has a dashed tick. A Day's number, its stray
+   numbers and its bar open the Day in the cell. */
+#rdg .bk-before{fill:var(--s3)}
+#rdg .bk-gate{fill:var(--repair)}
+#rdg .bk-past{fill:var(--broken)}
+#rdg .bk-gateh,#rdg .bk-pasth{fill:url(#rdg-bk-hatch)}
+#rdg .lg .bk-gateh,#rdg .lg .bk-pasth{fill:none;stroke:var(--card);stroke-width:2;stroke-dasharray:2 2.4}
+#rdg .bk-hatchl{fill:var(--card);fill-opacity:.55}
+#rdg .bk-fix{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}
+#rdg .bk-n{font:500 9.5px var(--mono);fill:var(--ink)}
+#rdg .bk-n0{font:400 9.5px var(--mono);fill:var(--muted);opacity:.6}
+#rdg .fig text[data-day],#rdg .fig .b.rep[data-day]{cursor:pointer}
+#rdg .fig text[data-day]:hover{text-decoration:underline}
+#rdg .fig text[data-day]:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+#prt .fig text[data-day]{cursor:pointer}
+#prt .fig text[data-day]:hover{text-decoration:underline}
+#prt .fig text[data-day]:focus-visible{outline:2px solid var(--link);outline-offset:1px}

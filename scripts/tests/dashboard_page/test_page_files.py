@@ -1,4 +1,4 @@
-"""What index.html, dashboard.css and dashboard.js must hold, read as text."""
+"""What index.html, the stylesheet (css/) and the script (js/) must hold, read as text."""
 
 import importlib.util
 import json
@@ -7,7 +7,7 @@ import re
 import unittest
 from html.parser import HTMLParser
 
-from page_harness import PAGE, ANCHORS, CARDS, EYEBROWS, FOLDED, FOLDS, GONE_IDS, HERE, boot, data, model, page_script, read, sd, spec, views
+from page_harness import PAGE, ANCHORS, CARDS, EYEBROWS, FOLDED, FOLDS, GONE_IDS, HERE, boot, data, model, page_script, page_style, read, sd, spec, views
 
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -43,7 +43,7 @@ def text_of(e):
 
 
 class PageFilesTest(unittest.TestCase):
-    """What index.html, dashboard.css and dashboard.js must hold, read as text."""
+    """What index.html, the stylesheet (css/) and the script (js/) must hold, read as text."""
 
     def test_every_graph_has_its_plot_its_readout_and_its_exact_numbers_folded_under_it(self):
         html = read("index.html")
@@ -68,7 +68,7 @@ class PageFilesTest(unittest.TestCase):
             self.assertEqual((section, [i for i in ids if f'<span class="anchor" id="{i}"></span>' in body]), (section, list(ids)))
         self.assertEqual(sorted(re.findall(r'id="(g[34589])"', html)), ["g3", "g4", "g5", "g8", "g9"])
         # out of the card's flex column, so an anchor adds no gap above the eyebrow
-        css = read("dashboard.css")
+        css = page_style()
         rules = (r"(?m)^\.graph \{[^}]*position: relative", r"(?m)^\.graph > \.anchor \{[^}]*position: absolute")
         self.assertEqual([bool(re.search(rule, css)) for rule in rules], [True, True])
 
@@ -187,7 +187,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual((ids.get("rfx-table") or {}).get("tag"), "table")
         self.assertEqual(inside(fold), True)
         # the cell's driver mode left with it: the script, the cell's template and the styles name none of it
-        script, html, css = page_script(), read("index.html"), read("dashboard.css")
+        script, html, css = page_script(), read("index.html"), page_style()
         names = ("rfxCellMount", "cellDriverStations", "CELL_DRIVER_AT", "opts.steps", "showDDay", "pickDay")
         self.assertEqual([n for n in names if n in script] + [n for n in (".drv ", "body-only", ".x-end", ".cellbtn.", ".pk{") if n in html + css], [])
 
@@ -224,7 +224,10 @@ class PageFilesTest(unittest.TestCase):
 
     def test_the_build_inlines_one_stylesheet_and_one_script_and_fills_one_data_line(self):
         page = sd.build(json.dumps(dict(now=dict(next_step="x"))))
-        self.assertNotIn('href="dashboard.css"', page)
+        self.assertNotIn('<link rel="stylesheet" href="css/', page)
+        # every part, in index.html's order, and not the comment over their list
+        self.assertTrue(f"<style>\n{page_style()}</style>\n" in page, "the built page does not hold every stylesheet part in order")
+        self.assertFalse("page_styles" in page, "the comment over the stylesheet list reached the built page")
         self.assertNotIn('<script src=', page)
         self.assertIn("function boot(DATA)", page)
         self.assertIn("--proven:", page)
@@ -247,7 +250,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual([line.strip()[:60] for line in script.splitlines() if "innerHTML" in line], [])
 
     def test_every_colour_has_a_dark_value_and_both_dark_scopes_agree(self):
-        css = read("dashboard.css")
+        css = page_style()
         light = re.search(r":root \{(.*?)\n\}", css, re.S).group(1)
         by_os = re.search(r':root:not\(\[data-theme="light"\]\) \{(.*?)\n  \}', css, re.S).group(1)
         by_choice = re.search(r':root\[data-theme="dark"\] \{(.*?)\n\}', css, re.S).group(1)
@@ -288,7 +291,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual(len(re.findall(r'class="chips"', html)), len(titles))
 
     def test_every_mark_the_rule_can_give_is_drawn_and_named(self):
-        css, js = read("dashboard.css"), page_script()
+        css, js = page_style(), page_script()
         marks = sorted({why[1] for why in views.NEEDS_WHY.values()})
         self.assertEqual(marks, ["bad", "due", "exp", "hnd", "rep", "stl", "unp"])
         self.assertEqual([m for m in marks if not re.search(rf"\.o\.{m} \{{", css)], [])
@@ -298,13 +301,13 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual(sorted(of_group), sorted(g[0] for g in views.NEEDS_GROUPS))
 
     def test_graph_12_has_a_swatch_for_a_commitment_owned_by_a_later_day(self):
-        self.assertRegex(read("dashboard.css"), r"\.pc-sw\.later \{[^}]*border")
+        self.assertRegex(page_style(), r"\.pc-sw\.later \{[^}]*border")
 
     def test_every_swatch_a_key_names_has_a_rule_in_the_stylesheet(self):
         # A key's swatch is drawn by its class alone ("sw spec"): one whose rule left with a graph that shared it shows
         # nothing. Graph 10's key shares spec, prod and tooling with the bars of graphs 8 and 9, which left the page.
         used = sorted(set(re.findall(r'(?<![\w-])sw ([a-z][\w-]*)["`]', page_script())))
-        css = read("dashboard.css")
+        css = page_style()
         self.assertEqual([k for k in used if not re.search(rf"\.sw\.{re.escape(k)}[ ,{{]", css)], [])
         self.assertGreaterEqual(len(used), 14)
         # and no rule is kept for a fold that left
@@ -316,8 +319,10 @@ class PageFilesTest(unittest.TestCase):
         srcs = re.findall(r'<script src="([^"]+)"', html)
         self.assertEqual([s for s in srcs if not re.fullmatch(r"js/[\w-]+\.js", s)], [])
         self.assertEqual(sorted(srcs), sorted(f"js/{n}" for n in os.listdir(os.path.join(PAGE, "js"))))
-        self.assertEqual([h for h in re.findall(r'<link rel="stylesheet" href="([^"]+)"', html) if not h.startswith("https://fonts.googleapis.com/")],
-                         ["dashboard.css"])
+        # every stylesheet is a part in css/, and every part in css/ is in index.html's list
+        hrefs = [h for h in re.findall(r'<link rel="stylesheet" href="([^"]+)"', html) if not h.startswith("https://fonts.googleapis.com/")]
+        self.assertEqual([h for h in hrefs if not re.fullmatch(r"css/[\w-]+\.css", h)], [])
+        self.assertTrue(sorted(hrefs) == sorted(f"css/{n}" for n in os.listdir(os.path.join(PAGE, "css"))), "index.html's stylesheet list is not the parts in css/")
 
     def test_graph_7_opens_one_day_beside_its_stream_from_a_key_the_page_data_holds(self):
         html = read("index.html")

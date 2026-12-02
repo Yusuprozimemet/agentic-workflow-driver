@@ -1,7 +1,7 @@
 /* Graph 8 as an energy budget: one bead for each $2 of tokens at list prices, in a column for each Day beside the
    work between Days, or in a column for each date, coloured by where the dollars went. Counted in
    scripts/pipeline/counts/spec_drift_views.py (budget): every bead, dollar and share; this lays them out and words them, and counts
-   nothing. `get` finds an element by its id; `onDay` is the page's Day buttons. Colours are in dashboard.css, under #atp. */
+   nothing. `get` finds an element by its id; `onDay` is the page's Day buttons. Colours are in css/budget.css, under #atp. */
 // The layout. A bead is 6.6 px on a pitch of 8.6. By date the columns share the width from x0 to x1, a step each and
 // 3 px apart, `per` beads to a row. By Day a column is `step` wide at most, `per` beads to a row, and the Days end at
 // x1 at the latest; the work between Days starts at bx0, each part's beads filled column by column as tall as the

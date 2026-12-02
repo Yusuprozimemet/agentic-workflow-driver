@@ -1,0 +1,53 @@
+/* One colour language for the whole page: blue is spec, orange is code, magenta is tests, green is proven
+   (light green passes without proof), amber needs repair or is over a baseline, red is broken or failed.
+   Everything else is a neutral. The dark values are chosen for the dark surface, not flipped from the light ones. */
+:root {
+  color-scheme: light;
+  --page: #f4f6f9; --card: #fcfcfd; --ink: #0e1116; --ink-2: #303641; --muted: #4b5260;
+  --line: #e2e6ec; --axis: #c3c9d2; --wash: #eef1f5; --hot: #e2e6ec; --well: #f4f6f9; --link: #1f5fb0;
+  --spec: #2a78d6; --code: #eb6834; --test: #b03fa6; --other: #858c98;
+  --bar: #4b5260; --bar-2: #a9b0bb; --process: #3b4250; --env: #a9b0bb;
+  --proven: #1baf7a; --unproven: #d3efe2; --repair: #cf7d12; --broken: #c22f2f;
+  --pending: #8a919d; --hatch-a: #b4bbc6; --hatch-b: #eef1f5;
+  --s1: #dfe4eb; --s2: #aab2bf; --s3: #5b6372; --s4: #262b34; --on-s12: #0e1116; --on-s34: #ffffff;
+  --l1: #2a78d6; --l2: #b03fa6; --l3: #3b4250; --l4: #6b4fd8; --l5: #0f8fa3; --l6: #8a5a2b; --l7: #7a7f2a;
+  --node: #3b4250; --hold: #6b7a90; --binned: #b9a3a3; --nuc: #e7effa; --cyto: #fdf8f3; --mem: #59616e; --on-accent: #ffffff; --learn: #7446d8;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0f1115; --card: #171a20; --ink: #eef0f3; --ink-2: #c9ced6; --muted: #9aa1ad;
+    --line: #262b33; --axis: #3a404a; --wash: #1f232b; --hot: #2a303a; --well: #12151a; --link: #7fb0ee;
+    --spec: #3987e5; --code: #d95926; --test: #c45bb8; --other: #a3aab6;
+    --bar: #c9ced6; --bar-2: #6b7280; --process: #e6e9ee; --env: #6b7280;
+    --proven: #199e70; --unproven: #173a2e; --repair: #d98a1f; --broken: #e66767;
+    --pending: #6b7280; --hatch-a: #4a515c; --hatch-b: #1f232b;
+    --s1: #2a303a; --s2: #4a515c; --s3: #8a919d; --s4: #dfe4eb; --on-s12: #eef0f3; --on-s34: #0e1116;
+    --l1: #5a9ef0; --l2: #d06bc6; --l3: #c9ced6; --l4: #9a85f0; --l5: #3bb8cc; --l6: #c08a55; --l7: #b5ba55;
+    --node: #aab1bd; --hold: #8795aa; --binned: #6b5555; --nuc: #162235; --cyto: #1a1917; --mem: #8a92a0; --on-accent: #ffffff; --learn: #a98bf5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0f1115; --card: #171a20; --ink: #eef0f3; --ink-2: #c9ced6; --muted: #9aa1ad;
+  --line: #262b33; --axis: #3a404a; --wash: #1f232b; --hot: #2a303a; --well: #12151a; --link: #7fb0ee;
+  --spec: #3987e5; --code: #d95926; --test: #c45bb8; --other: #a3aab6;
+  --bar: #c9ced6; --bar-2: #6b7280; --process: #e6e9ee; --env: #6b7280;
+  --proven: #199e70; --unproven: #173a2e; --repair: #d98a1f; --broken: #e66767;
+  --pending: #6b7280; --hatch-a: #4a515c; --hatch-b: #1f232b;
+  --s1: #2a303a; --s2: #4a515c; --s3: #8a919d; --s4: #dfe4eb; --on-s12: #eef0f3; --on-s34: #0e1116;
+  --l1: #5a9ef0; --l2: #d06bc6; --l3: #c9ced6; --l4: #9a85f0; --l5: #3bb8cc; --l6: #c08a55; --l7: #b5ba55;
+  --node: #aab1bd; --hold: #8795aa; --binned: #6b5555; --nuc: #162235; --cyto: #1a1917; --mem: #8a92a0; --on-accent: #ffffff; --learn: #a98bf5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 14px/1.45 var(--sans); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+a { color: var(--link); } a:hover { color: var(--ink); }
+code, .mono { font-family: var(--mono); font-size: 0.93em; }
+h1, h2, h3, p, ul { margin: 0; }
+.wrap { max-width: 1272px; margin: 0 auto; padding: 32px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+
