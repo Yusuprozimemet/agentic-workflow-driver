@@ -300,6 +300,76 @@ class SpecFreezeTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("C01.1 freezes driver/a.py (unchanged since <sha>): modified", out)
 
+    def move(self, old, new, moves=None):
+        """git mv old new, and the path map naming the moves when given; committed on the branch checked out."""
+        if moves is not None:
+            write(self.repo, "tooling/path-map.json",
+                  json.dumps({"moves": [{"from": f, "to": t, "pr": 1} for f, t in moves]}))
+        os.makedirs(os.path.join(self.repo, os.path.dirname(new)), exist_ok=True)
+        git(self.repo, "mv", old, new)
+        self.commit(f"{old} moved")
+
+    def run_change(self):
+        run = subprocess.run([sys.executable, SCRIPT, "main", "change"], cwd=self.repo,
+                             capture_output=True, text=True, encoding="utf-8")
+        return run.returncode, run.stdout.replace(self.sha, "<sha>")
+
+    def test_a_frozen_file_moved_unchanged_to_its_mapped_path_passes(self):
+        git(self.repo, "checkout", "-q", "-b", "change")
+        self.move("hooks", "driver/hooks", [("hooks", "driver/hooks")])
+        code, out = self.run_change()
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 spec freeze in force (C01.1)", out)
+
+    def test_a_frozen_file_moved_to_a_path_the_map_does_not_name_fails(self):
+        git(self.repo, "checkout", "-q", "-b", "change")
+        self.move("hooks/guard.py", "elsewhere/guard.py")
+        code, out = self.run_change()
+        self.assertEqual(code, 1, out)
+        self.assertIn("C01.1 freezes hooks/guard.py (unchanged since <sha>): deleted", out)
+
+    def test_a_frozen_file_moved_to_its_mapped_path_with_an_edit_fails(self):
+        git(self.repo, "checkout", "-q", "-b", "change")
+        self.move("hooks", "driver/hooks", [("hooks", "driver/hooks")])
+        # one line added to the moved file, so git still sees the rename (above half the bytes kept)
+        with open(os.path.join(self.repo, "driver", "hooks", "guard.py"), "ab") as f:
+            f.write(b"# edited\n")
+        self.commit("the moved file edited")
+        code, out = self.run_change()
+        self.assertEqual(code, 1, out)
+        self.assertIn("C01.1 freezes hooks/guard.py (unchanged since <sha>): renamed to driver/hooks/guard.py (R", out)
+
+    def test_after_the_move_merges_the_freeze_holds_the_new_path(self):
+        self.move("hooks", "driver/hooks", [("hooks", "driver/hooks")])
+        code, out = self.change("driver/hooks/guard.py")
+        self.assertEqual(code, 1, out)
+        self.assertIn("C01.1 freezes driver/hooks/guard.py (unchanged since <sha>): modified", out)
+
+    def test_a_merged_move_whose_map_entry_a_branch_deletes_still_freezes_the_new_path(self):
+        self.move("hooks", "driver/hooks", [("hooks", "driver/hooks")])
+        git(self.repo, "checkout", "-q", "-b", "change")
+        write(self.repo, "tooling/path-map.json", json.dumps({"moves": []}))
+        write(self.repo, "driver/hooks/guard.py", "# driver/hooks/guard.py, edited\n")
+        self.commit("the map emptied and the moved file edited")
+        code, out = self.run_change()
+        self.assertEqual(code, 1, out)
+        self.assertIn("C01.1 freezes driver/hooks/guard.py (unchanged since <sha>): modified", out)
+
+    def test_a_file_added_beside_a_mapped_move_passes(self):
+        # the move's new place is in the diff's pathspec only to see the rename: what else lands there is not frozen
+        git(self.repo, "checkout", "-q", "-b", "change")
+        self.move("hooks", "driver/hooks", [("hooks", "driver/hooks")])
+        write(self.repo, "driver/hooks/new.py", "# new\n")
+        self.commit("a new file beside the moved ones")
+        code, out = self.run_change()
+        self.assertEqual(code, 0, out)
+
+    def test_a_file_with_a_non_ascii_name_added_under_a_frozen_folder_fails(self):
+        # git quotes such a path ("hooks/\303\251.py") unless told not to, and a quoted path is under no folder
+        code, out = self.change("hooks/é.py")
+        self.assertEqual(code, 1, out)
+        self.assertIn("C01.1 freezes hooks/é.py (unchanged since <sha>): added", out)
+
 
 class JobNameTest(unittest.TestCase):
     def test_the_job_that_runs_it_is_named_for_frozen_files(self):

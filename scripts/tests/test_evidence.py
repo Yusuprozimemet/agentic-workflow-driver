@@ -129,6 +129,18 @@ class EvidenceTest(Repo):
         self.assertEqual(len(self.failures(run)), 1, run.stdout)
         self.assertIn("CliTest.test_renamed → not defined", run.stdout)
 
+    def test_a_test_moved_per_the_path_map_is_found_at_its_new_place(self):
+        self.write("tooling/path-map.json",
+                   json.dumps({"moves": [{"from": "tests/test_x.py", "to": "driver/tests/test_x.py", "pr": 3}]}))
+        self.write("driver/tests/test_x.py", "class MovedTest(unittest.TestCase):\n    def test_x(self):\n        pass\n")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "tests/test_x.py moved")
+        text = spec(test="MovedTest.test_x")
+        self.close_with(text)
+        run = self.run_evidence(text)
+        self.assertEqual([line.split(" at ")[0] for line in self.failures(run)], [])  # " at <commit>" differs per run
+        self.assertEqual(run.returncode, 0)
+
     def test_a_test_in_a_root_tests_py_is_found_and_one_in_another_module_is_not(self):
         run = self.run_evidence(spec(test="RootTest.test_b"))
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)

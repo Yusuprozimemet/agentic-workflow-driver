@@ -70,6 +70,7 @@ def load(name, file):
 
 ev = load("evidence", "evidence.py")
 bi = load("behaviour_index", "behaviour-index.py")
+pm = ev.path_map
 git = ev.git
 
 OUT = "docs/dashboard/replay-history.json"
@@ -86,7 +87,8 @@ def upgrade(row):
 READS = ["tests", "driver", "hooks", "rules", "run-steps.py", ".gitignore", "pyproject.toml", "requirements.txt"]
 DAY_BRANCH = re.compile(r"^Merge pull request #\d+ from \S+?/day-(\d{2})/|^Day (\d{2}) ")
 PR = re.compile(r"#(\d+)")
-DOTTED = re.compile(r"^tests\.(\w+)\.(\w+)\.(test_\w+)$")
+# A test's dotted name, under tests/ or a folder tooling/path-map.json moved tests to (driver.tests...).
+DOTTED = re.compile(r"^((?:\w+\.)*tests)\.(\w+)\.(\w+)\.(test_\w+)$")
 # A path a test module builds or names: ROOT / "scripts" / "spec-drift.py", or scripts/pr-names.py.
 NAMED = re.compile(r'"(scripts|hooks|rules|docs|specs)"\s*/\s*"([\w.-]+)"|\b((?:scripts|specs|docs)/[\w./-]+\.\w+)')
 PLATFORM = "windows" if os.name == "nt" else "linux" if sys.platform.startswith("linux") else sys.platform
@@ -170,16 +172,18 @@ def order(cid):
     return tuple(int(x) for x in re.findall(r"\d+", cid))
 
 
-def key(sha, entry, tests, pre):
-    """What a check reads at the merge, hashed."""
+def key(sha, entry, tests, pre, moves=()):
+    """What a check reads at the merge, hashed; moves: the path map's, whose new places it reads too."""
     h = hashlib.sha256(json.dumps([entry, tests, pre, PLATFORM, platform.python_version()]).encode())
-    paths = list(READS)
+    paths = list(READS) + [t for p in READS if (t := pm.target(p, moves))]
     if entry:
         paths.append(entry["file"])
-        paths += [f"tests/{m.group(1)}.py" for a in entry["command"] if (m := DOTTED.match(a))]
+        paths += [f"{m.group(1).replace('.', '/')}/{m.group(2)}.py" for a in entry["command"]
+                  if (m := DOTTED.match(a))]
     paths += [f"{mod.replace('.', '/')}.py" for cls, _ in tests if (mod := test_module(sha, cls))]
+    dirs = pm.test_dirs(moves)
     for path in list(paths):
-        if path.startswith("tests/") and path.endswith(".py"):
+        if any(path.startswith(d + "/") for d in dirs) and path.endswith(".py"):
             paths += named(sha, path)
     for path in sorted(set(paths)):
         h.update(f"\0{path}\0{object_at(sha, path)}".encode())
@@ -202,7 +206,7 @@ def object_at(sha, path):
 
 @functools.lru_cache(maxsize=None)
 def test_module(sha, cls):
-    hit = git("grep", "-l", "-E", rf"^class {cls}\b", sha, "--", "tests", check=False).split()
+    hit = git("grep", "-l", "-E", rf"^class {cls}\b", sha, "--", *pm.test_dirs(pm.load()), check=False).split()
     return hit[0].split(":", 1)[1][:-3].replace("/", ".") if hit else None
 
 
@@ -245,8 +249,8 @@ def classify(entry, tests, report, worktree, sha, pre, env):
         return "code broken", ev.normal(run.stderr.strip().splitlines()[-1] if run.stderr.strip() else "failed")
     for arg in entry["command"]:
         m = DOTTED.match(arg)
-        if m and not ev.test_exists(sha, m.group(2), m.group(3)):
-            return missing(f"{m.group(2)}.{m.group(3)} not defined")
+        if m and not ev.test_exists(sha, m.group(3), m.group(4)):
+            return missing(f"{m.group(3)}.{m.group(4)} not defined")
     path = os.path.join(worktree, entry["file"])
     if not os.path.isfile(path):
         return ("not yet in force" if pre else "break no longer applies"), f"{entry['file']} is gone"
@@ -307,22 +311,33 @@ def measure(todo, sha, env, jobs):
         shutil.rmtree(root, ignore_errors=True)
 
 
-def sample(n, sha, subject, mode, items, known, pre_of, jobs=1):
-    """The rows of one merge: each check classified, or copied from a row with the same key."""
+def sample(n, sha, subject, mode, items, known, pre_of, jobs=1, moves=None):
+    """The rows of one merge: each check classified, or copied from a row with the same key. moves: the
+    path map's, read from the current folder when not given."""
     rows, todo, env = [], {}, dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    moves = pm.load() if moves is None else moves
+    exists = lambda p: bool(object_at(sha, p))  # noqa: E731
     for day, cid, what, entry, tests, report, live in items:
         pre = n < pre_of[day]
-        if entry and not pre and pinned_away(sha, entry):
+        # A break recorded on old paths is read where this merge holds them. A freeze whose paths moved
+        # is invariants.py's to hold on the new paths, and its old command is not run here.
+        # A pinned one is the close's to replay at its pin, as track-breaks.py reads it: pinned_away decides.
+        moved = pm.moved_freeze(entry, moves, exists) if entry and "at" not in entry else []
+        if entry and not moved:
+            entry = pm.translate_entry(entry, moves, exists)
+        if entry and not moved and not pre and pinned_away(sha, entry):
             continue
         row = {"n": n, "merge": sha[:12], "pr": int(m.group(1)) if (m := PR.search(subject)) else None,
                "sample": mode, "day": day, "criterion": cid, "check": what, "platform": PLATFORM}
         rows.append(row)
-        if entry is None and what == "none" and live:
+        if moved:
+            row.update(state="break no longer applies", detail="its paths moved: " + ", ".join(moved))
+        elif entry is None and what == "none" and live:
             row.update(state="live only", detail="broken: none; the criterion names DRIVER_LIVE_CLI")
         elif entry is None and what != "tests":
             row.update(state="not runnable", detail="broken: none" if what == "none" else "no recorded arguments")
         else:
-            row["key"] = key(sha, entry, tests, pre)
+            row["key"] = key(sha, entry, tests, pre, moves)
             if row["key"] not in known:
                 todo.setdefault(row["key"], (row, (entry, tests, report, pre)))
     measured = measure([check for _, check in todo.values()], sha, env, jobs)
@@ -372,12 +387,13 @@ def main(argv=None):
     for r in rows:
         done.setdefault((r["n"], r["platform"]), set()).add(r["day"])
     closed = closes(a.ref)
+    moves = pm.load()
     for n, sha, subject in merges(a.ref, since):
         days = sampled_days(n, subject, closed, manifest_days(sha))
         todo = days and still_to_sample(days[0], days[1], done.get((n, PLATFORM), set()))
         if not todo:
             continue
-        new = sample(n, sha, subject, days[1], checks(a.specs, todo), known, closed, a.jobs)
+        new = sample(n, sha, subject, days[1], checks(a.specs, todo), known, closed, a.jobs, moves)
         print(f"{sha[:7]} {days[1]} {len(new)} checks: " + ", ".join(
             f"{s} {c}" for s in STATES if (c := sum(r["state"] == s for r in new))), flush=True)
         rows += new
