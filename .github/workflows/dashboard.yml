@@ -82,7 +82,7 @@ jobs:
         continue-on-error: true
         env:
           JIRA_KEY: ${{ vars.JIRA_KEY }}
-        run: python scripts/close-evidence.py --all docs/dashboard/evidence-checks.json --cache .evidence-cache.json
+        run: python scripts/close-evidence.py --all dashboard/page/evidence-checks.json --cache .evidence-cache.json
 
       # What earlier runs read from git, by commit SHA (dashboard/build/spec-drift.py, CACHE_FILE): only the
       # new merge is read again. A save needs a key no run has used, so each run saves its own and

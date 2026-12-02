@@ -667,7 +667,7 @@ class RouteTest(unittest.TestCase):
     """Which replies are mechanical, and what a Haiku operator subagent would take off the main sessions."""
 
     def test_only_our_scripts_and_gh_or_git_reads_are_mechanical(self):
-        for command in ("python dashboard/build/spec-drift.py --out spec-drift.json | tail -3",
+        for command in ("python scripts/spec-drift.py --out spec-drift.json | tail -3",
                         "cd /c/repo && git checkout -q main && git pull -q && git log --oneline -1",
                         'gh pr checks 12 --watch > c.txt; gh pr checks 12 | grep -E "fail|pending"',
                         "PYTHONDONTWRITEBYTECODE=1 python scripts/break.py --file a.py --find x --replace y -- python t.py",
@@ -688,7 +688,7 @@ class RouteTest(unittest.TestCase):
             path = os.path.join(folder, "session.jsonl")
             with open(path, "w", encoding="utf-8") as f:
                 f.write("\n".join([turn("1", 50_000, [("Edit", {})]),
-                                   turn("2", 51_000, [("Bash", {"command": "python dashboard/build/spec-drift.py"})]),
+                                   turn("2", 51_000, [("Bash", {"command": "python scripts/spec-drift.py"})]),
                                    turn("3", 55_000)]) + "\n")
             s = tu.route([path])
         self.assertEqual(s["replies"], {"mechanical": 1, "judgment": 2})

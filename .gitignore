@@ -6,7 +6,7 @@ __pycache__/
 # what close-evidence.py --rehearse writes at the root before a closing PR
 evidence-rehearsal.json
 # the replay report the dashboard workflow writes before each build (scripts/close-evidence.py --all)
-docs/dashboard/evidence-checks.json
+dashboard/page/evidence-checks.json
 # what the dashboard-data branch holds, and only it (dashboard/build/publish-counts.py, recheck.yml): a copy
 # written here by running a counter by hand is never committed
 docs/dashboard/token-usage.json

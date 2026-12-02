@@ -52,7 +52,7 @@ NEEDS_CHIPS = {"bad": "broken", "rep": "to repair", "due": "due", "hnd": "waitin
 
 
 # criterion_index flags a finished Day's criterion when the build has no replay report to read: a local build has no
-# docs/dashboard/evidence-checks.json. That is the build missing a file, so it is said once, outside the count.
+# dashboard/page/evidence-checks.json. That is the build missing a file, so it is said once, outside the count.
 NEEDS_UNREAD = "Replay report: "
 
 

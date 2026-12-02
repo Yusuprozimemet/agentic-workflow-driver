@@ -266,10 +266,10 @@ def main(argv=None):
     ap.add_argument("--repo", default=os.path.normpath(os.path.join(HERE, os.pardir, os.pardir)))
     ap.add_argument("--remote", default="origin")
     ap.add_argument("--branch", default=BRANCH)
-    ap.add_argument("--counter", default=os.path.join(HERE, "token-usage.py"), help="the script that writes the five files")
+    ap.add_argument("--counter", default=os.path.join(HERE, os.pardir, os.pardir, "scripts", "token-usage.py"), help="the script that writes the five files")
     ap.add_argument("--no-dispatch", action="store_true", help="push only; do not ask for the page's rebuild")
     ap.add_argument("--detach", action="store_true", help="run in the background and return at once")
-    ap.add_argument("--driver-counter", default=os.path.join(HERE, "driver-runs.py"),
+    ap.add_argument("--driver-counter", default=os.path.join(HERE, os.pardir, os.pardir, "scripts", "driver-runs.py"),
                     help="the script that writes driver-runs.json from the driver's run log")
     ap.add_argument("--put", nargs="+", metavar="FILE", help="push these files to the branch as they are, no count")
     ap.add_argument("--message", help="the commit subject for --put")

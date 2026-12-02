@@ -313,7 +313,7 @@
     "graph": "what is not measured yet"
   },
   "evidence_checks": {
-    "what": "docs/dashboard/evidence-checks.json: the replay's report on the closes.",
+    "what": "dashboard/page/evidence-checks.json: the replay's report on the closes.",
     "made_by": "spec_drift_data:evidence_checks",
     "read_by": [],
     "drawn_by": [],

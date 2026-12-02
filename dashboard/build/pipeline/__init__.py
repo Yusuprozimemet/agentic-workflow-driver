@@ -10,12 +10,12 @@ dashboard/build/spec-drift.py is the command that runs them. The modules keep th
 (spec_drift_<part>.py) and import each other by those bare names, so importing this package puts the
 three folders on the path:
 
-    sys.path.insert(0, "<scripts/>")
+    sys.path.insert(0, "<dashboard/build/>")
     import pipeline  # noqa: F401
     import spec_drift_views
 
 A source imports only sources, a count sources and counts, the build any of them
-(scripts/tests/test_scripts_layout.py holds it). scripts/README.md says what each module does.
+(dashboard/tests/test_build_layout.py holds it). dashboard/README.md says what each module does.
 """
 import os
 import sys
