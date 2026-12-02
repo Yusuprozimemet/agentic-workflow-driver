@@ -71,7 +71,7 @@ what an unattended run needs: the switches, the parks, the merge.
 
 - **The driver's repository is a project like bearing**: set up from the kit, with this document
   as the base of its `plan.md`, built by hand one day spec at a time. The driver never drives its
-  own repository.
+  own repository. Its folders are to leave the kit's layout (Course corrections, 2026-12-02).
 - **A project needs no change to be driven.** The driver passes its hooks with
   `claude --settings <its file>` and its rules with `--append-system-prompt-file`, both from its
   own folder. Nothing of the driver is in a project's `.claude/`, so a manual session never loads
@@ -783,6 +783,41 @@ whether a Telegram `/merge` counts in a level's count.
 <!-- Added by plan-change PRs, newest first: what a stopping point or audit found, and what the
 maintainer chose. Empty at the start. A stop's decisions go under their own heading,
 "## Course correction after Phase N", N the stop item's phase: that heading lifts the stop. -->
+
+### 2026-12-02: this repository's folders, one area each
+
+The maintainer decided on 2026-12-02 that this repository's files move into one folder per area,
+before Day 17's spec opens:
+
+- `driver/`: the driver's modules, with the `hooks/`, `rules/` and `docker/` it ships to the
+  sessions it starts, and its tests;
+- `tooling/` (today `scripts/`): the workshop that runs this repository's Days (the gates, the
+  breaks, the close, the guards, the agents' counts), with its tests;
+- `dashboard/`: the page's build, the page (today `docs/dashboard/`), `spec-drift.config.json`
+  (which also holds the `frozen` list and the areas that `invariants.py`, `pr-names.py` and
+  `seen-red.py` read, so its move changes those gates too) and its tests;
+- `specs/`, `docs/`, `.claude/`, `.github/`, `run-steps.py`, `plan.md`, `CLAUDE.md`, `AGENTS.md`
+  and `README.md` stay where they are.
+
+This is the maintainer's choice, not something the code required, and it has a cost. This
+repository was set up from the kit (`docs/kit.md`), and after the move it no longer looks like a
+kit project: a fix made here to a script that came from the kit has to be ported to the kit with
+its paths translated, and a kit change brought here the same way. The driven projects do not
+change: the driver's preflight checks only their own `scripts/spec-drift.py`,
+`scripts/pr-names.py` and `.github/workflows/evidence.yml` (`driver/preflight.py`), and the
+driver never drives this repository (P08), so the lines of this plan that name a project's `scripts/`
+stay true.
+
+It adds no Day and moves none, but it is a departure from "When `plan.md` may change" (Stopping
+points): it records area work still to come, between stops, where the rule allows only what has
+already merged. The maintainer chose to record it here first. The move is area work, in five pull
+requests after this one, each a move with the docs that name the moved paths changed in the same
+pull request. One exception to "frozen" is decided now: the contract test hard-codes
+`scripts/spec-drift.py` (`tests/test_contract.py`, twice), so the pull request that moves that
+script may change those two path lines and nothing else of the test, and may move the test with
+the `frozen` pattern changed to follow it; `tests/test_kit_copy.py` names the same path. A replay of an old merge must still find its files, so
+the first of them adds a map from each old path to its new one, with the commit of the move.
+No commitment changes; P08 and the driver's behaviour are untouched.
 
 ### 2026-11-16: when the plan may change; lines brought to the code
 
