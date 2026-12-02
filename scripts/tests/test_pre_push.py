@@ -63,6 +63,8 @@ class PrePushTest(unittest.TestCase):
         # them, or to their harness, alone starts the run.
         for changed in ("scripts/tests/dashboard_page/test_page_cell.py", "scripts/tests/dashboard_page/page_harness.py"):
             self.assertTrue(pp.DRIFT_PATHS.match(changed), changed)
+        # The page's script is parts in docs/dashboard/js/, listed by index.html: a change to one part alone starts it.
+        self.assertTrue(pp.DRIFT_PATHS.match("docs/dashboard/js/cell.js"))
         [(_, _, jobs)] = [w for w in workflows() if w[0] == "spec-drift-tests.yml"]
         steps = [s for job in jobs.values() for s in job.get("steps", [])]
         [paths] = [s["env"]["PATHS"] for s in steps if "PATHS" in (s.get("env") or {})]
