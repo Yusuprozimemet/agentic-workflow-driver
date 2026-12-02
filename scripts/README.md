@@ -8,7 +8,9 @@ concerns below (`sources/`, `counts/`, `build/`), and keep the names they had be
 file at a time (`python scripts/tests/test_<name>.py`). Three tests stay beside the scripts on
 purpose: `test_token_usage.py`, frozen by C16.19 (a hold in force); `test_setup_check.py`, which
 Day 10's break record runs by this path (C10.29); and `test_dashboard_page.py`, which Day 14's break
-record runs by this module name (C14.9).
+record runs by this module name (C14.9). That last one is only a runner now: the page's tests sit in
+`scripts/tests/dashboard_page/`, one `test_page_<part>.py` per part of the page with the harnesses
+they share in `page_harness.py`, and it runs them all.
 
 ## The dashboard's data: sources
 
