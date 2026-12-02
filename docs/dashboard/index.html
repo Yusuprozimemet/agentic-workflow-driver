@@ -475,22 +475,8 @@ details.bends{margin-top:10px;font-size:13px;color:var(--ink-2)}
 details.bends summary{cursor:pointer;color:var(--ink-2)}
 details.bends .note{margin:8px 0 0;max-width:110ch}
 .byhand{font-family:var(--sans);font-size:10.5px;fill:var(--learn);font-style:italic}
-/* graph 11's cell, in driver mode: a strip of the trial project's Days, and only the stations a Day's steps used (the user agent's
-   rule for [hidden] does not reach SVG) */
+/* the user agent's rule for [hidden] does not reach SVG */
 [hidden]{display:none}
-.drv .body-only,.drv #lgHand{display:none}
-.strip{display:flex;flex-wrap:wrap;gap:4px}
-.strip .cellbtn{width:64px}
-.cellbtn.merged .m,.cellbtn.fixed .m{stroke:var(--proven)}
-.cellbtn.maint .m{stroke:var(--bar)}
-.cellbtn.fault .m{stroke:var(--broken);stroke-dasharray:4 2}
-.cellbtn.still .m{stroke:var(--pending);stroke-dasharray:4 3}
-.sg{fill:var(--spec)}
-.se{fill:var(--code);stroke:var(--card);stroke-width:1.5;cursor:pointer}
-.cx{fill:none;stroke:var(--broken);stroke-width:3;stroke-linecap:round;cursor:pointer}
-.pk{stroke:var(--card);stroke-width:1.5;cursor:pointer}
-.pk.maint{fill:var(--bar)}
-.pk.fault{fill:var(--broken)}
 </style>
     <div class="wrap">
       <div class="modes">
@@ -522,10 +508,10 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
         <div class="scene-box">
           <svg id="scene" viewBox="0 0 1300 640" role="img" aria-label="One Day drawn as a cell: the plan and the spec in the nucleus, tests, code and checks in the cytoplasm, the maintainer at the membrane, and main outside.">
             <!-- the improve loop, over the top -->
-            <path class="loop body-only" d="M948,516 H1286 V34 H300 V104"/>
-            <path class="loop body-only" d="M770,34 V198"/>
-            <path class="arrow2 body-only" d="M295,102 l5,9 l5,-9 z"/>
-            <path class="arrow2 body-only" d="M765,194 l5,9 l5,-9 z"/>
+            <path class="loop" d="M948,516 H1286 V34 H300 V104"/>
+            <path class="loop" d="M770,34 V198"/>
+            <path class="arrow2" d="M295,102 l5,9 l5,-9 z"/>
+            <path class="arrow2" d="M765,194 l5,9 l5,-9 z"/>
             <g class="stn" id="s-loop" tabindex="0" role="button" aria-label="Immune memory">
               <rect class="shape" x="976" y="10" width="300" height="22" rx="11" style="stroke-width:1"/>
               <text class="sub" x="1126" y="25" text-anchor="middle">the improve loop: only when the maintainer asks</text>
@@ -696,8 +682,8 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
               <text class="lbl" id="binLbl" x="514" y="584" text-anchor="middle">broken down: 0</text>
               <text class="sub" x="514" y="598" text-anchor="middle">the proteasome</text>
             </g>
-            <path class="flow body-only" d="M582,516 H918"/>
-            <path class="arrow body-only" d="M914,511 l9,5 l-9,5 z"/>
+            <path class="flow" d="M582,516 H918"/>
+            <path class="arrow" d="M914,511 l9,5 l-9,5 z"/>
             <g class="stn" id="s-mhc" tabindex="0" role="button" aria-label="Shown on the surface: the Day's Notes, antigen presentation">
               <circle class="halo" cx="936" cy="516" r="24"/>
               <rect x="924" y="500" width="24" height="32" style="fill:var(--card);stroke:none"/>
@@ -730,7 +716,7 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
             </g>
             <g id="learnG"></g>
             <g id="dyn"></g>
-            <text class="byhand body-only" x="1282" y="508" text-anchor="end">from the Notes to a fix: chosen by hand</text>
+            <text class="byhand" x="1282" y="508" text-anchor="end">from the Notes to a fix: chosen by hand</text>
           </svg>
         </div>
       <div class="controls">
@@ -1104,26 +1090,26 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
 
   <section class="graph" id="rfx">
   <div class="graph-head">
-    <p class="graph-n">Graph 11 · each Day the driver worked on, replayed as a cell</p>
+    <p class="graph-n">Graph 11 · every step the driver started, one row each</p>
     <h2>Can it run without a person?</h2>
-    <p class="graph-say">Pick a Day in the row of small cells and press play: its steps are replayed in order, and only the stations they used are drawn.</p>
+    <p class="graph-say">Every step the driver started on the trial project, in the order they ran. The table under the figures has one row for each; it is closed until you open it.</p>
   </div>
   <div class="figs" id="rfx-figs"></div>
   <div class="l2" id="rfx-l2" hidden></div>
-  <div id="rfx-cell-host" role="group"></div><p class="stamp" id="rfx-cell-none" hidden></p>
-  <details class="under" id="rfx-under"><summary><b>Under the picture</b><span class="under-n" id="rfx-under-n"></span></summary>
+  <details class="exact" id="rfx-steps"><summary id="rfx-steps-n">The steps, one row each</summary><div class="scroll-x"><table id="rfx-table"></table></div></details><p class="stamp" id="rfx-none" hidden></p>
+  <details class="under" id="rfx-under"><summary><b>Under the table</b><span class="under-n" id="rfx-under-n"></span></summary>
   <p class="hint" id="rfx-hint"></p>
   <details class="exact"><summary>How to read it</summary>
-    <p class="read">Each small cell in the row is one of the trial project's Days that the driver worked on, in Day order, coloured by how its last step ended: merged with no park, parked for the maintainer, parked by a fault, or still open; the step the driver started when every Day was done has a cell of its own, last. Pick one, and the big cell replays that Day's steps, one after another.</p>
-    <p class="read">Play shows, for each step of the Day in turn, the driver reading the project's main and its spec and picking the step; each session it ran, at the station that does that kind of work; a session that crashed, as a cross where it stopped; a park, which goes to the membrane and waits there for a person; and the pull request, through CI's checks to the maintainer and, once merged, out to main. A station none of the Day's steps used is not drawn.</p>
-    <p class="read">The go-ahead to merge is the maintainer's at every pull request: the plan requires it, so it is drawn on every step and is not a park. "Without a person" here means without a park, no more. The Days and the pull request numbers are those of the project the driver ran on, not this repository's.</p>
-    <p class="keys"><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end merged" cx="6" cy="6" r="5"/></svg>merged with no park</span><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end fixed" cx="6" cy="6" r="5"/></svg>merged after fixing itself</span><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end maint" cx="6" cy="6" r="5"/></svg>parked for the maintainer</span><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end fault" cx="6" cy="6" r="5"/></svg>parked by a fault</span><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle class="x-end still" cx="6" cy="6" r="5"/></svg>still open</span><span id="rfx-l2-k" hidden><span class="l2-key" aria-hidden="true"><i class="box run"></i><i class="box"></i><i class="box"></i></span>the trial for level 2: one box for each pull request in a row with no change asked; <span id="rfx-l2-of"></span> before the driver merges</span></p>
+    <p class="read">Each row is one step the driver started on the trial project, in the order its run log has them. A heavier line marks where the project's Day changes; a step the driver started when every Day was done has no Day.</p>
+    <p class="read">Sessions are the sessions the step ran, and how many of them crashed; minutes are the time its sessions ran, added up. Parked says who each park was for, a fault or the maintainer, and whether the step went on after it (a later session started, or its pull request merged) or stayed parked. A dash means none.</p>
+    <p class="read">The go-ahead to merge is the maintainer's at every pull request: the plan requires it, so it is not a park. "Without a person" here means without a park, no more. The Days and the pull request numbers are those of the project the driver ran on, not this repository's.</p>
+    <p class="keys"><span id="rfx-l2-k" hidden><span class="l2-key" aria-hidden="true"><i class="box run"></i><i class="box"></i><i class="box"></i></span>the trial for level 2: one box for each pull request in a row with no change asked; <span id="rfx-l2-of"></span> before the driver merges</span></p>
     <p class="stamp" id="rfx-stamp"></p>
   </details>
-  <details class="exact"><summary>What the replay shows, and where the model bends</summary>
+  <details class="exact"><summary>What the steps show, and where the model bends</summary>
     <div class="cols">
       <div>
-        <h3>What the replay shows</h3>
+        <h3>What the steps show</h3>
         <ul class="finds" id="rfx-finds"></ul>
       </div>
       <div>

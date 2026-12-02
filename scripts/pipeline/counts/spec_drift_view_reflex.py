@@ -1,4 +1,4 @@
-"""Graph 11: the driver's steps, replayed as a cell per Day of the trial project (`reflex`).
+"""Graph 11: the driver's steps, one row each in a table (`reflex`).
 spec_drift_views.py imports it for spec-drift.py, demo-data.py and the tests."""
 
 import datetime
@@ -7,7 +7,7 @@ import re
 from spec_drift_view_common import _MONTHS, _list, _lower_median, _ms, _n, _offset, _plain, _runs
 
 
-# Graph 11: how a step ended, as the colour of its small cell (`fin`) and the words its replay ends on.
+# Graph 11: how a step ended, as the class of its row's last cell (`fin`) and the words that cell says.
 RFX_END = dict(merged="Merged, with no park", fixed="Merged after fixing itself", still="Still open, no park so far")
 
 
@@ -42,8 +42,8 @@ def _rfx_label(step):
 
 
 def _rfx_kind(prefix):
-    """Which kind of step a branch prefix names, so that the cell knows the station its sessions work at: a spec
-    change, a track, a close, the driver's review, or none (no branch, or one the driver does not name)."""
+    """Which kind of step a branch prefix names, so that the table can name the step: a spec change, a track, a
+    close, the driver's review, or none (no branch, or one the driver does not name)."""
     p = prefix if isinstance(prefix, str) else ""
     if re.fullmatch(r"day-\d+/spec(?:-.+)?", p):
         return "spec"
@@ -66,7 +66,7 @@ def _ago(seconds):
 
 def reflex(d):
     """Graph 11: one row per step the driver started, in its run log's order, with its kind, its sessions, its parks
-    and its pull request, which the page replays as a cell, one of the trial project's Days at a time. The counts of steps, parks, crashed
+    and its pull request, which the page writes as a table, one row a step (`table`). The counts of steps, parks, crashed
     steps, open and merged steps are _runs()'s, the proteins' "In real runs". No park is given a wait: a park names
     no issue whose closing would time it, so only the next session's start is said."""
     runs_of = d.get("driver_runs") or {}
@@ -174,6 +174,39 @@ def reflex(d):
                          fin=fin, end=end, end_sub=" · ".join(bits), ended=ended))
 
     n = len(rows)
+    # The table the page writes: a row a step in the run log's order, and a row of totals. A cell with nothing to say
+    # is None. A park stayed when no session started after it and the step's pull request did not merge: the one rule
+    # of the table and of the findings.
+    stayed = lambda r, p: p["back"] is None and not (r["pr"] and r["pr"]["state"] == "merged")  # noqa: E731
+    by_kind = dict(spec="Spec read against the code", close="Closing PR")
+    t_rows = []
+    for i, r in enumerate(rows):
+        name = re.sub(r"^Day \d+[: ]+", "", r["label"])
+        crashed_n = sum(x["crashed"] for x in r["sessions"])
+        t_rows.append(dict(first=i == 0 or r["day"] != rows[i - 1]["day"], fin=r["fin"], cells=[
+            i + 1,
+            f"Day {r['day']}" if r["day"] is not None else "no Day",
+            by_kind.get(r["kind"]) or (name + ", the review" if r["kind"] == "review" else name if r["kind"] == "track" else r["label"]),
+            (str(len(r["sessions"])) + (f", {crashed_n} crashed" if crashed_n else "")) if r["sessions"] else None,
+            sum(x["minutes"] or 0 for x in r["sessions"]) if r["sessions"] else None,
+            "; ".join(("by a fault" if p["by"] == "fault" else "for the maintainer") + (", stayed" if stayed(r, p) else ", went on")
+                      for p in r["parks"]) or None,
+            f"#{r['pr']['number']} {r['pr']['state']}" if r["pr"] else None,
+            "Still open" if r["fin"] == "still" else r["end"]]))
+    t_ses = [x for r in rows for x in r["sessions"]]
+    t_parks = [(r, p) for r in rows for p in r["parks"]]
+    t_prs = [r["pr"]["state"] for r in rows if r["pr"]]
+    t_crashed, t_open = sum(x["crashed"] for x in t_ses), t_prs.count("open")
+    table = dict(
+        summary=f"The {n} steps, one row each" if n != 1 else "The 1 step, in one row",
+        head=["#", "Project's Day", "Step", "Sessions", "Minutes", "Parked", "Pull request", "How it ended"],
+        rows=t_rows,
+        foot=[None, _n(n, "step"),
+              (str(len(t_ses)) + (f", {t_crashed} crashed" if t_crashed else "")) if t_ses else "no session",
+              sum(x["minutes"] or 0 for x in t_ses),
+              f"{_n(len(t_parks), 'park')}, {sum(1 for r, p in t_parks if stayed(r, p))} stayed" if t_parks else "no park",
+              (f"{t_prs.count('merged')} merged" + (f", {t_open} open" if t_open else "")) if t_prs else "no pull request",
+              None])
     ended = [r for r in rows if r["fin"] != "still"]
     alone = [r for r in ended if not r["parks"]]
     parked = [r for r in rows if r["parks"]]
@@ -223,7 +256,7 @@ def reflex(d):
     for r in parked:
         p = r["parks"][-1]
         cls = "fault" if p["by"] == "fault" else "maint"
-        if p["back"] is not None:
+        if not stayed(r, p):
             finds.append([cls, f"{_said(r['label'])} parked {'for a fault' if cls == 'fault' else 'for the maintainer'}, and went on.",
                           f"The driver parked at {p['at'][-5:]}; {p['later']}"
                           + (f" and pull request #{r['pr']['number']} {'merged' if r['pr']['state'] == 'merged' else 'is open'}." if r["pr"] else ".")])
@@ -249,14 +282,15 @@ def reflex(d):
     all_parks = [p for r in rows for p in r["parks"]]
     unnamed = sum(1 for p in all_parks if not p["issue"])
     bends = [
-        ["Every step still ends at a person.", "Nothing leaves the cell without the maintainer's merge: the plan requires the maintainer's go-ahead at every pull request: "
+        ["Every step still ends at a person.", "Nothing merges without the maintainer: the plan requires the maintainer's go-ahead at every pull request: "
          f"{len(merged)} given, {len(still)} awaited. So \"without a person\" means without a park, and nothing more."],
         ["A cell's chemistry is fixed; these steps are chosen.", "A cell does what its chemistry makes it do. The plan and the Day's spec choose each step here, "
          "and people wrote both."],
         [f"{_n(n, 'step')} prove little." if n < 30 else f"{n} steps are a start.",
          f"They ran on {_n(len(dates), 'date')}, on one project. A cell's habit is trusted because it has run the same way countless times; "
          f"these steps have {_n(len(alone), 'clean run')} and {_n(len(all_parks), 'park')} to go on."],
-        ["The replay is order, not time.", "A short session and a long one take the same seconds in the replay."
+        ["The minutes are the sessions', not the clock's.", "A session's minutes are the time it ran. The time between a step's sessions, "
+         "and the time until the go-ahead, are not in the table."
          + (f" How long a park kept a person is not known for {unnamed} of the {_n(len(all_parks), 'park')}: the park names no issue." if unnamed else "")],
     ]
     idle = [r for r in parked if not r["sessions"]]
@@ -264,7 +298,6 @@ def reflex(d):
         bends.append(["A park is not always a step that failed.", f"{_list([_said(r['label']) for r in idle])} ran no session: the driver stopped because "
                       "the plan had nothing more for it, which is the plan working."])
     t = local(counted) if counted else None
-    # the page draws one small cell per Day of the trial project, and the steps with no Day in one more
     n_days = sum(1 for day in by_day if day is not None)
     return dict(
         missing=_rfx_missing(d), zone=zone_text, source=runs_of.get("source"), counted=counted,
@@ -273,11 +306,10 @@ def reflex(d):
         counts=dict(steps=len(steps), parks=len(runs["park"]), crashed=len(runs["recover"]), open=len(runs["open"]), merged=len(runs["loop"]),
                     ended=len(ended), alone=len(alone), crashed_sessions=crashed_ses),
         level_2=dict(run=l2.get("run"), of=l2.get("of")) if l2 else None,
-        rows=rows, tips=tips, figs=figs, finds=finds, bends=bends,
+        rows=rows, tips=tips, figs=figs, finds=finds, bends=bends, table=table,
         aria=f"{_n(n, 'step')} the driver started"
         + (f", on {_n(n_days, 'Day')} of the trial project" if n_days else "")
-        + f", one small cell per Day. {len(alone)} of the {len(ended)} that ended needed no park; "
+        + f"{', one row each' if n != 1 else ', in one row'}. {len(alone)} of the {len(ended)} that ended needed no park; "
         f"{_n(len(all_parks), 'park')} stopped a step for a person.",
-        hint="Pick a Day in the row of small cells: its steps are replayed in order. Click a station or a moving mark for its session, its park "
-        "or its pull request."
-        + (f" Only {_n(n, 'step')} on {_n(len(dates), 'date')} are counted: the picture is true, and proves little yet." if len(dates) < 5 else ""))
+        hint="Open the table for every step: its sessions, its minutes, its parks and its pull request."
+        + (f" Only {_n(n, 'step')} on {_n(len(dates), 'date')} are counted: the table is true, and proves little yet." if len(dates) < 5 else ""))
