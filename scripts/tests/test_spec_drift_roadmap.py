@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from test_spec_drift import HERE, sd, PLAN, Repo, a_day
+from test_spec_drift import HERE, sd, Repo, a_day
 
 
 class RoadmapTest(unittest.TestCase):
