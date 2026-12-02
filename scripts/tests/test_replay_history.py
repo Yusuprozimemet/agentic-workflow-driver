@@ -158,6 +158,17 @@ class Classify(unittest.TestCase):
         self.assertEqual(rows[0].get("detail"), None)
         self.assertEqual(rows[1].get("detail"), "its paths moved: app.txt -> driver/app.txt")
 
+    def test_a_pinned_freeze_whose_paths_moved_is_left_to_the_close_s_replay(self):
+        # pinned (`at`) first, as track-breaks.py reads it: its own commit says more than a later one
+        freeze = dict(BREAK, what="frozen", at="abc1234",
+                      command=["git", "diff", "--exit-code", "abc1234", "--", "app.txt"])
+        os.makedirs("driver")
+        subprocess.run(["git", "mv", "app.txt", "driver/app.txt"], env=GIT_ENV, capture_output=True, check=True)
+        sha = self.commit({"tooling/path-map.json": '{"moves": [{"from": "app.txt", "to": "driver/app.txt", "pr": 1}]}'})
+        rows = rh.sample(5, sha, "Merge pull request #9 from me/x", "day",
+                         [("01", "C01.2", "frozen", freeze, [], None, False)], {}, {"01": 1})
+        self.assertEqual([r["state"] for r in rows], [])  # states only: a row's merge sha differs each run
+
     def test_a_key_already_measured_is_copied_and_a_change_under_driver_measures_again(self):
         sha = rh.git("rev-parse", "HEAD").strip()
         item = ("01", "C01.1", "keep broken", BREAK, [], None, False)

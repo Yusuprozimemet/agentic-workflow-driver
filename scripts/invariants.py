@@ -116,7 +116,9 @@ def spec_violations(base, head, freezes):
     for crit, sha, paths in freezes:
         held = [path_map.translate(p, at_base, there) for p in paths]
         ends = [t for p in held if (t := path_map.target(p, at_head))]
-        diff = git("diff", "--name-status", "-M", "-l0", f"{base}...{head}", "--", *held, *ends)
+        # unquoted, so a non-ASCII path is still seen under its frozen folder
+        diff = git("-c", "core.quotePath=false", "diff", "--name-status", "-M", "-l0", f"{base}...{head}", "--",
+                   *held, *ends)
         for line in diff.stdout.splitlines():
             status, path, *new = line.split("\t")
             if not any(path == p or path.startswith(p + "/") for p in held):
@@ -176,6 +178,8 @@ def passed(name_status_lines, patterns):
 
 
 def main(argv):
+    if hasattr(sys.stdout, "reconfigure"):  # a path named in the report may be non-ASCII; Windows pipes cp1252
+        sys.stdout.reconfigure(encoding="utf-8")
     if len(argv) != 2:
         print("usage: python scripts/invariants.py <base> <head>", file=sys.stderr)
         return 2

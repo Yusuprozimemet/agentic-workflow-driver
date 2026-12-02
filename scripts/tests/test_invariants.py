@@ -355,6 +355,21 @@ class SpecFreezeTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("C01.1 freezes driver/hooks/guard.py (unchanged since <sha>): modified", out)
 
+    def test_a_file_added_beside_a_mapped_move_passes(self):
+        # the move's new place is in the diff's pathspec only to see the rename: what else lands there is not frozen
+        git(self.repo, "checkout", "-q", "-b", "change")
+        self.move("hooks", "driver/hooks", [("hooks", "driver/hooks")])
+        write(self.repo, "driver/hooks/new.py", "# new\n")
+        self.commit("a new file beside the moved ones")
+        code, out = self.run_change()
+        self.assertEqual(code, 0, out)
+
+    def test_a_file_with_a_non_ascii_name_added_under_a_frozen_folder_fails(self):
+        # git quotes such a path ("hooks/\303\251.py") unless told not to, and a quoted path is under no folder
+        code, out = self.change("hooks/é.py")
+        self.assertEqual(code, 1, out)
+        self.assertIn("C01.1 freezes hooks/é.py (unchanged since <sha>): added", out)
+
 
 class JobNameTest(unittest.TestCase):
     def test_the_job_that_runs_it_is_named_for_frozen_files(self):

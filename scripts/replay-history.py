@@ -321,7 +321,8 @@ def sample(n, sha, subject, mode, items, known, pre_of, jobs=1, moves=None):
         pre = n < pre_of[day]
         # A break recorded on old paths is read where this merge holds them. A freeze whose paths moved
         # is invariants.py's to hold on the new paths, and its old command is not run here.
-        moved = pm.moved_freeze(entry, moves, exists) if entry else []
+        # A pinned one is the close's to replay at its pin, as track-breaks.py reads it: pinned_away decides.
+        moved = pm.moved_freeze(entry, moves, exists) if entry and "at" not in entry else []
         if entry and not moved:
             entry = pm.translate_entry(entry, moves, exists)
         if entry and not moved and not pre and pinned_away(sha, entry):
