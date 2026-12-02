@@ -32,11 +32,13 @@ class PrePushTest(unittest.TestCase):
     def test_changed_test_files_run_several_times_inside_the_whole_run(self):
         # Nine tests failed on and off under load on Days 9 to 12, and one of them passed 25 of 25
         # alone (D12.34): the files a branch changes are repeated with the whole suite as the load.
-        [plain] = self.names()["Tests"]
+        [plain, dashboard] = self.names()["Tests"]
         self.assertEqual(plain[1:], ["scripts/test-parallel.py"])
+        # The dashboard's tests run beside them, as tests.yml runs them (#335).
+        self.assertEqual(dashboard[1:], ["-m", "unittest", "discover", "-s", "dashboard/tests", "-t", "."])
         # A deleted file, a file in a folder under tests/ and the scripts' own tests are not repeated.
         files = ["tests/test_on.py", "tests/test_gone.py", "tests/fakes/test_x.py", "scripts/test_pre_push.py"]
-        [again] = self.names(files=files)["Tests"]
+        [again, _] = self.names(files=files)["Tests"]
         self.assertEqual(again[2:], ["--repeat", "5", "--of", "test_on.py"])
         self.assertEqual(self.names(files=files, skip_tests=True)["Tests"], "skip: --skip-tests")
 
@@ -51,22 +53,23 @@ class PrePushTest(unittest.TestCase):
         # A change to the index alone runs the test that holds it to the folder.
         index = [command[1] for command in self.names(files=("scripts/README.md",))["Drift and gap move when they should"]]
         self.assertIn("scripts/tests/test_scripts_layout.py", index)
-        # The page's data builder sits in scripts/pipeline/, a folder deeper: a change to one of its modules alone,
+        # The page's data builder sits in dashboard/build/pipeline/, a folder deeper: a change to one of its modules alone,
         # or to the package that puts them on the path, starts the run too (skipped, the gate would pass unrun).
         # So does a change to the data contract alone, which its test holds to the code.
-        for changed in ("scripts/pipeline/counts/spec_drift_views.py", "scripts/pipeline/__init__.py",
-                        "scripts/pipeline/contract.json"):
+        for changed in ("dashboard/build/pipeline/counts/spec_drift_views.py", "dashboard/build/pipeline/__init__.py",
+                        "dashboard/build/pipeline/contract.json"):
             ran = [command[1] for command in self.names(files=(changed,))["Drift and gap move when they should"]]
-            self.assertIn("scripts/tests/test_spec_drift.py", ran, changed)
-        self.assertIsNone(pp.DRIFT_PATHS.match("scripts/pipeline/sources/deeper/x.py"))
-        # The page's tests sit a folder deeper too, run by scripts/test_dashboard_page.py: a change to one of
+            # the scripts' tests that read the build run; the dashboard's own run in Tests (#335)
+            self.assertIn("scripts/tests/test_behaviour_index.py", ran, changed)
+        self.assertIsNone(pp.DRIFT_PATHS.match("dashboard/build/pipeline/sources/deeper/x.py"))
+        # The page's tests sit a folder deeper too, run by dashboard/tests/test_dashboard_page.py: a change to one of
         # them, or to their harness, alone starts the run.
-        for changed in ("scripts/tests/dashboard_page/test_page_cell.py", "scripts/tests/dashboard_page/page_harness.py"):
+        for changed in ("dashboard/tests/dashboard_page/test_page_cell.py", "dashboard/tests/dashboard_page/page_harness.py"):
             self.assertTrue(pp.DRIFT_PATHS.match(changed), changed)
-        # The page's script is parts in docs/dashboard/js/, listed by index.html: a change to one part alone starts it.
-        self.assertTrue(pp.DRIFT_PATHS.match("docs/dashboard/js/cell.js"))
-        # And its stylesheet is parts in docs/dashboard/css/, listed the same way.
-        self.assertTrue(pp.DRIFT_PATHS.match("docs/dashboard/css/cell.css"), "a stylesheet part does not start the run")
+        # The page's script is parts in dashboard/page/js/, listed by index.html: a change to one part alone starts it.
+        self.assertTrue(pp.DRIFT_PATHS.match("dashboard/page/js/cell.js"))
+        # And its stylesheet is parts in dashboard/page/css/, listed the same way.
+        self.assertTrue(pp.DRIFT_PATHS.match("dashboard/page/css/cell.css"), "a stylesheet part does not start the run")
         [(_, _, jobs)] = [w for w in workflows() if w[0] == "spec-drift-tests.yml"]
         steps = [s for job in jobs.values() for s in job.get("steps", [])]
         [paths] = [s["env"]["PATHS"] for s in steps if "PATHS" in (s.get("env") or {})]

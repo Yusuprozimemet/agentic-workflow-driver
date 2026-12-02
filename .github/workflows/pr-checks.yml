@@ -158,7 +158,7 @@ jobs:
       - run: pip install numpy  # the specs' holds are read with spec-drift.py's parser
 
       - name: Compare with the base
-        # The frozen patterns are the project file's (spec-drift.config.json, `frozen`) and the
+        # The frozen patterns are the project file's (dashboard/config.json, `frozen`) and the
         # Verify lists of the specs' holds in force; none, it says so.
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -260,7 +260,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install requirements
-        # The tests import what tests.yml installs (ContractTest loads scripts/spec-drift.py,
+        # The tests import what tests.yml installs (ContractTest loads dashboard/build/spec-drift.py,
         # which needs numpy); without them a new test errors on both sides instead of failing.
         run: if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
       - name: Run each new criterion's test on the base and the head

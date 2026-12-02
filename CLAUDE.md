@@ -49,7 +49,7 @@ Every rule below is one of these applied. Where no rule speaks, act on them.
 
 A person or an agent new to this repository: read `plan.md`, then run
 `python scripts/behaviour-index.py` to see what the system does now, then `specs/README.md`; run
-`python scripts/spec-drift.py --out spec-drift.json` (it needs `numpy` and the `gh` CLI; or open
+`python dashboard/build/spec-drift.py --out spec-drift.json` (it needs `numpy` and the `gh` CLI; or open
 the dashboard) for the current day and next step; then ask for it, for example "start Day 12".
 Nothing merges without the maintainer, and nothing starts after a phase ends until they say so.
 
@@ -103,7 +103,7 @@ correction after Phase 2").
    `gh run list --workflow evidence.yml --commit <sha>` for its merge commit, then
    `gh run view <run-id> --exit-status`. Require a completed successful run; a failed, missing,
    pending or cancelled run blocks the next step. Retain its evidence artifact.
-   **After every "merged",** on fresh `main`, run `python scripts/spec-drift.py` and report the
+   **After every "merged",** on fresh `main`, run `python dashboard/build/spec-drift.py` and report the
    next step it prints (the merge rebuilds the
    [public dashboard](https://yusuprozimemet.github.io/agentic-workflow-driver/) by itself).
    **Then stop.** Tell the maintainer to start a new session (or `/compact`) for the next step,
@@ -258,7 +258,7 @@ and the traps in each, are in [Before pushing](docs/procedure.md#before-pushing)
 
 - **State:** no database. The driver decides from git and GitHub; its run log, lock and halt
   file sit in its own folder, uncommitted (`plan.md`, "Recovery").
-- **Measurement:** `python scripts/spec-drift.py --out spec-drift.json` rebuilds the dashboard's
+- **Measurement:** `python dashboard/build/spec-drift.py --out spec-drift.json` rebuilds the dashboard's
   data from git and GitHub; every merge to `main` republishes the page. What git and GitHub cannot
   give it lives on the `dashboard-data` branch, filled by hooks and CI, never committed to `main`
   ([Where the counts live](docs/procedure.md#where-the-counts-live)).
@@ -274,7 +274,7 @@ and the traps in each, are in [Before pushing](docs/procedure.md#before-pushing)
   or let the build's `clean` delete old reports.
 - The dashboard's dollars are API list prices, not a bill, and its sessions are this repository's
   only. On the page, "Day" is the plan's step and "date" the calendar's: keep the capital.
-- `scripts/spec-drift.py` reads `main` by name: on a branch it shows `main`. To see a branch's
+- `dashboard/build/spec-drift.py` reads `main` by name: on a branch it shows `main`. To see a branch's
   effect, merge it into a scratch clone ([The dashboard script](docs/procedure.md#the-dashboard-script)).
 
 What a session learns goes here, not into the next session's prompt: every session reads this

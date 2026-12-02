@@ -27,7 +27,7 @@ HARNESS = TESTS + "/support/TestHarnessTest.java"
 APP_TESTS = TESTS + "/CoreApplicationTests.java"
 UNIT_TESTS = TESTS + "/LoginServiceTest.java"
 README = SERVICE + "/README.md"
-CONFIG = "spec-drift.config.json"
+CONFIG = "dashboard/config.json"
 
 CORE_TESTS = r"^services/account-service/(.+/)?src/test/java/com/example/core/"
 FROZEN = [
@@ -179,8 +179,23 @@ class InvariantsTest(unittest.TestCase):
         write(self.repo, MIGRATION, BASE[MIGRATION] + "ALTER TABLE users_0 ADD COLUMN x INT;\n")
         self.commit("edit V1")
         result = self.run_script(base="unfrozen")
-        self.assertEqual("Nothing frozen: spec-drift.config.json sets no `frozen` patterns.\n", result.stdout)
+        self.assertEqual("Nothing frozen: dashboard/config.json sets no `frozen` patterns.\n", result.stdout)
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_a_base_that_holds_the_project_file_at_its_old_name_still_freezes(self):
+        # The project file moved (spec-drift.config.json to dashboard/config.json): a base from before
+        # the move holds it at the name tooling/path-map.json says it moved from, and was read as none.
+        os.rename(os.path.join(self.repo, *CONFIG.split("/")), os.path.join(self.repo, "spec-drift.config.json"))
+        self.commit("the project file at its old name")
+        git(self.repo, "tag", "before-the-move")
+        os.rename(os.path.join(self.repo, "spec-drift.config.json"), os.path.join(self.repo, *CONFIG.split("/")))
+        write(self.repo, "tooling/path-map.json",
+              json.dumps({"moves": [{"from": "spec-drift.config.json", "to": CONFIG, "pr": 335}]}))
+        write(self.repo, MIGRATION, BASE[MIGRATION] + "ALTER TABLE users_0 ADD COLUMN x INT;\n")
+        self.commit("move the project file and edit V1")
+        result = self.run_script(base="before-the-move")
+        self.assertIn(f"modified: {MIGRATION}", result.stdout)
+        self.assertEqual(result.returncode, 1, result.stdout)
 
     def test_the_patterns_are_the_bases_so_a_change_cannot_unfreeze_what_it_edits(self):
         write(self.repo, CONFIG, json.dumps({"frozen": []}))

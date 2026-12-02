@@ -22,7 +22,7 @@ rule. While the marker names this session, these are refused:
   `gh issue create`.
 
 Step 5 itself still runs: `git pull`, `git switch main`, `gh run list|view|download`,
-`scripts/evidence.py` and `scripts/spec-drift.py`. SessionStart clears the marker on a new session,
+`scripts/evidence.py` and `dashboard/build/spec-drift.py`. SessionStart clears the marker on a new session,
 `/clear` or `/compact` (not on resume, which is the same context); a new session has another id,
 so a marker it never cleared does not apply to it either.
 
@@ -47,7 +47,7 @@ MARKER = os.path.join(ROOT, ".claude", "state", "step-guard.json")
 REMINDER = (
     'step-guard: the maintainer said "merged". Do step 5 only: for a closing PR, check its '
     "evidence run (gh run list --workflow evidence.yml --commit <sha>, gh run view <id> "
-    "--exit-status); on fresh main run python scripts/spec-drift.py and report the next step it "
+    "--exit-status); on fresh main run python dashboard/build/spec-drift.py and report the next step it "
     "prints. Then tell the maintainer to start a new session (or /compact) for that next step, "
     "with a one-line prompt to start it, and stop. Step 6 (the end-of-phase audit) is a next "
     "step too. Subagents, edits in the repository, branches, commits, pushes and PRs are "

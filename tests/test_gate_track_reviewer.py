@@ -12,6 +12,7 @@ import unittest
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 sys.path.insert(0, SCRIPTS)
+sys.path.insert(0, os.path.join(os.path.dirname(SCRIPTS), "dashboard", "build"))
 import pipeline  # importing it puts the pipeline's three folders on the path
 
 spec = importlib.util.spec_from_file_location(

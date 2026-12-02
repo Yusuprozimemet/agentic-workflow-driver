@@ -39,7 +39,7 @@ READS = [
     "git clone -q . /tmp/replay", "gh pr list --state merged --limit 400", "gh pr view 45",
     "gh auth status", "gh api repos/o/r/branches/main/protection",
     "gh api -X GET repos/o/r/pulls -f state=all", 'grep -rn "git checkout" .claude',
-    "python -m unittest discover -s tests -t .", "python scripts/spec-drift.py --out /tmp/d.json",
+    "python -m unittest discover -s tests -t .", "python dashboard/build/spec-drift.py --out /tmp/d.json",
 ]
 
 

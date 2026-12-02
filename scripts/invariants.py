@@ -2,7 +2,7 @@
 
 The frozen files are the project's safety net: applied migrations, which are never changed once
 they have run, and the tests that prove the behaviour a change has to keep. The project file,
-spec-drift.config.json at the root, lists them as regular expressions over the path (`frozen`),
+dashboard/config.json (spec-drift.config.json at the root before #335), lists them as regular expressions over the path (`frozen`),
 read as the base has it, so a pull request cannot unfreeze what it edits; none, and nothing is
 frozen. Additions and pure renames within the frozen set pass, so a move stays possible; a
 modification, a deletion, a type change, a rename with an edit or a rename to a path no pattern
@@ -34,7 +34,7 @@ import subprocess
 import sys
 import tempfile
 
-CONFIG = "spec-drift.config.json"
+CONFIG = "dashboard/config.json"
 WORDS = {"M": "modified", "D": "deleted", "T": "type changed"}
 SPECS = "specs"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,9 +51,15 @@ def git(*args):
 
 
 def base_config(base):
-    """The project file at base; empty with no file."""
-    shown = git("show", f"{base}:{CONFIG}")
-    return {} if shown.returncode else json.loads(shown.stdout)
+    """The project file at base, at its name there: a base from before it moved holds it at a name
+    tooling/path-map.json moved to CONFIG, and reading CONFIG alone found none, so nothing was frozen.
+    Empty with no file."""
+    moves = path_map.load()
+    for name in [CONFIG] + [old for old, _ in moves if path_map.target(old, moves) == CONFIG]:
+        shown = git("show", f"{base}:{name}")
+        if not shown.returncode:
+            return json.loads(shown.stdout)
+    return {}
 
 
 def frozen_patterns(config):

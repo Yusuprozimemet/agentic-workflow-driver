@@ -38,10 +38,10 @@ REPEAT = 5  # under load D12.36 failed 3 of 5 and D12.39 4 of 10
 SECTIONS = ("## User story", "## What I built", "## Why this approach", "## Contract impact", "## How to run",
             "## Self-check")
 # spec-drift-tests.yml runs the scripts' tests only when the change touches one of these.
-DRIFT_PATHS = re.compile(r"^(scripts/(tests/(dashboard_page/)?|pipeline/([^/]+/)?)?[^/]+\.py$|scripts/README\.md$|scripts/pipeline/contract\.json$|"
+DRIFT_PATHS = re.compile(r"^(scripts/(tests/(dashboard_page/)?|pipeline/([^/]+/)?)?[^/]+\.py$|scripts/README\.md$|dashboard/build/pipeline/contract\.json$|"
                          r"\.claude/agents/.*\.md$|"
                          r"\.claude/settings\.json$|"
-                         r"spec-drift\.config\.json$|docs/dashboard/(js/[^/]+\.js|css/[^/]+\.css|index\.html)$|"
+                         r"dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|"
                          r"kit/(compare-page\.py|page/.*)$|\.github/workflows/(spec-drift-tests|pr-checks)\.yml$)")
 EXCLUDED = (":(exclude)**/uv.lock", ":(exclude)**/package-lock.json", ":(exclude)**/poetry.lock",
             ":(exclude)**/*.lock", ":(exclude)**/target/**", ":(exclude)**/dbt_packages/**",
@@ -83,7 +83,8 @@ def checks(a, base, branch, files):
     return [
         ("Style check", [["ruff", "check", "."], ["ruff", "format", "--check", "."]]),
         ("Tests", "skip: --skip-tests" if a.skip_tests else
-         [[PY, "scripts/test-parallel.py"] + (["--repeat", str(REPEAT), "--of", *again] if again else [])]),
+         [[PY, "scripts/test-parallel.py"] + (["--repeat", str(REPEAT), "--of", *again] if again else []),
+          [PY, "-m", "unittest", "discover", "-s", "dashboard/tests", "-t", "."]]),
         ("Description uses the template",
          "skip: pass --body <file>" if body is None else
          [] if all(s.lower() in body.lower() for s in SECTIONS) else

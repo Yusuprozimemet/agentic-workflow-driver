@@ -141,7 +141,7 @@ class AreasTest(unittest.TestCase):
 
     def test_the_project_file_adds_areas_to_the_generic_ones(self):
         folder = tempfile.mkdtemp()
-        path = os.path.join(folder, "spec-drift.config.json")
+        path = os.path.join(folder, "config.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump({"areas": ["research", "security"]}, f)
         self.assertEqual(("research", "security"), pr_names.project_areas(path))

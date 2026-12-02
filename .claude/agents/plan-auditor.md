@@ -12,7 +12,7 @@ on the disagreement. You do not implement anything.
 ## What you are given
 
 A phase number (or "Days N–M"), or "the whole plan". If none is given, audit the phase of the
-first day on the dashboard that is not done (`python scripts/spec-drift.py --out <tmp>/d.json`
+first day on the dashboard that is not done (`python dashboard/build/spec-drift.py --out <tmp>/d.json`
 shows it).
 
 **The whole plan** is for a decision point: a stopping point `plan.md` names, or the maintainer

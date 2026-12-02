@@ -84,13 +84,14 @@ def upgrade(row):
     if row.get("state") == "holds" and (row.get("detail") or "").startswith("teeth unchecked"):
         return dict(row, state=NEVER_BROKEN)
     return row
-READS = ["tests", "driver", "hooks", "rules", "run-steps.py", ".gitignore", "pyproject.toml", "requirements.txt"]
+READS = ["tests", "dashboard", "driver", "hooks", "rules", "run-steps.py", ".gitignore", "pyproject.toml", "requirements.txt"]
 DAY_BRANCH = re.compile(r"^Merge pull request #\d+ from \S+?/day-(\d{2})/|^Day (\d{2}) ")
 PR = re.compile(r"#(\d+)")
 # A test's dotted name, under tests/ or a folder tooling/path-map.json moved tests to (driver.tests...).
 DOTTED = re.compile(r"^((?:\w+\.)*tests)\.(\w+)\.(\w+)\.(test_\w+)$")
-# A path a test module builds or names: ROOT / "scripts" / "spec-drift.py", or scripts/pr-names.py.
-NAMED = re.compile(r'"(scripts|hooks|rules|docs|specs)"\s*/\s*"([\w.-]+)"|\b((?:scripts|specs|docs)/[\w./-]+\.\w+)')
+# A path a test module builds or names: ROOT / "scripts" / "spec-drift.py", scripts/pr-names.py, or
+# ROOT / "dashboard/build/spec-drift.py" since the dashboard moved (#335).
+NAMED = re.compile(r'"(scripts|hooks|rules|docs|specs)"\s*/\s*"([\w.-]+)"|\b((?:scripts|specs|docs|dashboard)/[\w./-]+\.\w+)')
 PLATFORM = "windows" if os.name == "nt" else "linux" if sys.platform.startswith("linux") else sys.platform
 
 

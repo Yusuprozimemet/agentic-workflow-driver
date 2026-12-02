@@ -12,6 +12,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "dashboard", "build"))
 import pipeline  # noqa: E402,F401  (importing it puts the pipeline's folders on the path)
 from spec_drift_metrics import STAGES, defect_counts, phase_table  # noqa: E402
 

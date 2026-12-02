@@ -122,7 +122,7 @@ flowchart LR
         SITE --> DEPLOY
     end
 
-    subgraph S6["6. DASHBOARD — docs/dashboard/"]
+    subgraph S6["6. DASHBOARD — dashboard/"]
         direction TB
         TEMPLATE["index.html + dashboard.css"]
         JS["dashboard.js<br/>Renders views from SPEC_DRIFT<br/>Does not calculate metrics"]
@@ -230,9 +230,9 @@ flowchart LR
 - **Not drawn:** which key of the data each graph in `dashboard.js` reads, and `track-breaks.yml`,
   which replays a track's breaks on its pull request and is one of the checks in stage E.
 
-Drawn on 27 November 2026 from the workflows, `.claude/settings.json`, `scripts/publish-counts.py`,
+Drawn on 27 November 2026 from the workflows, `.claude/settings.json`, `dashboard/build/publish-counts.py`,
 the `spec_drift_*.py` modules, `plan.md` and the driver's modules, at `273fd18`. The modules have
-moved since: stage 4's readers, metrics, views and page are in `scripts/pipeline/` (`sources/`,
+moved since: stage 4's readers, metrics, views and page are in `dashboard/build/pipeline/` (`sources/`,
 `counts/`, `build/`; [`scripts/README.md`](../scripts/README.md) says what each one does), and all
 but three of the scripts' tests are in `scripts/tests/`. The folders sort two modules otherwise
 than stage 4's boxes do: the plan graph and the file map, drawn among the views, sit in `sources/`.

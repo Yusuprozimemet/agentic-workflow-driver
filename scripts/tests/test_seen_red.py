@@ -105,7 +105,7 @@ class SeenRedTest(unittest.TestCase):
                                           "        run = subprocess.run([sys.executable, 'tests/fixtures/build.py'])\n"
                                           "        self.assertEqual(run.returncode, 0)\n")
         self.assertEqual(self.seen_red().returncode, 1)
-        self.write("spec-drift.config.json", '{"code_under_tests": ["^tests/fixtures/"]}\n')
+        self.write("dashboard/config.json", '{"code_under_tests": ["^tests/fixtures/"]}\n')
         run = self.seen_red()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn(" on main → AssertionError: 2 != 0", run.stdout)
