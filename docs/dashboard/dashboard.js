@@ -4110,7 +4110,7 @@ function rfxDraw(R, get) {
   $("steps-n").textContent = TB.summary;
   $("table").setAttribute("aria-label", R.aria);
   $("table").replaceChildren(
-    h("thead", null, h("tr", null, TB.head.map((x, k) => h("th", { scope: "col", class: num.includes(k) ? "r" : null }, x)))),
+    h("thead", null, h("tr", { class: "rfx-head" }, TB.head.map((x, k) => h("th", { scope: "col", class: num.includes(k) ? "r" : null }, x)))),
     h("tbody", null, TB.rows.map(r => h("tr", { class: r.first ? "rfx-row first" : "rfx-row" }, r.cells.map((v, k) =>
       h("td", { class: num.includes(k) ? "r" : null }, k === 7 ? h("span", { class: "end " + r.fin }, v) : cell(v)))))),
     h("tfoot", null, h("tr", { class: "rfx-foot" }, TB.foot.map((v, k) =>

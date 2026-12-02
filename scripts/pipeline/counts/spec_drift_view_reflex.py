@@ -175,7 +175,8 @@ def reflex(d):
 
     n = len(rows)
     # The table the page writes: a row a step in the run log's order, and a row of totals. A cell with nothing to say
-    # is None. A park stayed when no session started after it and the step's pull request did not merge.
+    # is None. A park stayed when no session started after it and the step's pull request did not merge: the one rule
+    # of the table and of the findings.
     stayed = lambda r, p: p["back"] is None and not (r["pr"] and r["pr"]["state"] == "merged")  # noqa: E731
     by_kind = dict(spec="Spec read against the code", close="Closing PR")
     t_rows = []
@@ -255,7 +256,7 @@ def reflex(d):
     for r in parked:
         p = r["parks"][-1]
         cls = "fault" if p["by"] == "fault" else "maint"
-        if p["back"] is not None:
+        if not stayed(r, p):
             finds.append([cls, f"{_said(r['label'])} parked {'for a fault' if cls == 'fault' else 'for the maintainer'}, and went on.",
                           f"The driver parked at {p['at'][-5:]}; {p['later']}"
                           + (f" and pull request #{r['pr']['number']} {'merged' if r['pr']['state'] == 'merged' else 'is open'}." if r["pr"] else ".")])

@@ -3321,7 +3321,7 @@ def runs_data(absent=(), commit="abc"):
 
 
 class ReflexTest(unittest.TestCase):
-    """reflex(): graph 11 as reflex arcs, one row per step the driver started, counted from its run log."""
+    """reflex(): graph 11, one row per step the driver started, counted from its run log."""
 
     def views(self):
         return load("spec_drift_views", "spec_drift_views.py")
@@ -3537,6 +3537,32 @@ class ReflexTest(unittest.TestCase):
             [None, "5 steps", "5, 1 crashed", 51, "2 parks, 1 stayed", "3 merged, 1 open", None],
         )
 
+    def test_the_table_names_a_spec_step_and_a_review_and_says_when_nothing_parked(self):
+        data = runs_data()
+        steps = data["driver_runs"]["steps"][:2]
+        steps[0]["prefix"], steps[1]["prefix"] = "day-13/spec-limits", "review"
+        data["driver_runs"]["steps"] = steps
+        t = self.views().reflex(data).get("table")
+        self.assertIsNotNone(t, "reflex() gives no table")
+        self.assertEqual(
+            [r["cells"][2] for r in t["rows"]],
+            ["Spec read against the code", "Track B, the review"],
+        )
+        self.assertEqual(t["foot"], [None, "2 steps", "2", 25, "no park", "2 merged", None])
+
+    def test_a_last_park_whose_pull_request_merged_went_on_in_the_table_and_in_the_findings(self):
+        # no session after the park, but the step's pull request merged: the step went on
+        data = runs_data()
+        step = data["driver_runs"]["steps"][2]
+        step["sessions"] = step["sessions"][:1]
+        data["driver_runs"]["steps"] = [step]
+        r = self.views().reflex(data)
+        self.assertIsNotNone(r.get("table"), "reflex() gives no table")
+        self.assertEqual(r["table"]["rows"][0]["cells"][5], "by a fault, went on")
+        self.assertEqual(
+            [f[1][-22:] for f in r["finds"] if f[0] == "fault"], [" a fault, and went on."]
+        )
+
     def test_the_table_of_one_step_with_no_session_says_so_in_its_totals(self):
         data = runs_data()
         data["driver_runs"]["steps"] = [data["driver_runs"]["steps"][3]]
@@ -3615,8 +3641,10 @@ class ReflexTest(unittest.TestCase):
         )
 
 
-# rfxDraw() from dashboard.js on the data from stdin, on a document that keeps every node it makes: the figures,
-# the trial for level 2's boxes and its label, and the folded lists.
+# rfxShow() from dashboard.js on the data from stdin (`rfx_force`, when given, instead of the model's graph 11), on a
+# document that keeps every node it makes: the figures, the trial for level 2's boxes and its label, the table as
+# drawn, the folded lists, what the reason line says and what was logged. The table's fold starts hidden, so that
+# only a draw shows it.
 RFX = r"""
 const fs = require("fs"), vm = require("vm"), els = {}, made = [];
 const node = tag => { const n = { tag, attrs: {}, kids: [], style: {}, dataset: {}, hidden: false, on: {}, classList: { add() {}, remove() {} },
@@ -3627,14 +3655,18 @@ const node = tag => { const n = { tag, attrs: {}, kids: [], style: {}, dataset: 
   made.push(n); return n; };
 const document = { createElementNS: (ns, tag) => node(tag), createElement: node, addEventListener() {} };
 const $ = id => els[id] || (els[id] = node(id));
-const ctx = vm.createContext({ DATA: JSON.parse(fs.readFileSync(0, "utf8")), document, $, made, innerWidth: 1200, innerHeight: 800 });
+const logged = [];
+const ctx = vm.createContext({ DATA: JSON.parse(fs.readFileSync(0, "utf8")), document, $, made, logged, innerWidth: 1200, innerHeight: 800,
+  console: { error: x => logged.push(String(x)) } });
 console.log(JSON.stringify(vm.runInContext(fs.readFileSync(process.argv[1], "utf8") + `
-  const M = model(DATA), R = M.rfx, is = c => made.filter(e => (e.attrs.class || "").split(" ").includes(c));
+  const M = model(DATA), R = DATA.rfx_force || M.rfx, is = c => made.filter(e => (e.attrs.class || "").split(" ").includes(c));
   const text = e => typeof e === "string" ? e : e == null ? "" : (e.textContent || "") + (e.kids || []).map(text).join("");
-  if (!R.empty && !R.error) rfxDraw(R, $);
-  ({ empty: R.empty || null, error: R.error || null, figs: $("rfx-figs").kids.length, finds: $("rfx-finds").kids.length,
+  $("rfx-steps").hidden = true;
+  const drew = typeof rfxShow === "function" ? rfxShow(R, $) : null;
+  ({ empty: R.empty || null, error: R.error || null, drew, logged, none: [$("rfx-none").hidden, $("rfx-none").textContent || null], figs: $("rfx-figs").kids.length, finds: $("rfx-finds").kids.length,
      bends: $("rfx-bends").kids.length, aria: $("rfx-table").attrs["aria-label"] || null,
-     table: { summary: $("rfx-steps-n").textContent || null, open: "open" in $("rfx-steps").attrs,
+     table: { summary: $("rfx-steps-n").textContent || null,
+       head: is("rfx-head").flatMap(tr => tr.kids.map(th => [text(th), th.attrs.class || null])),
        shown: [$("rfx-steps").hidden, $("rfx-none").hidden],
        rows: is("rfx-row").map(tr => ({ first: tr.attrs.class.split(" ").includes("first"), cells: tr.kids.map(text),
          end: tr.kids[tr.kids.length - 1].kids[0].attrs.class })),
@@ -3646,7 +3678,7 @@ console.log(JSON.stringify(vm.runInContext(fs.readFileSync(process.argv[1], "utf
 
 
 class ReflexPageTest(unittest.TestCase):
-    """Graph 11's reflex arcs drawn by the page: a mark for every step, session, park and pull request reflex() counted."""
+    """Graph 11 drawn by the page: the figures, the trial for level 2, the table of steps and the folded lists reflex() made."""
 
     def draw(self, data):
         reconcile = load("dashboard_reconcile", "dashboard-reconcile.py")
@@ -3678,12 +3710,11 @@ class ReflexPageTest(unittest.TestCase):
         data = runs_data()
         data["reflex"] = r = v.reflex(data)
         t = self.draw(data)["table"]
-        self.assertEqual(
-            (t["summary"], t["open"], t["shown"]),
-            ("The 5 steps, one row each", False, [False, True]),
-        )
+        self.assertEqual((t["summary"], t["shown"]), ("The 5 steps, one row each", [False, True]))
+        self.assertEqual([x[0] for x in t["head"]], (r.get("table") or {}).get("head"))
+        self.assertEqual([x[1] for x in t["head"]], ["r", None, None, "r", "r", None, None, None])
         self.assertEqual([x["first"] for x in t["rows"]], [True, False, False, True, True])
-        # a number is written with its thousands, a cell with nothing as a dash
+        # a cell with nothing is a dash
         want = [
             ["—" if c is None else str(c) for c in row["cells"]]
             for row in (r.get("table") or {}).get("rows", [])
@@ -3707,6 +3738,28 @@ class ReflexPageTest(unittest.TestCase):
                 ["", None],
             ],
         )
+
+    def test_with_no_step_or_a_failed_model_the_fold_is_hidden_and_the_reason_is_said(self):
+        v = load("spec_drift_views", "spec_drift_views.py")
+        data = runs_data()
+        data["reflex"] = v.reflex(data)
+        got = {}
+        for name, force in (
+            ("empty", {"empty": "no step yet."}),
+            ("error", {"error": "boom"}),
+            ("throws", {"figs": None}),
+        ):
+            g = self.draw(dict(data, rfx_force=force))
+            got[name] = [g["drew"], g["table"]["shown"], g["none"][1], g["logged"][:1]]
+        self.assertEqual(got["empty"], [False, [True, False], "Not measured yet: no step yet.", []])
+        self.assertEqual(
+            got["error"],
+            [False, [True, False], "This graph could not be drawn: boom", ["rfx: boom"]],
+        )
+        self.assertEqual(got["throws"][:2], [False, [True, False]])
+        self.assertEqual((got["throws"][2] or "")[:30], "This graph could not be drawn:")
+        self.assertEqual(len(got["throws"][3]), 1)
+        self.assertEqual(self.draw(data)["drew"], True)
 
     def test_the_trial_for_level_2_is_a_box_for_each_pull_request_it_asks_for(self):
         v = load("spec_drift_views", "spec_drift_views.py")
