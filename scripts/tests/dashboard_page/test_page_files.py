@@ -225,6 +225,9 @@ class PageFilesTest(unittest.TestCase):
     def test_the_build_inlines_one_stylesheet_and_one_script_and_fills_one_data_line(self):
         page = sd.build(json.dumps(dict(now=dict(next_step="x"))))
         self.assertNotIn('<link rel="stylesheet" href="css/', page)
+        # every part, in index.html's order, and not the comment over their list
+        self.assertTrue(f"<style>\n{page_style()}</style>\n" in page, "the built page does not hold every stylesheet part in order")
+        self.assertFalse("page_styles" in page, "the comment over the stylesheet list reached the built page")
         self.assertNotIn('<script src=', page)
         self.assertIn("function boot(DATA)", page)
         self.assertIn("--proven:", page)
@@ -319,7 +322,7 @@ class PageFilesTest(unittest.TestCase):
         # every stylesheet is a part in css/, and every part in css/ is in index.html's list
         hrefs = [h for h in re.findall(r'<link rel="stylesheet" href="([^"]+)"', html) if not h.startswith("https://fonts.googleapis.com/")]
         self.assertEqual([h for h in hrefs if not re.fullmatch(r"css/[\w-]+\.css", h)], [])
-        self.assertEqual(sorted(hrefs), sorted(f"css/{n}" for n in os.listdir(os.path.join(PAGE, "css"))))
+        self.assertTrue(sorted(hrefs) == sorted(f"css/{n}" for n in os.listdir(os.path.join(PAGE, "css"))), "index.html's stylesheet list is not the parts in css/")
 
     def test_graph_7_opens_one_day_beside_its_stream_from_a_key_the_page_data_holds(self):
         html = read("index.html")
