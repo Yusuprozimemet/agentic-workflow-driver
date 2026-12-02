@@ -7,7 +7,7 @@ import re
 import unittest
 from html.parser import HTMLParser
 
-from page_harness import ANCHORS, CARDS, EYEBROWS, FOLDED, FOLDS, GONE_IDS, HERE, boot, data, model, read, sd, spec, views
+from page_harness import PAGE, ANCHORS, CARDS, EYEBROWS, FOLDED, FOLDS, GONE_IDS, HERE, boot, data, model, page_script, read, sd, spec, views
 
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -81,7 +81,7 @@ class PageFilesTest(unittest.TestCase):
 
     def test_the_sections_that_stand_alone_point_at_no_graph_folded_under_them(self):
         # what the ring, the proteins, the budget, the rings and the reflex arcs print: their markup and the function that draws each
-        html, script, gone = read("index.html"), read("dashboard.js"), r"folded (?:graph|below)|old (?:graphs?|tiles)|trust strip|graph \d+['’]s"
+        html, script, gone = read("index.html"), page_script(), r"folded (?:graph|below)|old (?:graphs?|tiles)|trust strip|graph \d+['’]s"
         said = []
         for section, draw in (("whr", "ringDraw"), ("prt", "protDraw"), ("atp", "atpDraw"), ("rng", "rngDraw"), ("rfx", "rfxDraw")):
             body = script[script.index(f"function {draw}("):]
@@ -187,7 +187,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual((ids.get("rfx-table") or {}).get("tag"), "table")
         self.assertEqual(inside(fold), True)
         # the cell's driver mode left with it: the script, the cell's template and the styles name none of it
-        script, html, css = read("dashboard.js"), read("index.html"), read("dashboard.css")
+        script, html, css = page_script(), read("index.html"), read("dashboard.css")
         names = ("rfxCellMount", "cellDriverStations", "CELL_DRIVER_AT", "opts.steps", "showDDay", "pickDay")
         self.assertEqual([n for n in names if n in script] + [n for n in (".drv ", "body-only", ".x-end", ".cellbtn.", ".pk{") if n in html + css], [])
 
@@ -225,7 +225,7 @@ class PageFilesTest(unittest.TestCase):
     def test_the_build_inlines_one_stylesheet_and_one_script_and_fills_one_data_line(self):
         page = sd.build(json.dumps(dict(now=dict(next_step="x"))))
         self.assertNotIn('href="dashboard.css"', page)
-        self.assertNotIn('src="dashboard.js"', page)
+        self.assertNotIn('<script src=', page)
         self.assertIn("function boot(DATA)", page)
         self.assertIn("--proven:", page)
         self.assertEqual(re.findall(r"^window\.SPEC_DRIFT = (.*);$", page, re.M), ['{"now": {"next_step": "x"}}'])
@@ -241,7 +241,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual(json.loads(line), payload)
 
     def test_the_graphs_put_data_on_the_page_as_text_never_as_html(self):
-        script = read("dashboard.js")
+        script = page_script()
         # Nothing builds HTML from text: an excerpt of a spec is a text node too. (The failure names the lines, not
         # the script: a break's report goes in a pull request whole.)
         self.assertEqual([line.strip()[:60] for line in script.splitlines() if "innerHTML" in line], [])
@@ -261,7 +261,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertIn("A date runs from 05:00 to 05:00, so work after midnight stays on the evening it belongs to.", section)
 
     def test_needs_attention_is_a_section_in_the_header_folded_until_it_is_opened(self):
-        html, js = read("index.html"), read("dashboard.js")
+        html, js = read("index.html"), page_script()
         header = html[html.index("<header"):html.index("</header>")]
         self.assertIn('<section class="attention" id="attention" aria-labelledby="attention-h" hidden>', header)
         panel = header[header.index('id="attention"'):]
@@ -278,7 +278,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual(re.findall(r'<details class="at-fold" id="([\w-]+)" hidden>', panel), ["attention-never", "attention-known"])
 
     def test_each_graph_a_line_can_name_has_a_chip_slot_beside_its_title(self):
-        html, js = read("index.html"), read("dashboard.js")
+        html, js = read("index.html"), page_script()
         titles = dict(re.findall(r'(\w+): "([^"]+)"', re.search(r"const NEEDS_TITLES = \{(.*?)\};", js, re.S).group(1)))
         self.assertEqual(tuple(titles), views.NEEDS_GRAPHS)
         for g, title in titles.items():
@@ -288,7 +288,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual(len(re.findall(r'class="chips"', html)), len(titles))
 
     def test_every_mark_the_rule_can_give_is_drawn_and_named(self):
-        css, js = read("dashboard.css"), read("dashboard.js")
+        css, js = read("dashboard.css"), page_script()
         marks = sorted({why[1] for why in views.NEEDS_WHY.values()})
         self.assertEqual(marks, ["bad", "due", "exp", "hnd", "rep", "stl", "unp"])
         self.assertEqual([m for m in marks if not re.search(rf"\.o\.{m} \{{", css)], [])
@@ -303,7 +303,7 @@ class PageFilesTest(unittest.TestCase):
     def test_every_swatch_a_key_names_has_a_rule_in_the_stylesheet(self):
         # A key's swatch is drawn by its class alone ("sw spec"): one whose rule left with a graph that shared it shows
         # nothing. Graph 10's key shares spec, prod and tooling with the bars of graphs 8 and 9, which left the page.
-        used = sorted(set(re.findall(r'(?<![\w-])sw ([a-z][\w-]*)["`]', read("dashboard.js"))))
+        used = sorted(set(re.findall(r'(?<![\w-])sw ([a-z][\w-]*)["`]', page_script())))
         css = read("dashboard.css")
         self.assertEqual([k for k in used if not re.search(rf"\.sw\.{re.escape(k)}[ ,{{]", css)], [])
         self.assertGreaterEqual(len(used), 14)
@@ -312,7 +312,10 @@ class PageFilesTest(unittest.TestCase):
 
     def test_the_page_needs_no_script_or_style_from_anywhere_but_its_own_two_files(self):
         html = read("index.html")
-        self.assertEqual(re.findall(r'<script src="([^"]+)"', html), ["dashboard.js"])
+        # every script is a part in js/, and every part in js/ is in index.html's list
+        srcs = re.findall(r'<script src="([^"]+)"', html)
+        self.assertEqual([s for s in srcs if not re.fullmatch(r"js/[\w-]+\.js", s)], [])
+        self.assertEqual(sorted(srcs), sorted(f"js/{n}" for n in os.listdir(os.path.join(PAGE, "js"))))
         self.assertEqual([h for h in re.findall(r'<link rel="stylesheet" href="([^"]+)"', html) if not h.startswith("https://fonts.googleapis.com/")],
                          ["dashboard.css"])
 
@@ -324,7 +327,7 @@ class PageFilesTest(unittest.TestCase):
         self.assertEqual([w for w in want if w not in html][:1], [])
         # the page wires the switch and draws the view when it boots: the drawing tests call both by hand
         wired = ["prfViews($);", '[["one", oneDraw]]']
-        self.assertEqual([w for w in wired if w not in read("dashboard.js")][:1], [])
+        self.assertEqual([w for w in wired if w not in page_script()][:1], [])
         section = re.search(r'<section class="graph" id="prf"[ >].*?</section>', html, re.S)
         self.assertIsNotNone(section)
         self.assertTrue('<div id="one" hidden>' in section.group(0), "#one stands inside graph 7's section")
@@ -344,7 +347,7 @@ class PageFilesTest(unittest.TestCase):
         # the first one missing from graph 6's section, so that the failure stays short
         self.assertEqual([w for w in want if w not in section.group(0)][:1], [])
         # the switch is wired before the merge graph's own listeners, and the view is drawn when the page boots
-        script = read("dashboard.js")
+        script = page_script()
         wired = ["mrgViews($);", '[["rew", rewDraw]]']
         self.assertEqual([w for w in wired if w not in script][:1], [])
         self.assertTrue(script.find("mrgViews($);") < script.find("mergeDraw(m, $, onDay)"), "mrgViews($); stands before mergeDraw")

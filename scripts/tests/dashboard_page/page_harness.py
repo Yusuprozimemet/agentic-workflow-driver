@@ -13,11 +13,13 @@ from html.parser import HTMLParser
 
 HERE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # scripts/
 PAGE = os.path.join(HERE, "..", "docs", "dashboard")
-SCRIPT = os.path.join(PAGE, "dashboard.js")
 spec = importlib.util.spec_from_file_location("spec_drift", os.path.join(HERE, "spec-drift.py"))
 sd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sd)
 import spec_drift_views as views  # noqa: E402  (spec-drift.py put scripts/ on the path)
+from spec_drift_common import page_script, page_script_file  # noqa: E402
+
+SCRIPT = page_script_file()  # docs/dashboard/js/ joined in index.html's order
 
 # model() on the data from stdin, printed as JSON.
 MODEL = r"""

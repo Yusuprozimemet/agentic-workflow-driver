@@ -2,10 +2,15 @@
 silently restyle another graph's bars (graph 10's `.bar` once collapsed graphs 8 and 9)."""
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
 PAGE = Path(__file__).resolve().parent.parent / "docs" / "dashboard"
+sys.path.insert(0, str(PAGE.parent.parent / "scripts"))
+import pipeline  # noqa: F401  (puts the pipeline's folders on the path)
+from spec_drift_common import page_script
+
 CLASS = re.compile(r"^\.[A-Za-z0-9_-]+$")
 
 
@@ -50,7 +55,7 @@ class StylesheetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.css = (PAGE / "dashboard.css").read_text(encoding="utf-8")
-        cls.script = (PAGE / "dashboard.js").read_text(encoding="utf-8")
+        cls.script = page_script()
 
     def test_the_parser_sees_only_top_level_rules(self):
         css = ".a { x: 1 } .b, .a span { x: 2 } @media (max-width: 1px) { .a { x: 3 } } .c { } .b { } .a { }"

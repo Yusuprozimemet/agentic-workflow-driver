@@ -4,7 +4,7 @@ import importlib.util
 import os
 import unittest
 
-from page_harness import GEL_PRT, HERE, data, demo_data, node, read, spec
+from page_harness import GEL_PRT, HERE, data, demo_data, node, page_script, read, spec
 
 
 # protDraw() on the same document: where its group headings, cards, names and figures sit, and the figure's height.
@@ -69,7 +69,7 @@ class GelAndProteinPageTest(unittest.TestCase):
         self.assertLessEqual(g["height"] - max(r["y"] + r["h"] for r in g["boxes"]), 3)
 
     def test_the_gel_and_the_proteins_build_no_html_from_text(self):
-        script = read("dashboard.js")
+        script = page_script()
         for name in ("function pointerBox", "function gelDraw", "function protDraw", "function prfDraw", "function atpDraw",
                      "function rngDraw", "function actDraw", "function openFolds", "function foldLinks"):
             body = script[script.index(name):]

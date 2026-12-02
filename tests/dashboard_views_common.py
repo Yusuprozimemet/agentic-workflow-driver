@@ -14,6 +14,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SCRIPTS = os.path.join(ROOT, "scripts")
 sys.path.insert(0, SCRIPTS)
 import pipeline  # importing it puts the pipeline's three folders on the path
+from spec_drift_common import page_script  # noqa: F401  (for the tests that read the page's script)
 
 
 def load(name, file):

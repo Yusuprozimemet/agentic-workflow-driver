@@ -13,6 +13,7 @@ SCRIPTS = os.path.join(ROOT, "scripts")
 PAGE = os.path.join(ROOT, "docs", "dashboard")
 sys.path.insert(0, SCRIPTS)
 import pipeline  # noqa: F401  (the views import each other from scripts/pipeline/counts/)
+from spec_drift_common import page_script
 
 
 def read(name):
@@ -32,7 +33,7 @@ def views():
 class OneBiologyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.html, cls.js = read("index.html"), read("dashboard.js")
+        cls.html, cls.js = read("index.html"), page_script()
 
     def says(self, text, words):
         """Whether the text holds the words, kept short so a failure names the words and not the file."""

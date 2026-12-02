@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from page_harness import data, demo_data, node, read, texts, views
+from page_harness import data, demo_data, node, page_script, read, texts, views
 
 
 # atpDraw() and rngDraw() on the model of the data from stdin, on a document that keeps every node it is given: how
@@ -165,7 +165,7 @@ class CostAndRingsPageTest(unittest.TestCase):
 
     def test_a_link_to_a_folded_graph_opens_its_fold(self):
         self.assertEqual(node(ATP_RNG, demo_data())["fold"], [True, True])
-        script = read("dashboard.js")
+        script = page_script()
         self.assertIn('addEventListener("hashchange", go)', script)
         # given the switch between the two pages, so that a link first turns to the page that holds its target
         self.assertRegex(script[script.index("function draw(M, DATA)"):], r"foldLinks\(\w+\);")

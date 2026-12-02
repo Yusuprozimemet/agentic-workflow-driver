@@ -18,6 +18,7 @@ SCRIPTS = os.path.join(ROOT, "scripts")
 PAGE = os.path.join(ROOT, "docs", "dashboard")
 sys.path.insert(0, SCRIPTS)
 import pipeline  # importing it puts the pipeline's three folders on the path
+from spec_drift_common import page_script, page_script_file
 
 
 def load(name, file):
@@ -442,7 +443,7 @@ def words_box(t):
 
 def page(model):
     out = subprocess.run(
-        ["node", "-e", FIL, os.path.join(PAGE, "dashboard.js")],
+        ["node", "-e", FIL, page_script_file()],
         input=json.dumps(model),
         capture_output=True,
         encoding="utf-8",
@@ -614,8 +615,9 @@ class FilePageTest(unittest.TestCase):
 
     def test_the_map_stands_where_the_three_old_views_stood(self):
         html, script, style = (
-            real("docs", "dashboard", name)
-            for name in ("index.html", "dashboard.js", "dashboard.css")
+            real("docs", "dashboard", "index.html"),
+            page_script(),
+            real("docs", "dashboard", "dashboard.css"),
         )
         self.assertEqual(html.count('<section class="graph" id="fil"'), 1)
         self.assertIn("<h2>Where does each file belong?</h2>", html)
