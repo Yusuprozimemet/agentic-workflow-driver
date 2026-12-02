@@ -77,7 +77,9 @@ owns a `new` criterion and passes the rest.
   Start it as `python -u scripts/pre-push.py ...`: without `-u`, Python holds its output until
   it exits, and the file stays empty for the whole run, which looks like a hang.
   A rerun after only the title or the body changed takes `--skip-tests`, which leaves the Tests
-  line a `skip`; any change to the code or the tests needs the full run again.
+  line a `skip`; any change to the code or the tests needs the full run again. A light area PR
+  is the one exception: it runs its related test files and `--skip-tests`, and its full run is
+  CI's ([`CLAUDE.md`](../CLAUDE.md#a-light-area-pr)).
 - The style check is check-only, `ruff check . && ruff format --check .`: it must fail on
   unformatted code and never rewrite files.
 - While working, run only the test files the change touches

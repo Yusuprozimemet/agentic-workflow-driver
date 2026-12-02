@@ -207,6 +207,28 @@ reviewer you take is `found: driver reviewer`.
 Re-count any number the implementer reports (lines, tests, entries in a file) before it goes in
 a PR: in wordtally, Day 4's report said a list held 40 words; it held 45.
 
+## A light area PR
+
+An area PR is light when the main session can write it and read its whole diff in one session,
+and it changes none of the checks the light path leans on: a guard or hook, a CI workflow,
+`pre-push.py` or a script it runs, `seen-red.py`, `break.py`, `test-parallel.py`. Say "area
+branch, light" in the PR. Anything else on the area rung takes the brief and the implementer, as
+a track does; in doubt, ask once, early (principle 3).
+On 2 Dec graph 11's table was started the long way, a 207-line brief sent to the track-reviewer
+before any code, and the maintainer stopped it; built light the same day it merged as #327.
+
+- **No brief and no implementer.** The main session writes the code and the tests itself:
+  no brief file, no `brief-check.py`, no track-reviewer read of a brief.
+- **Related tests locally, the full suite in CI.** Run the test files the change touches
+  (`python scripts/test-parallel.py "<glob>"` under `tests/`, a changed test file there with
+  `--repeat 5`; a test file under `scripts/` by its path), then `pre-push.py --skip-tests`, which
+  still runs every other check. The whole of `tests/` runs in CI on every PR (`tests.yml`), and
+  nothing merges before it is green. What that run catches and the related tests did not is a
+  Defect line, `found: CI`: the count says what the rule costs.
+- **What stays.** The gates before planning, a seen-red test and a `broken:` line when the PR
+  has a check, the diff limit or its `Oversized:` line, and one read of the diff by the
+  track-reviewer before the breaks (principle 2: on #327 it found 6 things).
+
 ## Before pushing
 
 Run `python scripts/pre-push.py --title "<PR title>" --body <body file>` on the committed branch:
@@ -217,7 +239,8 @@ check-only `ruff check . && ruff format --check .`, and its "Tests" is the track
 (`run_in_background`, as `python -u` so each line reaches its output file as its check ends,
 then print the file's tail), never in the foreground: a
 full run takes about 7 minutes and the shell stops at 10. A rerun after only the title or the
-body changed takes `--skip-tests`; after a code change, the full run again. Break each check once with
+body changed takes `--skip-tests`; after a code change, the full run again
+([a light area PR](#a-light-area-pr) aside: its full run is CI's). Break each check once with
 `scripts/break.py` and copy the `broken:` line and `manifest:` it prints into the PR's raw body.
 The diff stays under 400 changed lines, or carries an `Oversized:` line. What each step is for,
 and the traps in each, are in [Before pushing](docs/procedure.md#before-pushing) and
