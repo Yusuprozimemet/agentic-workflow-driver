@@ -10,21 +10,34 @@ runs it by this module name (C14.9), and scripts/tests/test_demo_data.py uses it
 
     python scripts/test_dashboard_page.py
 """
+import importlib.util
 import os
+import re
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "dashboard_page"))
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "dashboard_page")
+sys.path.insert(0, FOLDER)
 from page_harness import boot, model, sd  # noqa: E402, F401  (scripts/tests/test_demo_data.py reads them here)
-from test_page_model import ModelTest, BootTest  # noqa: E402, F401
-from test_page_draw_theme import DrawTest, ThemeTest  # noqa: E402, F401
-from test_page_gel_protein import GelAndProteinPageTest  # noqa: E402, F401
-from test_page_costs_rings import CostAndRingsPageTest  # noqa: E402, F401
-from test_page_actogram import ActogramPageTest  # noqa: E402, F401
-from test_page_one_day import OneDayPageTest  # noqa: E402, F401
-from test_page_rewrites import RewritesPageTest  # noqa: E402, F401
-from test_page_cell import CellPageTest, ImmunityLinksTest, ViewSwitchTest, PlainCellTest  # noqa: E402, F401
-from test_page_files import PageFilesTest  # noqa: E402, F401
+
+
+def page_tests(folder=FOLDER):
+    """{name: class} for every unittest.TestCase class the test_page_*.py files in folder define, so a class or
+    a file added there runs without an edit here: CI's loop over scripts/tests/test_*.py does not reach them."""
+    found = {}
+    for name in sorted(os.listdir(folder)):
+        if not re.fullmatch(r"test_page_\w+\.py", name):
+            continue
+        spec = importlib.util.spec_from_file_location(name[:-3], os.path.join(folder, name))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for key, value in vars(module).items():
+            if isinstance(value, type) and issubclass(value, unittest.TestCase) and value.__module__ == module.__name__:
+                found[key] = value
+    return found
+
+
+globals().update(page_tests())
 
 if __name__ == "__main__":
     unittest.main()

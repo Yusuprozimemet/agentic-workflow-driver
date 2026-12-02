@@ -98,6 +98,30 @@ class ScriptsLayoutTest(unittest.TestCase):
         # A package would shadow the driver's tests/, and a script here would have no station and no index row.
         self.assertEqual(sorted(n for n in os.listdir(folder) if n.endswith(".py") and not n.startswith("test_")), [])
 
+    def test_the_page_runner_finds_every_page_test_file_itself(self):
+        # scripts/test_dashboard_page.py runs the tests of scripts/tests/dashboard_page/, which CI's loop does not
+        # reach: a class or a file added there must run without an edit to the runner.
+        import ast
+        import tempfile
+
+        sys.path.insert(0, HERE)
+        import test_dashboard_page as runner
+
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "test_page_new.py"), "w", encoding="utf-8") as f:
+                f.write("import unittest\n\n\nclass NewTest(unittest.TestCase):\n    def test_x(self):\n        pass\n")
+            with open(os.path.join(folder, "page_helper.py"), "w", encoding="utf-8") as f:
+                f.write("import unittest\n\n\nclass NotATest(unittest.TestCase):\n    pass\n")
+            self.assertEqual(sorted(runner.page_tests(folder)), ["NewTest"])
+        folder = os.path.join(HERE, "tests", "dashboard_page")
+        defined = set()
+        for name in os.listdir(folder):
+            if name.startswith("test_page_") and name.endswith(".py"):
+                with open(os.path.join(folder, name), encoding="utf-8") as f:
+                    defined |= {n.name for n in ast.parse(f.read()).body if isinstance(n, ast.ClassDef)}
+        self.assertEqual(sorted(runner.page_tests()), sorted(defined))
+        self.assertTrue(all(hasattr(runner, name) for name in defined))
+
     def test_the_pages_data_builder_sits_in_the_pipeline_by_concern(self):
         beside = sorted(n for n in os.listdir(HERE) if re.fullmatch(r"spec_drift_\w+\.py", n))
         # the first one, so that the failure stays short

@@ -137,7 +137,7 @@ def crit(cid, state, replaced_by=()):
     }
 
 
-# planBar() from dashboard.js on graph 12's model of the data from stdin, as scripts/test_dashboard_page.py's
+# planBar() from dashboard.js on graph 12's model of the data from stdin, as scripts/tests/dashboard_page/page_harness.py's
 # PLAN_BAR runs it: the section names under the plan, as [words, transform], in the order drawn; the svg's viewBox;
 # every other text, as [words, x, y, anchor]; each section's bracket, as [x1, x2]; and each bent tick, as its d.
 PLANBAR = r"""

@@ -59,6 +59,10 @@ class PrePushTest(unittest.TestCase):
             ran = [command[1] for command in self.names(files=(changed,))["Drift and gap move when they should"]]
             self.assertIn("scripts/tests/test_spec_drift.py", ran, changed)
         self.assertIsNone(pp.DRIFT_PATHS.match("scripts/pipeline/sources/deeper/x.py"))
+        # The page's tests sit a folder deeper too, run by scripts/test_dashboard_page.py: a change to one of
+        # them, or to their harness, alone starts the run.
+        for changed in ("scripts/tests/dashboard_page/test_page_cell.py", "scripts/tests/dashboard_page/page_harness.py"):
+            self.assertTrue(pp.DRIFT_PATHS.match(changed), changed)
         [(_, _, jobs)] = [w for w in workflows() if w[0] == "spec-drift-tests.yml"]
         steps = [s for job in jobs.values() for s in job.get("steps", [])]
         [paths] = [s["env"]["PATHS"] for s in steps if "PATHS" in (s.get("env") or {})]

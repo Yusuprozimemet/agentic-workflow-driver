@@ -2172,6 +2172,11 @@ class TestInventoryTest(unittest.TestCase):
         self.assertEqual((groups["tooling"]["files"], groups["tooling"]["tests"]), (2, 4))
         self.assertEqual(groups["driver"]["files"], 0)
 
+    def test_the_page_tests_in_their_folder_count_as_tooling(self):
+        # The dashboard page's tests sit in scripts/tests/dashboard_page/, run by scripts/test_dashboard_page.py.
+        groups = self.inventory(["scripts/tests/dashboard_page/test_page_cell.py", "scripts/tests/dashboard_page/page_harness.py"])
+        self.assertEqual((groups["tooling"]["files"], groups["tooling"]["tests"]), (1, 2))
+
     def test_only_a_test_method_of_a_class_counts(self):
         self.assertEqual(self.inventory(["tests/test_x.py"])["driver"]["tests"], 2)
 
