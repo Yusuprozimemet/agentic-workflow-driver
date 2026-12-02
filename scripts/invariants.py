@@ -20,7 +20,8 @@ the hold it breaks: the spec-change PR that replaces it lands first, and its `Re
 freeze before the day ticks the criterion (#123, #149). The paths are git's
 pathspecs, so a file added under a listed directory fails as well (D10.1: Day 9's #142 edited
 `driver/settings.py` and added `hooks/hook_log.py`, which C08.1 froze; only the replay after the
-merge saw it).
+merge saw it). A pure move of a frozen path to where tooling/path-map.json says it moved passes, and
+once the base holds the move, the freeze holds the new path.
 
     python scripts/invariants.py <base> <head>
 """
@@ -40,6 +41,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FREEZE = re.compile(r"\bdiff --exit-code ([0-9a-f]{7,40}) -- (.+)$")
 NOTE = re.compile(r"^\s*(Evidence|Replaces|broken|seen red|manifest|Test|Plan):")
 ADDED = {"A": "added", **WORDS}
+_map = importlib.util.spec_from_file_location("path_map", os.path.join(HERE, "path_map.py"))
+path_map = importlib.util.module_from_spec(_map)
+_map.loader.exec_module(path_map)
 
 
 def git(*args):
@@ -95,14 +99,34 @@ def spec_freezes(base, scratch):
     return found
 
 
+def moves_at(rev):
+    """The moves tooling/path-map.json lists at rev; none with no file."""
+    shown = git("show", f"{rev}:{path_map.MAP}")
+    return [] if shown.returncode else path_map.parse(shown.stdout)
+
+
 def spec_violations(base, head, freezes):
-    """One line per path a freeze in force holds that the branch adds, edits, deletes or retypes."""
+    """One line per path a freeze in force holds that the branch adds, edits, deletes, retypes or renames
+    to a path other than the one the path map names."""
+    # Whether a move has merged is the base's to say, so a branch that drops a map entry still finds the
+    # freeze on the new path; the head's map only judges the moves the branch makes.
+    at_base, at_head = moves_at(base), moves_at(head)
+    there = lambda p: git("cat-file", "-e", f"{base}:{p}").returncode == 0  # noqa: E731
     found = []
     for crit, sha, paths in freezes:
-        diff = git("diff", "--name-status", "--no-renames", f"{base}...{head}", "--", *paths)
+        held = [path_map.translate(p, at_base, there) for p in paths]
+        ends = [t for p in held if (t := path_map.target(p, at_head))]
+        diff = git("diff", "--name-status", "-M", "-l0", f"{base}...{head}", "--", *held, *ends)
         for line in diff.stdout.splitlines():
-            status, path = line.split("\t", 1)
-            found.append(f"{crit} freezes {path} (unchanged since {sha}): {ADDED.get(status[0], status)}")
+            status, path, *new = line.split("\t")
+            if not any(path == p or path.startswith(p + "/") for p in held):
+                continue  # a file added beside the move, under its new place: not frozen
+            # A rename within the held paths is one line now, where --no-renames printed it deleted and
+            # added: it fails as it did.
+            if status == "R100" and new[0] == path_map.target(path, at_head):
+                continue
+            word = f"renamed to {new[0]} ({status})" if status[0] == "R" else ADDED.get(status[0], status)
+            found.append(f"{crit} freezes {path} (unchanged since {sha}): {word}")
     return found
 
 

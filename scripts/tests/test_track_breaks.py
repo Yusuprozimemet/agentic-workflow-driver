@@ -204,6 +204,56 @@ class EarlierDaysTest(Scratch):
             self.assertEqual(json.load(f), [{"manifest": "specs/breaks/day-01.json", "what": "the guard off",
                                              "report": "AssertionError: the guard is off"}])
 
+    def moved(self, files, entry, moves):
+        """Day 01's break recorded as entry, the files written and the path map naming the moves, all in
+        the base commit: the move has merged."""
+        for path, text in files.items():
+            os.makedirs(os.path.join(self.dir, os.path.dirname(path)), exist_ok=True)
+            self.write(path, text)
+        os.makedirs(os.path.join(self.dir, "tooling"), exist_ok=True)
+        self.write("tooling/path-map.json", json.dumps({"moves": [{"from": f, "to": t, "pr": 1} for f, t in moves]}))
+        self.write("specs/breaks/day-01.json", json.dumps([entry]))
+        subprocess.run(["git", "add", "-A"], cwd=self.dir, check=True)
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "moved"],
+                       cwd=self.dir, check=True)
+
+    def earlier(self, run):
+        """(what became of it, its label) per earlier Day's break line: the rest of a line can name a path of
+        this machine."""
+        return [tuple(line.split(": ")[:2]) for line in run.stdout.splitlines() if not line.startswith("track-breaks:")]
+
+    def test_an_earlier_break_whose_file_moved_per_the_map_applies(self):
+        os.makedirs(os.path.join(self.dir, "driver"))
+        os.replace(os.path.join(self.dir, "guard.py"), os.path.join(self.dir, "driver", "guard.py"))
+        entry = {"what": "the guard off", "file": "guard.py", "find": "ok = True", "replace": "ok = False",
+                 "command": CHECK}
+        self.moved({}, entry, [("guard.py", "driver/guard.py")])
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("applies", "the guard off (C01.1)")])
+        self.assertEqual(run.returncode, 0)
+
+    def test_an_earlier_freeze_whose_paths_moved_is_left_to_invariants(self):
+        os.makedirs(os.path.join(self.dir, "driver"))
+        os.replace(os.path.join(self.dir, "guard.py"), os.path.join(self.dir, "driver", "guard.py"))
+        entry = {"what": "the guard off", "file": "guard.py", "find": "ok = True", "replace": "ok = False",
+                 "command": ["git", "-c", "core.safecrlf=false", "diff", "--exit-code", "abc1234", "--", "guard.py"]}
+        self.moved({}, entry, [("guard.py", "driver/guard.py")])
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("moved", "the guard off (C01.1)")])
+        self.assertTrue("moved: the guard off (C01.1): its paths moved (guard.py -> driver/guard.py); invariants.py "
+                        "holds the freeze on the new paths" in run.stdout.splitlines(), "the moved line words otherwise")
+        self.assertEqual(run.returncode, 0)
+
+    def test_an_earlier_break_whose_test_moved_runs_when_its_moved_test_changes(self):
+        test = ("import unittest\n\n\nclass GuardTest(unittest.TestCase):\n    def test_on(self):\n"
+                "        if 'False' in open('guard.py').read():\n            self.fail('the guard is off')\n")
+        entry = {"what": "the guard off", "file": "guard.py", "find": "ok = True", "replace": "ok = False",
+                 "command": [sys.executable, "-m", "unittest", "tests.test_x.GuardTest.test_on"]}
+        self.moved({"driver/tests/test_x.py": test}, entry, [("tests/test_x.py", "driver/tests/test_x.py")])
+        self.write("driver/tests/test_x.py", test + "# edited\n")
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("replays", "the guard off (C01.1)")])
+
     def test_the_branch_s_own_day_is_left_to_its_close(self):
         self.write("guard.py", "ok = True  # the guard\nok = True\n")
         run = self.run_branch(branch="day-01/close-the-day")

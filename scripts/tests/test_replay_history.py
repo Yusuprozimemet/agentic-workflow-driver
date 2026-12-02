@@ -140,6 +140,24 @@ class Classify(unittest.TestCase):
             got = [(r["n"], r["check"]) for r in json.load(f)["rows"]]  # p's row that held stays, and q has no pin
         self.assertEqual(got, [(4, "p"), (5, "q")])
 
+    def test_a_break_whose_file_moved_per_the_map_replays_at_the_new_path_and_a_moved_freeze_no_longer_applies(self):
+        # the check reads the file its argument names, so the argument moves with the file
+        check = [sys.executable, "-c", "import sys; sys.exit('AssertionError: broken') "
+                 "if 'broken' in open(sys.argv[1]).read() else None", "app.txt"]
+        freeze = dict(BREAK, what="frozen", command=["git", "-c", "core.safecrlf=false", "diff", "--exit-code",
+                                                     "abc1234", "--", "app.txt", "tests"])
+        os.makedirs("driver")
+        subprocess.run(["git", "mv", "app.txt", "driver/app.txt"], env=GIT_ENV, capture_output=True, check=True)
+        sha = self.commit({"tooling/path-map.json": '{"moves": [{"from": "app.txt", "to": "driver/app.txt", "pr": 1}]}'})
+        items = [("01", "C01.1", "keep broken", dict(BREAK, command=check), [], "AssertionError: broken", False),
+                 ("01", "C01.2", "frozen", freeze, [], None, False)]
+        rows = rh.sample(5, sha, "Merge pull request #9 from me/x", "day", items, {}, {"01": 1})
+        # one field at a time: unittest shortens a long list, and break.py refuses such a report
+        self.assertEqual([r["check"] for r in rows], ["keep broken", "frozen"])
+        self.assertEqual([r["state"] for r in rows], ["holds", "break no longer applies"])
+        self.assertEqual(rows[0].get("detail"), None)
+        self.assertEqual(rows[1].get("detail"), "its paths moved: app.txt -> driver/app.txt")
+
     def test_a_key_already_measured_is_copied_and_a_change_under_driver_measures_again(self):
         sha = rh.git("rev-parse", "HEAD").strip()
         item = ("01", "C01.1", "keep broken", BREAK, [], None, False)

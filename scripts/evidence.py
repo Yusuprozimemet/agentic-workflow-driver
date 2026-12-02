@@ -57,6 +57,7 @@ import argparse
 import datetime
 import fnmatch
 import hashlib
+import importlib.util
 import json
 import os
 import platform
@@ -68,6 +69,9 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BREAK = os.path.join(HERE, "break.py")
+_spec = importlib.util.spec_from_file_location("path_map", os.path.join(HERE, "path_map.py"))
+path_map = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(path_map)
 
 CRITERION_ID = r"C\d+\.\d+|S-[a-z0-9]+(?:-[a-z0-9]+)*\.\d+"
 CRITERION = re.compile(rf"^- \[([ x])\] ({CRITERION_ID})\b")
@@ -213,8 +217,10 @@ def verify_lines(text):
 
 
 def test_exists(commit, cls, name):
-    # tests/ as in most projects, or one tests.py at the root as in python-json-pointer
-    hits = git("grep", "-l", "-E", rf"^class {cls}\b", commit, "--", "tests", "tests.py", check=False).split()
+    # tests/ as in most projects, or one tests.py at the root as in python-json-pointer; and the folders
+    # tooling/path-map.json moved tests to, which an older commit does not hold
+    dirs = path_map.test_dirs(path_map.load())
+    hits = git("grep", "-l", "-E", rf"^class {cls}\b", commit, "--", *dirs, "tests.py", check=False).split()
     for hit in hits:  # <commit>:<path>
         if re.search(rf"^\s+def {name}\(", git("show", hit), re.M):
             return True

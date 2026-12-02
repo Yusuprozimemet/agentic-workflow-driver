@@ -41,6 +41,7 @@ import subprocess
 import sys
 
 import evidence
+import path_map
 from evidence import BROKEN, PR_SUFFIX, joined, normal, run_break
 
 _spec = importlib.util.spec_from_file_location(
@@ -50,7 +51,8 @@ _spec.loader.exec_module(bi)
 
 TRACK = re.compile(r"^day-(\d+)/track-")
 DAY = re.compile(r"^day-(\d+)/")
-TEST_ARG = re.compile(r"^(tests(?:\.\w+)*?\.test_\w+)(?:\.|$)")
+# A test module's dotted name, under tests/ or a folder tooling/path-map.json moved tests to (driver.tests...).
+TEST_ARG = re.compile(r"^((?:\w+\.)*?tests(?:\.\w+)*?\.test_\w+)(?:\.|$)")
 MANIFEST = re.compile(r"^\s*manifest: (\{.*\})\s*$")
 
 
@@ -195,6 +197,8 @@ def check_earlier(items, changed, root=".", takes=None, specs="specs"):
     """[(ok, line)] for each earlier Day's break: the static check always, the run when changed touches it."""
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     out = []
+    moves = path_map.load(root)
+    exists = lambda p: os.path.exists(os.path.join(root, p))  # noqa: E731
     for day, cid, what, entry, report, spec in items:
         label = f"{what} ({cid})"
         if entry is None:
@@ -203,6 +207,14 @@ def check_earlier(items, changed, root=".", takes=None, specs="specs"):
         if "at" in entry:
             out.append((True, f"pinned: {label}: runs at {entry['at']}, in the close's replay"))
             continue
+        # A break recorded on old paths is read where the code holds them now; a freeze whose paths
+        # moved is held on the new paths by invariants.py, and its old command is not run.
+        moved = path_map.moved_freeze(entry, moves, exists)
+        if moved:
+            out.append((True, f"moved: {label}: its paths moved ({', '.join(moved)}); "
+                              "invariants.py holds the freeze on the new paths"))
+            continue
+        entry = path_map.translate_entry(entry, moves, exists)
         why = stale(entry, root)
         if why:
             out.append((False, f"no longer applies: {label}: {why}: {fixes(entry, day, spec)}"))

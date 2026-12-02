@@ -102,6 +102,7 @@ so a key added, read or drawn without the contract saying so fails it. `phase-ta
 | `break.py` | Break the code on purpose once, run the check, put the code back, and print the `broken:` line. |
 | `break-lines.py` | Print a branch's break lines from its break record, or check a spec's `broken:` lines against it. |
 | `track-breaks.py` | Replay a track PR's breaks, and the day's earlier tracks', on the PR's code, before the close does. |
+| `path_map.py` | Where a moved file now is, so an old record is read at the path the code it runs on holds. |
 
 ## The close
 
