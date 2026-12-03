@@ -96,7 +96,7 @@ def place(path, groups):
 
 def kind_of(path, group):
     name = path.rsplit("/", 1)[-1]
-    if path.startswith(SCRIPTS) and name.startswith("test_"):
+    if path.startswith((SCRIPTS, "tooling/tests/")) and name.startswith("test_"):
         return "tooltest"
     return (group or {}).get("kind", "tool")
 

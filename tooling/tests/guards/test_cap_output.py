@@ -1,8 +1,8 @@
-"""scripts/cap-output.py cuts a long Bash result to its head and tail, saves the full output, and passes
+"""tooling/guards/cap-output.py cuts a long Bash result to its head and tail, saves the full output, and passes
 the rest. The settings tests run the hook's command through the shell, with and without
 CLAUDE_PROJECT_DIR, as Claude Code and VS Code Copilot would.
 
-    python scripts/tests/test_cap_output.py
+    python tooling/tests/guards/test_cap_output.py
 """
 import importlib.util
 import json
@@ -14,9 +14,10 @@ import sys
 import tempfile
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.join(ROOT, "tooling", "guards")
 SCRIPT = os.path.join(HERE, "cap-output.py")
-SETTINGS = os.path.join(HERE, os.pardir, ".claude", "settings.json")
+SETTINGS = os.path.join(ROOT, ".claude", "settings.json")
 _spec = importlib.util.spec_from_file_location("cap_output", SCRIPT)
 cap = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cap)
@@ -113,8 +114,8 @@ class CutTests(unittest.TestCase):
 class SettingsTests(unittest.TestCase):
     def setUp(self):
         self.project = tempfile.mkdtemp()
-        os.mkdir(os.path.join(self.project, "scripts"))
-        shutil.copy(SCRIPT, os.path.join(self.project, "scripts", "cap-output.py"))
+        os.makedirs(os.path.join(self.project, "tooling", "guards"))
+        shutil.copy(SCRIPT, os.path.join(self.project, "tooling", "guards", "cap-output.py"))
         with open(SETTINGS, encoding="utf-8") as f:
             entries = json.load(f)["hooks"]["PostToolUse"]
         self.command = next(h["command"] for e in entries if e["matcher"] == "Bash" for h in e["hooks"])

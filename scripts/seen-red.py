@@ -41,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("break_", os.path.join(HERE, "break.py"))
 break_ = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(break_)
-TESTS = ("tests", "tests.py", "dashboard/tests", "driver/tests")  # tests/, or one tests.py at the root as in python-json-pointer
+TESTS = ("tests", "tests.py", "dashboard/tests", "driver/tests", "tooling/tests")  # tests/, or one tests.py at the root as in python-json-pointer
 CONFIG = "dashboard/config.json"  # the project file, read from the repository root
 
 

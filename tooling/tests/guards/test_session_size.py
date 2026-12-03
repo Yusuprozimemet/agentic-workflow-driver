@@ -1,4 +1,4 @@
-"""scripts/session-size.py warns past 150k tokens of context, once per 50k, and blocks nothing."""
+"""tooling/guards/session-size.py warns past 150k tokens of context, once per 50k, and blocks nothing."""
 
 import importlib.util
 import json
@@ -7,7 +7,8 @@ import shutil
 import tempfile
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.join(ROOT, "tooling", "guards")
 SPEC = importlib.util.spec_from_file_location("session_size", os.path.join(HERE, "session-size.py"))
 ss = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ss)

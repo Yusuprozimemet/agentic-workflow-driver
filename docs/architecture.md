@@ -119,7 +119,7 @@ flowchart TB
 ```
 
 The auditors are held to reading by the hooks in [`.claude/settings.json`](../.claude/settings.json),
-which run [`scripts/auditor-guard.py`](../scripts/auditor-guard.py). The guard reads the command,
+which run [`tooling/guards/auditor-guard.py`](../tooling/guards/auditor-guard.py). The guard reads the command,
 not what a program does: a `python -c` that writes a file gets through.
 
 ```mermaid

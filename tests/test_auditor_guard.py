@@ -1,4 +1,4 @@
-"""scripts/auditor-guard.py lets an auditor refresh a clone of its own, and nothing more.
+"""tooling/guards/auditor-guard.py lets an auditor refresh a clone of its own, and nothing more.
 
 The instrument-auditor works in a scratch clone outside the repository; the guard blocked every
 `git fetch`, wherever it pointed, so the clone could not be brought up to date (its audit of
@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "auditor-guard.py"
+SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "tooling" / "guards" / "auditor-guard.py"
 
 
 def _load():

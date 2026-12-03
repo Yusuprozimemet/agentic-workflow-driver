@@ -1,8 +1,8 @@
-"""scripts/read-guard.py refuses a Read of a whole file over 8,000 bytes and passes every other
+"""tooling/guards/read-guard.py refuses a Read of a whole file over 8,000 bytes and passes every other
 Read. The settings tests run the hook's command through the shell, with and without
 CLAUDE_PROJECT_DIR, as Claude Code and VS Code Copilot would.
 
-    python scripts/tests/test_read_guard.py
+    python tooling/tests/guards/test_read_guard.py
 """
 import importlib.util
 import json
@@ -13,9 +13,10 @@ import sys
 import tempfile
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.join(ROOT, "tooling", "guards")
 SCRIPT = os.path.join(HERE, "read-guard.py")
-SETTINGS = os.path.join(HERE, os.pardir, ".claude", "settings.json")
+SETTINGS = os.path.join(ROOT, ".claude", "settings.json")
 _spec = importlib.util.spec_from_file_location("read_guard", SCRIPT)
 guard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(guard)
@@ -77,8 +78,8 @@ class RefusalTests(unittest.TestCase):
 class SettingsTests(unittest.TestCase):
     def setUp(self):
         self.project = tempfile.mkdtemp()
-        os.mkdir(os.path.join(self.project, "scripts"))
-        shutil.copy(SCRIPT, os.path.join(self.project, "scripts", "read-guard.py"))
+        os.makedirs(os.path.join(self.project, "tooling", "guards"))
+        shutil.copy(SCRIPT, os.path.join(self.project, "tooling", "guards", "read-guard.py"))
         self.big = os.path.join(self.project, "big.md")
         with open(self.big, "wb") as f:
             f.write(LONG.encode("utf-8"))

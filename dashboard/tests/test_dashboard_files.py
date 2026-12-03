@@ -112,6 +112,17 @@ class FileMapTest(unittest.TestCase):
         # seen-red.py, spec-drift.py and spec_drift_views.py: the scripts, not their tests or their index
         self.assertEqual(m["scripts"], 3)
 
+    def test_the_guards_and_their_tests_hang_at_the_guards_station(self):
+        # The guards left scripts/ for tooling/guards/ (#337): they and their tests keep the guards' station.
+        more = {"tooling/guards/step-guard.py": 200, "tooling/tests/guards/test_step_guard.py": 150}
+        m = drawn(dict(FILES, **more))
+        kinds = [k["key"] for k in m["kinds"]]
+        self.assertEqual(m["unplaced"], [])
+        guard, row = home(m, "tooling/guards/step-guard.py")
+        self.assertEqual((guard["label"], kinds[row[2]]), ("guards", "tool"))
+        test, row = home(m, "tooling/tests/guards/test_step_guard.py")
+        self.assertEqual((test["label"], kinds[row[2]]), ("guards", "tooltest"))
+
     def test_a_folder_places_itself(self):
         m = drawn(
             dict(

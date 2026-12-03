@@ -916,6 +916,7 @@ def write_gates(out, rows):
 
 def write_refusals(out, log=None):
     """The guards' refusals per date, from this machine's log, beside those already in out."""
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tooling", "guards"))  # the guards' folder (#337)
     import refusal_log
     kept = []
     if os.path.exists(out):

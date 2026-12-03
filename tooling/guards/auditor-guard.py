@@ -1,7 +1,7 @@
 """The auditors only read: a hook in the project settings (.claude/settings.json) makes it so.
 
-    python scripts/auditor-guard.py pre     # PreToolUse on Bash: exit 2 blocks a writing command
-    python scripts/auditor-guard.py stop    # SubagentStop: exit 2 if the repository changed
+    python tooling/guards/auditor-guard.py pre     # PreToolUse on Bash: exit 2 blocks a writing command
+    python tooling/guards/auditor-guard.py stop    # SubagentStop: exit 2 if the repository changed
 
 The hooks run for every Bash command and every subagent's stop; the guard acts only when the
 hook's `agent_type` is one of AUDITORS, the seven agents whose brief says "Read-only" and that have
@@ -24,7 +24,7 @@ say so; a second stop lets it end, with the change named to the main session.
 The settings' command finds this script through CLAUDE_PROJECT_DIR, read in Python so that no
 shell has to expand it, and exits 0 without it: VS Code Copilot reads the same settings, runs the
 hook for every tool and sets no such variable, and a script path that resolved to
-/scripts/auditor-guard.py exited 2 and denied all of its tool calls. Claude Code always sets it.
+/tooling/guards/auditor-guard.py exited 2 and denied all of its tool calls. Claude Code always sets it.
 
 The repository is CLAUDE_PROJECT_DIR, else the hook's `cwd`. The snapshot is a file per agent in
 the system's temp directory, removed at the stop.

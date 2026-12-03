@@ -35,7 +35,7 @@ jobs:
       - name: Compare with the base
         id: diff
         env:
-          PATHS: '^(scripts/(tests/(dashboard_page/)?|pipeline/([^/]+/)?)?[^/]+\.py$|scripts/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|kit/(compare-page\.py|page/.*)$|\.github/workflows/(spec-drift-tests|pr-checks)\.yml$)'
+          PATHS: '^(scripts/(tests/(dashboard_page/)?|pipeline/([^/]+/)?)?[^/]+\.py$|tooling/(tests/)?[^/]+/[^/]+\.py$|scripts/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|kit/(compare-page\.py|page/.*)$|\.github/workflows/(spec-drift-tests|pr-checks)\.yml$)'
         run: |
           files=$(git diff --name-only HEAD^1 HEAD)
           if grep -qE "$PATHS" <<< "$files"; then run=true; else run=false; fi
@@ -55,10 +55,10 @@ jobs:
       # numpy for the dashboard's tests, PyYAML for service-wiring.py's.
       - run: pip install numpy pyyaml
       # Each file in its own log group; every one runs, and the job fails if any did.
-      - name: Every scripts/test_*.py and scripts/tests/test_*.py
+      - name: Every scripts/test_*.py, scripts/tests/test_*.py and tooling/tests/*/test_*.py
         run: |
           failed=""
-          for t in scripts/test_*.py scripts/tests/test_*.py; do
+          for t in scripts/test_*.py scripts/tests/test_*.py tooling/tests/*/test_*.py; do
             [ -e "$t" ] || continue  # a pattern that matches no file stays as written
             echo "::group::$t"
             python "$t" || failed="$failed $t"
