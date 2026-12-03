@@ -13,7 +13,7 @@ The closing PR, `day-NN/close-the-day` (`CLAUDE.md`, "A day, in order", step 3):
   the spec, and update the Day entry and measurement table in
   [`docs/lab-notebook.md`](lab-notebook.md) (the README keeps only its Findings).
 - Its defect counts and the PR's "## Defects" section are printed from the Notes by
-  `python scripts/close-views.py specs/day-NN-slug.md`: paste them unchanged. Each Defect line
+  `python tooling/close-views.py specs/day-NN-slug.md`: paste them unchanged. Each Defect line
   carries `catchable:`, the earliest layer that could have caught it, and from Day 16 may say
   the step it was caught at, `at:`, which these views do not print (`specs/README.md`).
 - The close commits no counts: the session hooks push them to the `dashboard-data` branch
@@ -22,20 +22,20 @@ The closing PR, `day-NN/close-the-day` (`CLAUDE.md`, "A day, in order", step 3):
   (`git show origin/dashboard-data:docs/dashboard/token-usage.json`).
 - At a phase's last close only, relabel the defects of the phase's Days blind (each Day the phase
   has not relabelled at its own close; Phase 3: Days 16 to 18):
-  `python scripts/relabel.py blind specs/day-16-*.md specs/day-17-*.md specs/day-18-*.md --out <dir>`,
+  `python tooling/relabel.py blind specs/day-16-*.md specs/day-17-*.md specs/day-18-*.md --out <dir>`,
   give `<dir>/blind.md` to the **defect-rater** agent, save its JSON as `<dir>/labels.json`, run
-  `python scripts/relabel.py compare <dir>`, and paste its lines unchanged in the PR (the
+  `python tooling/relabel.py compare <dir>`, and paste its lines unchanged in the PR (the
   dashboard counts each Day's `Day NN:` block in the last whole run there) with a decision on each
   disagreement: the tag kept, and why, or changed in that Day's Notes.
 - Commit the break manifest `specs/breaks/day-NN.json` with the actual mutation arguments, the
   `manifest:` lines the track PRs recorded (format and example in
   [Evidence at the close](../specs/README.md#evidence-at-the-close)); from Day 12 the tracks
-  recorded it already, and `python scripts/break-lines.py --spec specs/day-NN-slug.md` checks the
+  recorded it already, and `python tooling/break-lines.py --spec specs/day-NN-slug.md` checks the
   spec's `broken:` lines against it and prints the ones it lacks.
 - Before opening the PR, commit the close and run
-  `python scripts/close-evidence.py --rehearse day-NN/close-the-day` ("Breaks on purpose", below).
+  `python tooling/close-evidence.py --rehearse day-NN/close-the-day` ("Breaks on purpose", below).
 - After the PR merges, on fresh `main`, run
-  `python scripts/evidence.py specs/day-NN-slug.md --ref main --json evidence.json` and retain
+  `python tooling/evidence.py specs/day-NN-slug.md --ref main --json evidence.json` and retain
   the report for local runs. CI replays automatically after the merge; step 5 checks its run.
   Replay finds a **merged closing commit**; squash-merged closing PRs count too. Keep **missing**
   evidence/report, **stale** inputs or closing commit, and **failed** replay checks separate;
@@ -45,7 +45,7 @@ The closing PR, `day-NN/close-the-day` (`CLAUDE.md`, "A day, in order", step 3):
 ## Seen red
 
 Every track PR shows its new tests failing first (`specs/README.md`). When the tests live under
-`tests/` or `driver/tests/`, `python scripts/seen-red.py --expect <regex> -- <the test command>` runs the branch's
+`tests/` or `driver/tests/`, `python tooling/seen-red.py --expect <regex> -- <the test command>` runs the branch's
 tests on `main`'s code in a scratch worktree and prints the `seen red: ... → <what it reported>`
 line for the PR; exit 1 means they pass there, or fail for another reason than `--expect`, the
 spec's Red today (D08.67), or a failure line holds what `break.py` refuses in a break's report (a
@@ -60,13 +60,13 @@ owns a `new` criterion and passes the rest.
 
 ## Before pushing
 
-- `python scripts/pre-push.py --title "<PR title>" --body <body file>` on the committed branch
+- `python tooling/pre-push.py --title "<PR title>" --body <body file>` on the committed branch
   prints one line per PR check with a local command (`invariants.py main HEAD`, "Frozen files stay
   unedited", among them), exit 1 on any failure; "A track's breaks replay" needs Linux and only
   says so. Its "Tests" line runs the test files the branch changes 5 times each inside the whole
   run (`test-parallel.py --repeat 5 --of <files>`), which CI does not: a test that fails on and off
   under load is met in the PR that wrote it, not in a later track's full run (D12.34 passed 25 of
-  25 alone). The scripts' own tests (`scripts/tests/test_*.py`, and the three
+  25 alone). The scripts' own tests (`tooling/tests/test_*.py`, and the three
   `scripts/test_*.py` held beside the scripts) are not repeated. Its `ok` line carries
   `test-parallel.py`'s "Ran N tests" line, and that run is the track's one full run: there is no
   second `test-parallel.py` for the whole of `tests/` and `driver/tests/` beside it. Over Days 13 to 16 (20 tracks),
@@ -74,7 +74,7 @@ owns a `new` criterion and passes the rest.
   met the shell's 10-minute limit (the track speed-up, 2026-11-27).
 - Run `pre-push.py` in the background (`run_in_background`, its output to a file in the
   scratchpad), then print the file's last lines; never a full-suite command in the foreground.
-  Start it as `python -u scripts/pre-push.py ...`: without `-u`, Python holds its output until
+  Start it as `python -u tooling/pre-push.py ...`: without `-u`, Python holds its output until
   it exits, and the file stays empty for the whole run, which looks like a hang.
   A rerun after only the title or the body changed takes `--skip-tests`, which leaves the Tests
   line a `skip`; any change to the code or the tests needs the full run again. A light area PR
@@ -83,10 +83,10 @@ owns a `new` criterion and passes the rest.
 - The style check is check-only, `ruff check . && ruff format --check .`: it must fail on
   unformatted code and never rewrite files.
 - While working, run only the test files the change touches
-  (`python scripts/test-parallel.py "test_setup*.py"`, a glob under `tests/` and `driver/tests/`), and name them in an
+  (`python tooling/test-parallel.py "test_setup*.py"`, a glob under `tests/` and `driver/tests/`), and name them in an
   implementer's brief; the full run goes once, before pushing, as `pre-push.py`'s Tests line. Waiting on commands was 55% of the
   main session's busy time over 6 to 15 Nov, most of it whole-suite runs (#212, S1).
-- `python scripts/test-parallel.py` from the repository root runs the whole of `tests/` and `driver/tests/`, one file
+- `python tooling/test-parallel.py` from the repository root runs the whole of `tests/` and `driver/tests/`, one file
   per process, slowest first, the failures printed whole. It is the same tests as
   `python -m unittest discover -s tests` and `-s driver/tests -t .`, which CI (`tests.yml`) runs serially with `-v`, and which
   the specs' Verify blocks replay; on this machine the serial run takes 2 to 8 minutes and the
@@ -100,8 +100,8 @@ owns a `new` criterion and passes the rest.
   as the load.
 - There is no test report directory: read unittest's "Ran N tests" and "OK" lines, and that N is
   the count the change should give, not the exit code.
-- `PR_BRANCH=<branch> PR_TITLE="<title>" python scripts/pr-names.py main HEAD`,
-  `git diff --numstat main...HEAD`, and `python scripts/check-links.py` on each Markdown file
+- `PR_BRANCH=<branch> PR_TITLE="<title>" python tooling/pr-names.py main HEAD`,
+  `git diff --numstat main...HEAD`, and `python tooling/check-links.py` on each Markdown file
   touched. Re-read the PR body's counts and `broken:` lines. Never force-push without the
   maintainer's OK.
 - The PR diff must stay under **400 changed lines** (CI: "Diff stays reviewable"). If it does not,
@@ -117,7 +117,7 @@ the code on purpose, run it, record what it reported, revert. The break never me
 one line, `broken: <what> → <what it reported>` (`specs/README.md`): the dashboard reads no other
 wording.
 
-- `scripts/break.py` does one break this way and prints the line: one exact replacement, the
+- `tooling/break.py` does one break this way and prints the line: one exact replacement, the
   file's bytes put back, the command run without a shell, a build only with `clean`, the check run
   twice with the break in. It refuses a report that differs between the two runs or holds a pid, a
   uuid, a commit hash or an absolute path: have the test print a fixed word there (`<uuid>`,
@@ -128,19 +128,19 @@ wording.
   check it with `gh pr view <n> --json body`: retyped or passed through a shell string, it loses a
   level of backslashes (`\s` for `\\s`) and no longer parses or matches (bearing D01.21). GitHub's
   rendered page drops one too: copy from the raw body.
-- CI's "A track's breaks replay" (`scripts/track-breaks.py`) replays them, and the day's earlier
+- CI's "A track's breaks replay" (`tooling/track-breaks.py`) replays them, and the day's earlier
   tracks', on Linux on the PR's merge commit, and runs again when the body is edited: a report
   recorded on Windows, or a find this track rewrote, fails there and not at the close. Record the
   break again in this PR's body, under the same `<what>`, with CI's report.
 - On a `day-NN/` branch, run it with `break.py --record` instead, commit `specs/breaks/day-NN.json`
-  with the code, and paste what `python scripts/break-lines.py` prints: CI replays the record, and
+  with the code, and paste what `python tooling/break-lines.py` prints: CI replays the record, and
   a re-run replaces its entry. When CI's report differs from the recorded one, take it with
   `break.py --take-reports` (CI's output names the artifact). When CI says an earlier Day's break
   "no longer applies", re-record or retire it in this PR, as its line says
   ([Evidence at the close](../specs/README.md#evidence-at-the-close)).
 - Name the exact test, and check that the run failed: an error in the setup proves nothing. Clear
   the language's caches first (Python: `PYTHONDONTWRITEBYTECODE=1`, no `__pycache__`).
-- Run the break, then copy its `broken:` line from what `scripts/break.py` printed. A line written
+- Run the break, then copy its `broken:` line from what `tooling/break.py` printed. A line written
   before the run differed from the report.
 - On Windows, `bash` may be WSL's, which never starts the check ("execvpe(/bin/bash) failed"):
   name Git Bash by its full path (`"C:/Program Files/Git/bin/bash.exe" -c "..."`). `break.py`
@@ -156,7 +156,7 @@ wording.
   failed four lines (bearing D10.20): two breaks shared a name, two lines had no entry, one ended
   in "(close, D10.19)". The rules are in
   [Evidence at the close](../specs/README.md#evidence-at-the-close). Before opening the closing PR,
-  commit the close and run `python scripts/close-evidence.py --rehearse day-NN/close-the-day`: it
+  commit the close and run `python tooling/close-evidence.py --rehearse day-NN/close-the-day`: it
   replays the branch as its merge into `main` would, moves no ref, and writes
   `evidence-rehearsal.json`. CI runs the same on the PR ("A closed day's evidence replays"). On
   bearing's Day 10 branch as it stood before its merge, it fails those lines. It is not the replay
@@ -179,7 +179,7 @@ wording.
   [GitHub Pages](https://yusuprozimemet.github.io/agentic-workflow-driver/).
 - In a spec, put in backticks only identifiers, paths and commands; quote literal output. The gap
   reads backticked snake_case and camelCase names as code.
-- CI runs `scripts/behaviour-index.py` to check `Replaces:` lines.
+- CI runs `tooling/behaviour-index.py` to check `Replaces:` lines.
 - A project started from the kit inherits the kit's `docs/dashboard/token-usage.json`, and
   `token-usage.py` never lowers a row: the kit's six dates stayed on graph 8 as $151.56 of
   "set-up" until they were deleted by hand. The counts now live on the `dashboard-data` branch:
@@ -190,12 +190,12 @@ wording.
 The defect-rater, the track-reviewer, the spec-auditor and the driver's reviewer
 (`driver/rules/reviewer.md`) have known cases in `specs/agent-cases/`.
 
-- A PR that edits one of their briefs runs `python scripts/agent-cases.py <agent>` and pastes its
+- A PR that edits one of their briefs runs `python tooling/agent-cases.py <agent>` and pastes its
   lines. CI's "A changed brief shows its case count" checks they were run on the brief the PR ends
   with, and that the agent's cases did not change beside it: only `recorded` may. Run it with
   `--record` when the maintainer accepts the new count. A case change goes in its own PR, so a
   brief is never measured on cases written to fit it.
-- `python scripts/improve-loop.py <agent>`, only when the maintainer asks, starts the
+- `python tooling/improve-loop.py <agent>`, only when the maintainer asks, starts the
   **brief-improver**: it returns a drafted brief, and the script counts it, before and after, and
   each cut of an unused passage alone, into `.claude/state/improve-loop/<agent>/report.md`. An
   approved draft goes in a `tooling/brief-<agent>` PR, counted and recorded there with
@@ -212,7 +212,7 @@ run log beside `run-steps.py`) to that branch (no working tree or branch here mo
 the page's rebuild. A count with nothing new is not pushed, and a push that lost a race with
 another session's is built again on it. After every merge to `main`,
 `.github/workflows/recheck.yml` re-checks the merges with no Linux row
-(`scripts/replay-history.py`) and pushes `replay-history.json` to the same branch. `spec-drift.py`
+(`tooling/replay-history.py`) and pushes `replay-history.json` to the same branch. `spec-drift.py`
 fetches the branch and reads the seven there, in CI and in a local run alike; with the branch or
 one of its files missing, the page says so in a banner and draws none of it. What the publisher
 printed is in `.claude/state/publish-counts.log`: read it when the page's session lanes stand

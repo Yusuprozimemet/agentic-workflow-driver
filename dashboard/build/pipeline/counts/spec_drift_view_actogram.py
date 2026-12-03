@@ -8,7 +8,7 @@ import re
 from spec_drift_view_common import _MONTHS, _lower_median, _ms, _offset
 
 
-# Graph 10's actors, in its lane order, and what a session waited on (scripts/token-usage.py's RUN_KINDS).
+# Graph 10's actors, in its lane order, and what a session waited on (tooling/token-usage.py's RUN_KINDS).
 ACT_LANES = ("main", "implementer", "auditors", "other")
 
 

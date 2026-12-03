@@ -6,7 +6,7 @@
     python dashboard/build/publish-counts.py --put <file> --message <subject>   # CI: one file to the branch
 
 The sessions' times, tokens, gates and refusals are counted from transcripts only this machine
-holds (scripts/token-usage.py), and `main` is protected: when a close committed them, the page's
+holds (tooling/token-usage.py), and `main` is protected: when a close committed them, the page's
 session lanes stood still between closes while GitHub's pull requests went on. The five count files go to a branch that
 holds nothing else, as a commit built from git objects: no checkout, no index, and the working
 tree and the current branch are left as they were. A push to that branch starts no workflow (the
@@ -15,7 +15,7 @@ branch (dashboard/build/spec-drift.py, data_branch). Nothing commits them to `ma
 store, and a count starts from what it holds.
 
 The driver's run log sits beside run-steps.py on this machine too, so the count also runs
-scripts/driver-runs.py and pushes driver-runs.json as a sixth file (none while there is no log).
+tooling/driver-runs.py and pushes driver-runs.json as a sixth file (none while there is no log).
 The re-check job in CI (recheck.yml) pushes replay-history.json to the same branch with --put. Each
 push keeps the files it does not write, and a push rejected because another one landed first is
 built again on the branch as it now stands.
@@ -266,10 +266,10 @@ def main(argv=None):
     ap.add_argument("--repo", default=os.path.normpath(os.path.join(HERE, os.pardir, os.pardir)))
     ap.add_argument("--remote", default="origin")
     ap.add_argument("--branch", default=BRANCH)
-    ap.add_argument("--counter", default=os.path.join(HERE, os.pardir, os.pardir, "scripts", "token-usage.py"), help="the script that writes the five files")
+    ap.add_argument("--counter", default=os.path.join(HERE, os.pardir, os.pardir, "tooling", "token-usage.py"), help="the script that writes the five files")
     ap.add_argument("--no-dispatch", action="store_true", help="push only; do not ask for the page's rebuild")
     ap.add_argument("--detach", action="store_true", help="run in the background and return at once")
-    ap.add_argument("--driver-counter", default=os.path.join(HERE, os.pardir, os.pardir, "scripts", "driver-runs.py"),
+    ap.add_argument("--driver-counter", default=os.path.join(HERE, os.pardir, os.pardir, "tooling", "driver-runs.py"),
                     help="the script that writes driver-runs.json from the driver's run log")
     ap.add_argument("--put", nargs="+", metavar="FILE", help="push these files to the branch as they are, no count")
     ap.add_argument("--message", help="the commit subject for --put")

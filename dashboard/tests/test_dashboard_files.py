@@ -45,8 +45,8 @@ FILES = {
     ".claude/agents/track-reviewer.md": 150,
     "tests/test_a.py": 120, "tests/test_b.py": 60, "tests/__init__.py": 0,
     "driver/decide.py": 200, "run-steps.py": 40, "driver/hooks/readonly.py": 30, ".github/workflows/tests.yml": 50,
-    "scripts/seen-red.py": 150, "scripts/tests/test_seen_red.py": 90, "dashboard/build/spec-drift.py": 316,
-    "scripts/spec_drift_views.py": 1980, "scripts/test_spec_drift_views.py": 10, "scripts/tests/test_diff_limit.py": 40,
+    "tooling/seen-red.py": 150, "tooling/tests/test_seen_red.py": 90, "dashboard/build/spec-drift.py": 316,
+    "tooling/spec_drift_views.py": 1980, "tooling/test_spec_drift_views.py": 10, "tooling/tests/test_diff_limit.py": 40,
     "docs/lab-notebook.md": 300, "docs/kit.md": 100, "README.md": 80, "dashboard/page/index.html": 800,
     ".gitignore": 10, "pyproject.toml": 20,
 }  # fmt: skip
@@ -54,7 +54,7 @@ FILES = {
 # The improve loop's own files, two case sets (one keeps a case's text in a folder of its own) and the driver's
 # reviewer; then which brief each case set names, as the build reads it from the case sets.
 LOOP = {
-    ".claude/agents/brief-improver.md": 60, "scripts/improve-loop.py": 300, "scripts/test_improve_loop.py": 200,
+    ".claude/agents/brief-improver.md": 60, "tooling/improve-loop.py": 300, "tooling/test_improve_loop.py": 200,
     "specs/agent-cases/spec-auditor.json": 90, "specs/agent-cases/reviewer.json": 70,
     "specs/agent-cases/track-reviewer.json": 80, "specs/agent-cases/track-reviewer/day-13-a.md": 40,
     "driver/rules/reviewer.md": 50,
@@ -65,9 +65,9 @@ BRIEFS = {
 }  # fmt: skip
 # What the table did not place when the loop was built (#288 to #297): each has a station now.
 ONCE_UNPLACED = (
-    ".claude/agents/brief-improver.md", "scripts/improve-loop.py", "scripts/test_improve_loop.py",
-    "scripts/case-count.py", "scripts/test_case_count.py", "scripts/close-views.py",
-    "scripts/test_close_views.py", "specs/fixes.json",
+    ".claude/agents/brief-improver.md", "tooling/improve-loop.py", "tooling/test_improve_loop.py",
+    "tooling/case-count.py", "tooling/test_case_count.py", "tooling/close-views.py",
+    "tooling/test_close_views.py", "specs/fixes.json",
 )  # fmt: skip
 
 
@@ -102,12 +102,12 @@ class FileMapTest(unittest.TestCase):
     def test_the_scripts_index_and_the_layout_test_have_a_station_and_are_not_counted_as_scripts(
         self,
     ):
-        more = {"scripts/README.md": 30, "scripts/tests/test_scripts_layout.py": 60}
+        more = {"tooling/README.md": 30, "tooling/tests/test_scripts_layout.py": 60}
         m = drawn(dict(FILES, **more))
         self.assertEqual(m["unplaced"], [])
-        self.assertEqual(home(m, "scripts/README.md")[0]["label"], "guides")
+        self.assertEqual(home(m, "tooling/README.md")[0]["label"], "guides")
         self.assertEqual(
-            home(m, "scripts/tests/test_scripts_layout.py")[0]["at"], "CI's checks, after station 5"
+            home(m, "tooling/tests/test_scripts_layout.py")[0]["at"], "CI's checks, after station 5"
         )
         # seen-red.py, spec-drift.py and spec_drift_views.py: the scripts, not their tests or their index
         self.assertEqual(m["scripts"], 3)
@@ -167,21 +167,21 @@ class FileMapTest(unittest.TestCase):
     def test_a_script_is_placed_by_the_table_and_its_test_follows_it(self):
         m = drawn(FILES)
         kinds = [k["key"] for k in m["kinds"]]
-        script, row = home(m, "scripts/seen-red.py")
+        script, row = home(m, "tooling/seen-red.py")
         self.assertEqual(
             (script["label"], script["at"], kinds[row[2]]),
-            ("scripts/", "station 4, a test that fails first", "tool"),
+            ("tooling/", "station 4, a test that fails first", "tool"),
         )
-        test, row = home(m, "scripts/tests/test_seen_red.py")
+        test, row = home(m, "tooling/tests/test_seen_red.py")
         self.assertEqual((test["label"], test["at"]), (script["label"], script["at"]))
         self.assertEqual(kinds[row[2]], "tooltest")
         # a test named in the table hangs where the table says, whatever script its name starts like
         self.assertEqual(
-            home(m, "scripts/tests/test_diff_limit.py")[0]["at"], "CI's checks, after station 5"
+            home(m, "tooling/tests/test_diff_limit.py")[0]["at"], "CI's checks, after station 5"
         )
         # a pattern in the table takes a module, and that module's test follows it
-        self.assertEqual(home(m, "scripts/spec_drift_views.py")[0]["label"], "dashboard")
-        self.assertEqual(home(m, "scripts/test_spec_drift_views.py")[0]["label"], "dashboard")
+        self.assertEqual(home(m, "tooling/spec_drift_views.py")[0]["label"], "dashboard")
+        self.assertEqual(home(m, "tooling/test_spec_drift_views.py")[0]["label"], "dashboard")
 
     def test_a_module_in_the_pipeline_folder_hangs_with_the_dashboards_scripts(self):
         # dashboard/build/pipeline/ holds the page's data builder in a folder per concern: the table takes the folder
@@ -199,8 +199,8 @@ class FileMapTest(unittest.TestCase):
 
     def test_a_script_missing_from_the_table_is_drawn_in_the_ring(self):
         more = {
-            "scripts/brand-new.py": 77,
-            "scripts/test_brand_new.py": 21,
+            "tooling/brand-new.py": 77,
+            "tooling/test_brand_new.py": 21,
             "elsewhere/notes.txt": 5,
         }
         m = drawn(dict(FILES, **more))
@@ -521,7 +521,7 @@ class FilePageTest(unittest.TestCase):
         # the folders named as placing themselves are folders the table places whole, never scripts/
         self.assertIn("tests/ at station 4", got["words"])
         self.assertIn("driver/hooks/ at station 5", got["words"])
-        self.assertNotIn("scripts/ at station", got["words"])
+        self.assertNotIn("tooling/ at station", got["words"])
 
     def test_the_graph_has_its_own_key_and_points_at_no_other_graph(self):
         got = page(drawn(FILES))
@@ -636,10 +636,10 @@ class FilePageTest(unittest.TestCase):
         self.assertEqual((len(pairs), pairs[:1]), (0, []))
 
     def test_a_file_the_table_does_not_place_is_named_on_the_page(self):
-        got = page(drawn(dict(FILES, **{"scripts/brand-new.py": 77})))
+        got = page(drawn(dict(FILES, **{"tooling/brand-new.py": 77})))
         self.assertEqual(got["dots"], len(FILES) + 1)
         self.assertIn("1 file is in the ring because the table does not place it", got["words"])
-        self.assertIn("scripts/brand-new.py", got["words"])
+        self.assertIn("tooling/brand-new.py", got["words"])
         self.assertNotIn("because the table does not place", page(drawn(FILES))["words"])
 
     def test_with_no_table_the_page_says_so_and_draws_no_dot(self):

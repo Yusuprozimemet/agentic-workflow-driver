@@ -83,7 +83,7 @@ def work_kind(path):
         return "context"
     if TEST_PATH.search(path):
         return "test"
-    if path.startswith(("scripts/", ".github/", "docs/dashboard/", "dashboard/", "kit/", "experiments/")):
+    if path.startswith(("scripts/", "tooling/", ".github/", "docs/dashboard/", "dashboard/", "kit/", "experiments/")):
         return "tooling"
     return "prod"
 
@@ -176,7 +176,7 @@ def clock(prs, runs, sessions=None):
     """Graph 10's times: each merged PR's opening and merge, with the checks on its branch (their
     first start and last end, the stretches they were running in, how many workflow runs over how
     many pushes, and how many failed), beside this machine's stretches of work from
-    docs/dashboard/sessions.json (scripts/token-usage.py). GitHub's times are UTC, as it gives them;
+    docs/dashboard/sessions.json (tooling/token-usage.py). GitHub's times are UTC, as it gives them;
     the page moves them to the sessions' clock."""
     on_branch = collections.defaultdict(list)
     for r in runs:
@@ -901,7 +901,7 @@ def never_found_line(n):
             + ", ".join(f"{a['agent']} {a['left']}" for a in n["agents"] if a["estimated"]))
 
 
-# The phase-end table (scripts/phase-table.py): the gates it asks whether each found anything, and the
+# The phase-end table (tooling/phase-table.py): the gates it asks whether each found anything, and the
 # stages counted as after the close. PHASE_GATES is apart from GATES, which gate_report reads.
 AFTER_CLOSE = ("evidence replay", "unsplit", "dashboard", "Day review")
 PHASE_GATES = ("auditor", "seen red", "break on purpose", "close", "rehearsal", "evidence replay")

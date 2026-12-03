@@ -7,7 +7,7 @@
 script in `js/` and its style in `css/`, and the tables it reads (`file-stations.json`,
 `fix-stations.json`, `plain-promises.json`, `user-stories.json`). `config.json` is the project
 file: what git cannot tell about this repository, read by `spec-drift.py` and by the tooling
-(`scripts/invariants.py`, `scripts/pr-names.py`, `scripts/seen-red.py`). The tests are in `tests/`:
+(`tooling/invariants.py`, `tooling/pr-names.py`, `tooling/seen-red.py`). The tests are in `tests/`:
 `python -m unittest discover -s dashboard/tests -t .` runs them all, and `test_dashboard_page.py`
 runs the page's tests in `tests/dashboard_page/`, one `test_page_<part>.py` per part of the page
 with the harnesses they share in `page_harness.py`.

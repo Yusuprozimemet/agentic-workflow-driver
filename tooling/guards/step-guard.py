@@ -22,7 +22,7 @@ rule. While the marker names this session, these are refused:
   `gh issue create`.
 
 Step 5 itself still runs: `git pull`, `git switch main`, `gh run list|view|download`,
-`scripts/evidence.py` and `dashboard/build/spec-drift.py`. SessionStart clears the marker on a new session,
+`tooling/evidence.py` and `dashboard/build/spec-drift.py`. SessionStart clears the marker on a new session,
 `/clear` or `/compact` (not on resume, which is the same context); a new session has another id,
 so a marker it never cleared does not apply to it either.
 

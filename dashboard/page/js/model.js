@@ -378,7 +378,7 @@ function model(DATA) {
   const offsetOf = s => { const m = /(Z|[+-]\d\d:\d\d)$/.exec(s || ""); return !m || m[1] === "Z" ? 0 : (m[1][0] === "-" ? -1 : 1) * (+m[1].slice(1, 3) * 60 + +m[1].slice(4, 6)); };
   const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
   const span = m => { const r = Math.round(m); return r >= 60 ? `${Math.floor(r / 60)} h ${r % 60} min` : plural(Math.max(1, r), "minute", "minutes"); };
-  // What a session waited on inside a busy stretch (scripts/token-usage.py's RUN_KINDS): its key, its legend and its words in a sentence.
+  // What a session waited on inside a busy stretch (tooling/token-usage.py's RUN_KINDS): its key, its legend and its words in a sentence.
   const RUNS = [["tests", "waiting on tests", "tests"], ["checks", "waiting on GitHub's checks", "GitHub's checks"], ["other", "waiting on another command", "other commands"]];
   function clockGraph() {
     const C = DATA.clock || {}, S = (C.sessions || []).filter(s => s.from && s.to), PRS = (C.prs || []).filter(p => p.opened);
@@ -510,7 +510,7 @@ function model(DATA) {
     const PL = DATA.plan;
     if (!PL || !(PL.commitments || []).length) return { empty: "this project keeps no `specs/plan/promises.json`, so no criterion can name what the plan commits to.",
       read: { t: "Not measured yet", b: [] }, table: { head: [], rows: [] } };
-    // Only criteria in force count: one a later criterion replaced no longer names anything (scripts/plan-links.py reads the same).
+    // Only criteria in force count: one a later criterion replaced no longer names anything (tooling/plan-links.py reads the same).
     const gone = new Set(PL.replaced || []), links = PL.links || {};
     const crit = (DATA.criteria_index || []).filter(c => c && c.id in links && !gone.has(c.id));
     const closedTo = Math.max(0, ...days.filter(finished).map(d => d.day));
@@ -555,7 +555,7 @@ function model(DATA) {
     const served = list => list.filter(c => c.n).length, quotes = PL.quotes || 0;
     const read = { t: `${served(P0)} of ${P0.length} commitments of the approved plan and ${served(N0)} of ${N0.length} added later are named by a criterion`,
       b: [`${plural(crit.length, "criterion in force", "criteria in force")} over ${plural(dayList.length, "Day", "Days")}; ${plural(off.length, "names", "name")} no commitment${gone.size ? `; ${plural(gone.size, "criterion a later one replaced is", "criteria later ones replaced are")} not counted` : ""}. ${filters[0].n ? `${plural(filters[0].n, "commitment is", "commitments are")} due by a closed Day and named by no criterion in force.` : "Every commitment due by a closed Day is named."}`,
-        `${comma(quotes)} quotes, each found word for word in its commitment by \`scripts/plan-links.py\` on every pull request.`,
+        `${comma(quotes)} quotes, each found word for word in its commitment by \`tooling/plan-links.py\` on every pull request.`,
         (PL.unlined || []).length ? `${plural(PL.unlined.length, "criterion has", "criteria have")} no Plan: line yet and ${PL.unlined.length === 1 ? "is" : "are"} not drawn: ${PL.unlined.join(", ")}.` : ""].filter(Boolean) };
     const ladder = { days: dayList, rows: cols.map(c => ({ key: c.key, name: c.t, cells: dayList.map(d => (by[c.key] || []).filter(x => x.day === d).length), c })) };
     // What the two drawings read, in the by-script mockup's own shapes: the commitments by arm, every criterion with

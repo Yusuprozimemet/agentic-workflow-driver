@@ -144,7 +144,7 @@ class BuildLayoutTest(unittest.TestCase):
         want = dict(config=os.path.join(root, "dashboard/config.json"), page=os.path.join(root, "dashboard", "page"),
                     cache=os.path.join(root, ".spec-drift-cache.json"),
                     table=os.path.join(root, "dashboard", "page", "file-stations.json"),
-                    commands=os.path.join(root, "scripts"))
+                    commands=os.path.join(root, "tooling"))
         place = lambda p: os.path.normcase(os.path.normpath(p))  # noqa: E731
         self.assertEqual([name for name in want if place(found[name]) != place(want[name])], [])
         self.assertTrue(os.path.isfile(want["config"]) and os.path.isfile(want["table"]))

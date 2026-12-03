@@ -23,7 +23,7 @@ from page_harness import boot, model, sd  # noqa: E402, F401  (dashboard/tests/t
 
 def page_tests(folder=FOLDER):
     """{name: class} for every unittest.TestCase class the test_page_*.py files in folder define, so a class or
-    a file added there runs without an edit here: CI's loop over scripts/tests/test_*.py does not reach them."""
+    a file added there runs without an edit here: CI's loop over tooling/tests/test_*.py does not reach them."""
     found = {}
     for name in sorted(os.listdir(folder)):
         if not re.fullmatch(r"test_page_\w+\.py", name):

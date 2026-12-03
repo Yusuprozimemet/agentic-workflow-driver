@@ -33,7 +33,7 @@ flowchart TB
         EOP["three end-of-phase auditors"]
     end
 
-    subgraph Tools["scripts/"]
+    subgraph Tools["tooling/"]
         BRK[break.py]
         SR["seen-red.py, track-red.py"]
         EV["evidence.py, close-evidence.py"]
@@ -90,7 +90,7 @@ flowchart LR
     ROOT --> PL["plan.md<br/>phases, stopping points"]
     ROOT --> SP["specs/<br/>README.md, _template.md,<br/>_short-template.md,<br/>day-NN-*.md, changes/, breaks/"]
     ROOT --> AG[".claude/<br/>agents/ (seven briefs),<br/>settings.json (hooks)"]
-    ROOT --> SC["scripts/<br/>the tools and their tests"]
+    ROOT --> SC["tooling/<br/>the tools and their tests"]
     ROOT --> GHD[".github/<br/>workflows/, PR template"]
     ROOT --> DOC["docs/<br/>workflow.md, architecture.md,<br/>lab-notebook.md, dashboard/"]
     ROOT --> CFG["dashboard/config.json<br/>services, frozen, areas, test_count"]

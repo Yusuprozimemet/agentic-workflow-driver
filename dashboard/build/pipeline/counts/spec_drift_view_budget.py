@@ -34,12 +34,12 @@ _TOKEN_USAGE = []
 
 
 def _token_usage():
-    """scripts/token-usage.py, loaded once: its PRICES and DATED are the list prices the dollars were counted with."""
+    """tooling/token-usage.py, loaded once: its PRICES and DATED are the list prices the dollars were counted with."""
     if not _TOKEN_USAGE:
         import importlib.util
         import os
 
-        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, os.pardir, os.pardir, "scripts")  # where token-usage.py is
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, os.pardir, os.pardir, "tooling")  # where token-usage.py is
         spec = importlib.util.spec_from_file_location("token_usage", os.path.join(here, "token-usage.py"))
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)

@@ -2,7 +2,7 @@
 
 Read at the head commit, never from a reader: `specs/plan/promises.json` (the commitments), the backfill
 `specs/plan/links-days-01-10.json` for Days 1 to 10, and each later criterion's own `Plan:` line, parsed with
-`scripts/plan-links.py`'s patterns so the page and the check read one format. A project with no promise file
+`tooling/plan-links.py`'s patterns so the page and the check read one format. A project with no promise file
 gets no plan graph, and the page says so.
 """
 
@@ -12,7 +12,7 @@ import os
 
 from spec_drift_git import run
 
-HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, os.pardir, os.pardir, "scripts")  # where plan-links.py is
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, os.pardir, os.pardir, "tooling")  # where plan-links.py is
 _spec = importlib.util.spec_from_file_location("plan_links", os.path.join(HERE, "plan-links.py"))
 plan_links = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(plan_links)

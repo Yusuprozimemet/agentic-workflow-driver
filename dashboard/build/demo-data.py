@@ -317,7 +317,7 @@ def clock(rows):
 
 
 def driver_runs(rows, at):
-    """Made-up steps of a driver that drove Days 4 to 6, in the format scripts/driver-runs.py writes and
+    """Made-up steps of a driver that drove Days 4 to 6, in the format tooling/driver-runs.py writes and
     dashboard/build/spec-drift.py passes on: one step per pull request of those Days, its last session ending as
     the pull request opens. Every way a step can end is here: merged untouched, merged after one or two
     fix rounds, parked on a decision that is the maintainer's, parked by a fault, merged after a first
@@ -423,7 +423,7 @@ def demo():
             return dict(bash=6 * n, cut=0, reads=2 * n + 1, whole=n + 1)
         return dict(bash=6 * n, cut=n - 2, reads=n, whole=0)
     tokens = [dict(date=f"2026-10-{n + 2:02d}", day=n, model=model, agent=agent,
-                   # The main session's tokens priced again (scripts/token-usage.py) come within 0.2% of its cost, so
+                   # The main session's tokens priced again (tooling/token-usage.py) come within 0.2% of its cost, so
                    # the energy budget splits them; the implementer's, on Haiku, do not and stay "not split".
                    input=900 * n + 400, cache_write=150000 * n if agent == "main" else 12000 * n,
                    cache_read=3000000 * n + 1000000 if agent == "main" else 310000 * n + 2000,
