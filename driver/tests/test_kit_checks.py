@@ -167,11 +167,11 @@ class KitChecksTest(GhCase):
         self.assertIsNone(self.github.protection(str(folder), gh))
 
     def test_the_kits_nine(self):
-        # C15.5: driver/github.py holds the kit's nine as tooling/setup-check.py does, and no file
+        # C15.5: driver/github.py holds the kit's nine as tooling/start/setup-check.py does, and no file
         # under driver/ names the setup-check script, so the driver does not depend on it; its tests,
         # this one among them, sit in driver/tests/ (#336) and are left out.
         spec = importlib.util.spec_from_file_location(
-            "setup_check", ROOT / "tooling" / "setup-check.py"
+            "setup_check", ROOT / "tooling" / "start" / "setup-check.py"
         )
         setup_check = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(setup_check)

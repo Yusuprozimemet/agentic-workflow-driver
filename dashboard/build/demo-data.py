@@ -317,7 +317,7 @@ def clock(rows):
 
 
 def driver_runs(rows, at):
-    """Made-up steps of a driver that drove Days 4 to 6, in the format tooling/driver-runs.py writes and
+    """Made-up steps of a driver that drove Days 4 to 6, in the format tooling/counts/driver-runs.py writes and
     dashboard/build/spec-drift.py passes on: one step per pull request of those Days, its last session ending as
     the pull request opens. Every way a step can end is here: merged untouched, merged after one or two
     fix rounds, parked on a decision that is the maintainer's, parked by a fault, merged after a first

@@ -1,7 +1,7 @@
 name: Re-check history
 
 # After every merge to main, re-checks each in-force criterion on the merges that have no Linux row
-# yet (tooling/replay-history.py: its breaks re-run on that merge's code), pushes the rows to the
+# yet (tooling/counts/replay-history.py: its breaks re-run on that merge's code), pushes the rows to the
 # dashboard-data branch beside the sessions' counts (dashboard/build/publish-counts.py --put) and asks for
 # the page's rebuild, which reads them from that branch (dashboard/build/spec-drift.py). It runs here, not in
 # the page's build, which stays as fast as it was; and nobody runs it by hand.
@@ -58,7 +58,7 @@ jobs:
       - name: Re-check
         env:
           JIRA_KEY: ${{ vars.JIRA_KEY }}
-        run: python tooling/replay-history.py --out "$RUNNER_TEMP/replay-history.json"
+        run: python tooling/counts/replay-history.py --out "$RUNNER_TEMP/replay-history.json"
 
       - name: Push the rows and ask for the page's rebuild
         if: always() # a run stopped by its time limit is cancelled: what it measured still goes

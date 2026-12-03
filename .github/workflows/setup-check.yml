@@ -1,6 +1,6 @@
 name: Settings match the documents
 
-# tooling/setup-check.py, once a week and on demand: branch protection, the required checks, the
+# tooling/start/setup-check.py, once a week and on demand: branch protection, the required checks, the
 # runner variable and Pages, against what docs/kit.md asks for. A setting that drifts from the
 # documents then fails where it is seen, not at the next audit (#211, N2).
 #
@@ -35,4 +35,4 @@ jobs:
             echo "::error::no SETUP_CHECK_TOKEN secret: add a fine-grained token with Administration: read (see this file's header)"
             exit 1
           fi
-          python tooling/setup-check.py --repo "$GITHUB_REPOSITORY"
+          python tooling/start/setup-check.py --repo "$GITHUB_REPOSITORY"

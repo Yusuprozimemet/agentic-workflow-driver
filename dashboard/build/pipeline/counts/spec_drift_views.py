@@ -6,7 +6,7 @@ The page used to work out each criterion's state in the browser (`promises()` in
 out here now, in `criterion_states`, and the browser reads it.
 
 A criterion is *in force* while no later criterion's `Replaces:` line names it (its `replaced_by` is empty):
-`tooling/plan-links.py`, graph 12 and the gene count the same set.
+`tooling/gates/plan-links.py`, graph 12 and the gene count the same set.
 
 The views live in one module each beside this one, spec_drift_view_<key>.py after the key of spec-drift.json
 each writes (criterion_states fills criteria_index[].state), with the helpers more than one uses in

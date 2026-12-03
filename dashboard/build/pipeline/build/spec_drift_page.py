@@ -311,14 +311,14 @@ def attach_abilities(index, stories):
 
 
 # What runs each test file, first match wins: tests.yml runs tests/ on every push and pull request, where
-# the live modules skip without DRIVER_LIVE_CLI; spec-drift-tests.yml runs tooling/tests/test_*.py and the
-# three scripts/test_*.py held beside the scripts.
+# the live modules skip without DRIVER_LIVE_CLI; spec-drift-tests.yml runs tooling/tests/**/test_*.py and the
+# two held beside their scripts (tooling/test_*.py, tooling/start/test_*.py).
 TEST_GROUPS = (
     ("live", r"^(driver/)?tests/test_live_", "Live runs against real Claude",
      "By hand only: skipped in CI, which has no login or budget"),
     ("gap", r"^dashboard/tests/test_dashboard_gap\.py$", "The dashboard's gap numbers", "Every push and pull request"),
     ("driver", r"^(driver/)?tests/test_[^/]*\.py$", "Driver behaviour", "Every push and pull request"),
-    ("tooling", r"^(scripts/(tests/)?|tooling/(tests/([^/]+/)?)?|dashboard/tests/(dashboard_page/)?)test_[^/]*\.py$", "Project tooling",
+    ("tooling", r"^(scripts/(tests/)?|tooling/(tests/)?([^/]+/)?|dashboard/tests/(dashboard_page/)?)test_[^/]*\.py$", "Project tooling",
      "The scripts' tests on pull requests that touch a script or a file they read (spec-drift-tests.yml), "
      "the dashboard's on every push and pull request (tests.yml)"),
 )
@@ -358,7 +358,7 @@ INFRA_TRIES = 5
 
 
 def infra_summary(run_id):
-    """One infra workflow run's summary (tooling/infra-summary.py), or None if its artifact does not download."""
+    """One infra workflow run's summary (tooling/counts/infra-summary.py), or None if its artifact does not download."""
     with tempfile.TemporaryDirectory() as tmp:
         try:
             run("gh", "run", "download", str(run_id), "-n", "infra-summary", "-D", tmp)

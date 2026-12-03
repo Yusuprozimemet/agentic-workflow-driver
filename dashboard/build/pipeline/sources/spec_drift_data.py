@@ -28,7 +28,7 @@ def counted():
 
 def driver_runs(issues, runs=None):
     """What the page knows of the driver, for whichever project this runs in: the steps the driver
-    started as tooling/driver-runs.py last counted its run log into docs/dashboard/driver-runs.json
+    started as tooling/counts/driver-runs.py last counted its run log into docs/dashboard/driver-runs.json
     (that file's format is the contract; before its first count, steps is None and the page draws
     nothing of the driver), each park given the number of its issue, beside the parked issues from
     GitHub. Times are UTC, as both give them; the page moves them to the sessions' clock."""
@@ -88,7 +88,7 @@ def token_usage():
     return page_json("token-usage.json")
 
 
-# A criterion's state at a merge is the first of these any of its checks is in (tooling/replay-history.py).
+# A criterion's state at a merge is the first of these any of its checks is in (tooling/counts/replay-history.py).
 REPLAY_WORST = ["code broken", "test weakened", "break no longer applies", "not runnable",
                 "not applicable on this platform", "live only", "holds, never broken", "holds"]
 REPLAY_STATES = REPLAY_WORST + ["not yet in force"]
@@ -108,7 +108,7 @@ def replay_state(states):
 
 
 def replay_history(path=None):
-    """replay-history.json on the data branch (or the file at path), as tooling/replay-history.py wrote it in
+    """replay-history.json on the data branch (or the file at path), as tooling/counts/replay-history.py wrote it in
     recheck.yml, read, never run here: one cell per criterion and merge, its checks' worst state, mixed when
     they differ. No file is "absent", one this cannot read "invalid": neither a pass.
 
@@ -161,7 +161,7 @@ def refusals(name="refusals.json"):
     return page_json(name)
 
 
-EVIDENCE_SCHEMA = 1  # tooling/evidence.py's SCHEMA
+EVIDENCE_SCHEMA = 1  # tooling/close/evidence.py's SCHEMA
 EVIDENCE_STATUSES = ("passed", "failed", "error", "not_applicable")
 PROOF_RANK = ("test", "command", "break", "reader")  # strongest first
 
@@ -199,7 +199,7 @@ def input_drift(record, head, path):
 
 
 def evidence_checks(days, snaps):
-    """The report of tooling/evidence.py --json (close-evidence.py --all, which the dashboard workflow
+    """The report of tooling/close/evidence.py --json (close-evidence.py --all, which the dashboard workflow
     runs before the build), read, never replayed here: each finished day's
     checks counted by kind and status, current if checked at main's close and on main's spec and
     breaks file, stale if not. No report is "absent", one this cannot read "invalid": neither a pass."""

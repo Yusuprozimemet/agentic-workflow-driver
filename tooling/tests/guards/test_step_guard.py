@@ -70,7 +70,7 @@ class RefusalTests(unittest.TestCase):
         for command in ("git switch -q main && git pull -q --ff-only", "git log --oneline -1",
                         "gh run list --workflow evidence.yml --commit abc", "gh run view 1 --exit-status",
                         "gh run download 1 -D out", "python dashboard/build/spec-drift.py --out spec-drift.json",
-                        "python tooling/evidence.py specs/day-01-skeleton.md --ref main --json e.json",
+                        "python tooling/close/evidence.py specs/day-01-skeleton.md --ref main --json e.json",
                         "git status --short", "git branch --show-current", "gh pr view 8", "gh pr checks 8"):
             self.assertIsNone(self.refused(tool("Bash", command=command)), command)
 

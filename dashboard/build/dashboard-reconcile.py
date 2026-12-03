@@ -46,7 +46,7 @@ def model(data):
 # spec_drift_views.py, so a section drawn from those is held to something that is not itself.
 FINISHED = ("done", "closed", "cut")
 # The count a replay state goes in; None is counted nowhere. dashboard/tests/test_dashboard_gap.py holds these keys to the states
-# tooling/replay-history.py writes, and dashboard/tests/test_views_citations.py the groups to spec_drift_views.REPLAY_GROUP.
+# tooling/counts/replay-history.py writes, and dashboard/tests/test_views_citations.py the groups to spec_drift_views.REPLAY_GROUP.
 REPLAY_GROUP = {"code broken": "broken", "test weakened": "repair", "break no longer applies": "repair",
                 "not runnable": "skipped", "not applicable on this platform": "skipped", "live only": "skipped",
                 "holds, never broken": "unproven", "holds": "proven", "not yet in force": None}

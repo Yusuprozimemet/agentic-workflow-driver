@@ -90,7 +90,9 @@ class NameStepsTest(unittest.TestCase):
 
 
 def load_evidence():
-    spec = importlib.util.spec_from_file_location("evidence", ROOT / "tooling" / "evidence.py")
+    spec = importlib.util.spec_from_file_location(
+        "evidence", ROOT / "tooling" / "close" / "evidence.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -150,7 +152,8 @@ class ReplayHistoryTest(unittest.TestCase):
             ("dashboard_reconcile", "dashboard-reconcile.py"),
         ):
             spec = importlib.util.spec_from_file_location(
-                name, ROOT / ("tooling" if name == "replay_history" else "dashboard/build") / file
+                name,
+                ROOT / ("tooling/counts" if name == "replay_history" else "dashboard/build") / file,
             )
             loaded[name] = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(loaded[name])

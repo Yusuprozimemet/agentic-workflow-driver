@@ -320,7 +320,7 @@
     "graph": "not drawn; no view reads it"
   },
   "replay": {
-    "what": "tooling/replay-history.py's re-check of every criterion at every merge.",
+    "what": "tooling/counts/replay-history.py's re-check of every criterion at every merge.",
     "made_by": "spec_drift_data:replay_history",
     "read_by": [
       "spec_drift_view_merge_graph"

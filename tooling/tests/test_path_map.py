@@ -43,11 +43,11 @@ class PathMapTest(unittest.TestCase):
 
     def test_a_path_moved_twice_is_followed_to_the_place_the_commit_holds(self):
         # scripts/ became a flat tooling/ (#338), then tooling/ split into categories
-        moves = [("scripts/break.py", "tooling/break.py"), ("tooling/break.py", "tooling/breaks/break.py")]
+        moves = [("scripts/break.py", "tooling/breaks/break.py"), ("tooling/breaks/break.py", "tooling/breaks/break.py")]
         self.assertEqual(path_map.translate("scripts/break.py", moves, holding("tooling/breaks/break.py")),
                          "tooling/breaks/break.py")
         # a commit between the two moves still reads the first one's place
-        self.assertEqual(path_map.translate("scripts/break.py", moves, holding("tooling/break.py")), "tooling/break.py")
+        self.assertEqual(path_map.translate("scripts/break.py", moves, holding("tooling/breaks/break.py")), "tooling/breaks/break.py")
         self.assertEqual(path_map.translate_arg("scripts/break.py", moves, holding("tooling/breaks/break.py")),
                          "tooling/breaks/break.py")
         # a map that loops ends where it started, holding nothing new

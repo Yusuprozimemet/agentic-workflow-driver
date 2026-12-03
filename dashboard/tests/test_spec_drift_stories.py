@@ -78,8 +78,8 @@ class TestInventoryTest(unittest.TestCase):
         self.assertEqual({k: g["files"] for k, g in groups.items()}, dict(driver=1, live=1, gap=1, tooling=1))
 
     def test_a_scripts_test_is_tooling_in_its_folder_and_beside_the_scripts(self):
-        # The scripts' tests sit in tooling/tests/; three are held beside the scripts (tooling/README.md).
-        groups = self.inventory(["tooling/tests/test_break.py", "tooling/test_setup_check.py", "tooling/tests/helper.py"])
+        # The scripts' tests sit in tooling/tests/<folder>/; two are held beside their scripts (tooling/README.md).
+        groups = self.inventory(["tooling/tests/breaks/test_break.py", "tooling/start/test_setup_check.py", "tooling/tests/helper.py"])
         self.assertEqual((groups["tooling"]["files"], groups["tooling"]["tests"]), (2, 4))
         self.assertEqual(groups["driver"]["files"], 0)
 
@@ -102,7 +102,7 @@ class TestInventoryTest(unittest.TestCase):
         self.assertEqual(self.inventory(["tests/test_x.py"])["driver"]["tests"], 2)
 
     def test_files_that_are_not_tests_are_left_out_and_the_total_is_the_sum(self):
-        out = sd.test_inventory(["tests/helpers.py", "tests/test_a.py", "scripts/test_b.py", "tooling/break.py"], lambda path: self.MODULE)
+        out = sd.test_inventory(["tests/helpers.py", "tests/test_a.py", "scripts/test_b.py", "tooling/breaks/break.py"], lambda path: self.MODULE)
         self.assertEqual(out["total"], 4)
 
     def test_a_module_that_does_not_parse_is_named_not_counted_as_zero_silently(self):

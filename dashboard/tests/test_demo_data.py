@@ -151,8 +151,8 @@ class DemoData(unittest.TestCase):
         for park in (p for s in runs["steps"] for p in s["parks"]):
             self.assertEqual(issues[park["issue"]]["title"], park["line"])
             self.assertLess(issues[park["issue"]]["opened"], issues[park["issue"]]["closed"])
-        # The keys are those tooling/driver-runs.py writes, with the issue spec-drift.py gives a park.
-        spec = importlib.util.spec_from_file_location("driver_runs", os.path.join(HERE, os.pardir, os.pardir, "tooling", "driver-runs.py"))
+        # The keys are those tooling/counts/driver-runs.py writes, with the issue spec-drift.py gives a park.
+        spec = importlib.util.spec_from_file_location("driver_runs", os.path.join(HERE, os.pardir, os.pardir, "tooling", "counts", "driver-runs.py"))
         counter = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(counter)
         sentence = "Day 04 Track A: the day's work"

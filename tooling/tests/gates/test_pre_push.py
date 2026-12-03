@@ -1,0 +1,128 @@
+"""The PR checks against their local runner (tooling/gates/pre-push.py), and each CI job's time limit."""
+
+import argparse
+import glob
+import importlib.util
+import os
+import unittest
+
+import yaml
+
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+WORKFLOWS = sorted(glob.glob(os.path.join(HERE, "..", ".github", "workflows", "*.yml")))
+SPEC = importlib.util.spec_from_file_location("pre_push", os.path.join(HERE, "gates", "pre-push.py"))
+pp = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(pp)
+# A job that runs nothing of its own: it sums up the jobs it needs, or decides whether they run.
+NOT_A_CHECK = {"Dashboard metric tests gate"}
+
+
+def workflows():
+    for path in WORKFLOWS:
+        with open(path, encoding="utf-8") as f:
+            flow = yaml.safe_load(f)
+        yield os.path.basename(path), flow.get("on", flow.get(True)) or {}, flow["jobs"]
+
+
+class PrePushTest(unittest.TestCase):
+    def names(self, files=("scripts/x.py", "README.md"), **args):
+        a = argparse.Namespace(**{"body": None, "title": None, "skip_tests": False, **args})
+        return {name: what for name, what in pp.checks(a, "HEAD", "tooling/x", list(files))}
+
+    def test_changed_test_files_run_several_times_inside_the_whole_run(self):
+        # Nine tests failed on and off under load on Days 9 to 12, and one of them passed 25 of 25
+        # alone (D12.34): the files a branch changes are repeated with the whole suite as the load.
+        [plain, dashboard] = self.names()["Tests"]
+        self.assertEqual(plain[1:], ["tooling/gates/test-parallel.py"])
+        # The dashboard's tests run beside them, as tests.yml runs them (#335).
+        self.assertEqual(dashboard[1:], ["-m", "unittest", "discover", "-s", "dashboard/tests", "-t", "."])
+        # A deleted file, a file in a folder under tests/ and the scripts' own tests are not repeated;
+        # the driver's tests in driver/tests/ are, by name, as test-parallel.py runs them (#336).
+        files = ["driver/tests/test_on.py", "tooling/tests/test_picker_gone.py", "tests/test_gone.py", "tests/fakes/test_x.py",
+                 "tooling/tests/gates/test_pre_push.py"]
+        [again, _] = self.names(files=files)["Tests"]
+        self.assertEqual(again[2:], ["--repeat", "5", "--of", "test_on.py"])
+        self.assertEqual(self.names(files=files, skip_tests=True)["Tests"], "skip: --skip-tests")
+
+    def test_the_scripts_tests_of_both_places_run_when_one_of_either_changes(self):
+        # The scripts' tests sit in tooling/tests/ and two are held beside their scripts: a change to a
+        # test in either place starts the run, here and in CI, and the run holds the tests of both.
+        both = ("tooling/tests/gates/test_pre_push.py", "tooling/start/test_setup_check.py")
+        for changed in both:
+            ran = [command[1] for command in self.names(files=(changed,))["Drift and gap move when they should"]]
+            for test in both:
+                self.assertIn(test, ran, changed)
+        # A change to the index alone runs the test that holds it to the folder.
+        index = [command[1] for command in self.names(files=("tooling/README.md",))["Drift and gap move when they should"]]
+        self.assertIn("tooling/tests/test_scripts_layout.py", index)
+        # The page's data builder sits in dashboard/build/pipeline/, a folder deeper: a change to one of its modules alone,
+        # or to the package that puts them on the path, starts the run too (skipped, the gate would pass unrun).
+        # So does a change to the data contract alone, which its test holds to the code.
+        for changed in ("dashboard/build/pipeline/counts/spec_drift_views.py", "dashboard/build/pipeline/__init__.py",
+                        "dashboard/build/pipeline/contract.json"):
+            ran = [command[1] for command in self.names(files=(changed,))["Drift and gap move when they should"]]
+            # the scripts' tests that read the build run; the dashboard's own run in Tests (#335)
+            self.assertIn("tooling/tests/start/test_behaviour_index.py", ran, changed)
+        self.assertIsNone(pp.DRIFT_PATHS.match("dashboard/build/pipeline/sources/deeper/x.py"))
+        # The page's tests sit a folder deeper too, run by dashboard/tests/test_dashboard_page.py: a change to one of
+        # them, or to their harness, alone starts the run.
+        for changed in ("dashboard/tests/dashboard_page/test_page_cell.py", "dashboard/tests/dashboard_page/page_harness.py"):
+            self.assertTrue(pp.DRIFT_PATHS.match(changed), changed)
+        # The page's script is parts in dashboard/page/js/, listed by index.html: a change to one part alone starts it.
+        self.assertTrue(pp.DRIFT_PATHS.match("dashboard/page/js/cell.js"))
+        # And its stylesheet is parts in dashboard/page/css/, listed the same way.
+        self.assertTrue(pp.DRIFT_PATHS.match("dashboard/page/css/cell.css"), "a stylesheet part does not start the run")
+        [(_, _, jobs)] = [w for w in workflows() if w[0] == "spec-drift-tests.yml"]
+        steps = [s for job in jobs.values() for s in job.get("steps", [])]
+        [paths] = [s["env"]["PATHS"] for s in steps if "PATHS" in (s.get("env") or {})]
+        self.assertEqual(paths == pp.DRIFT_PATHS.pattern, True, "CI's PATHS filter is not pre-push's DRIFT_PATHS")
+        loops = [s for s in steps if "for t in tooling/test_*.py tooling/start/test_*.py tooling/tests/test_*.py tooling/tests/*/test_*.py;"
+                 in s.get("run", "")]
+        self.assertEqual(len(loops), 1, "steps of spec-drift-tests.yml that loop over the tests of every place")
+
+    def test_the_guards_tests_run_when_a_guard_or_its_test_changes(self):
+        # The guards sit in tooling/guards/ and their tests in tooling/tests/guards/ since #337: a change to
+        # either starts the run, here and in CI, and the run holds them.
+        for changed in ("tooling/guards/step-guard.py", "tooling/tests/guards/test_step_guard.py"):
+            self.assertTrue(pp.DRIFT_PATHS.match(changed), changed)
+            ran = [command[1] for command in self.names(files=(changed,))["Drift and gap move when they should"]]
+            self.assertIn("tooling/tests/guards/test_step_guard.py", ran, changed)
+            self.assertIn("tooling/tests/gates/test_pre_push.py", ran, changed)
+
+    def test_the_tests_line_carries_the_runs_count(self):
+        # The Tests step is the track's one full run (CLAUDE.md, "Before pushing"), so its line says
+        # how many tests ran: the count a change should give is read there, not from a second run.
+        output = "$ py tooling/gates/test-parallel.py\nRan 738 tests in 401.2s (8 workers; slowest test_on.py 190.0s)\nOK\n"
+        self.assertEqual(pp.ran_line(output), "Ran 738 tests in 401.2s (8 workers; slowest test_on.py 190.0s)")
+        self.assertEqual(pp.ran_line("$ ruff check .\nAll checks passed!\n"), "")
+
+    def test_every_check_ci_runs_on_a_pull_request_has_a_line(self):
+        # A check added to CI and not to pre-push.py is the one a first push meets (#212 S23, #213 B12).
+        local = {name.strip('"') for name in self.names()}
+        missing = [f"{flow}: {job['name']}" for flow, on, jobs in workflows() if "pull_request" in on
+                   for job in jobs.values() if job.get("name") and job["name"] not in NOT_A_CHECK | local]
+        self.assertFalse(missing, "CI checks with no line in pre-push.py")
+
+    def test_what_only_a_pull_request_has_is_a_skip_that_names_it(self):
+        checks = self.names()
+        self.assertEqual(checks["Branch, title, commits and Jira keys agree"], "skip: pass --title")
+        self.assertEqual(checks["Description uses the template"], "skip: pass --body <file>")
+        self.assertTrue(checks["A track's breaks replay"].startswith("skip: needs Linux"))
+        self.assertEqual(checks["Frozen files stay unedited"], [[pp.PY, "tooling/gates/invariants.py", "HEAD", "HEAD"]])
+        self.assertEqual(checks["Links in the Markdown touched"], [[pp.PY, "tooling/gates/check-links.py", "README.md"]])
+
+    def test_every_ci_job_has_a_time_limit(self):
+        # One run on 11 Nov took about 40 minutes (#212, S16).
+        for flow, _, jobs in workflows():
+            for key, job in jobs.items():
+                self.assertIsInstance(job.get("timeout-minutes"), int, f"{flow}: job {key} has no timeout-minutes")
+
+    def test_the_settings_are_checked_on_a_schedule(self):
+        # #211 N2: a setting that drifts from the documents fails where it is seen.
+        on = {flow: on for flow, on, _ in workflows()}["setup-check.yml"]
+        self.assertIn("schedule", on)
+        self.assertIn("workflow_dispatch", on)
+
+
+if __name__ == "__main__":
+    unittest.main()
