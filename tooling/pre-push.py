@@ -66,7 +66,7 @@ def has(path):
 
 
 def changed_tests(files):
-    """The changed files test-parallel.py runs: tests/test*.py and driver/tests/test*.py, still there."""
+    """The changed files test-parallel.py runs: driver/tests/test*.py (tests/test*.py before #338), still there."""
     return sorted(f.rsplit("/", 1)[1] for f in files if re.fullmatch(r"(driver/)?tests/test[^/]*\.py", f) and has(f))
 
 

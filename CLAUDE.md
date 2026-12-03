@@ -220,9 +220,9 @@ before any code, and the maintainer stopped it; built light the same day it merg
 - **No brief and no implementer.** The main session writes the code and the tests itself:
   no brief file, no `brief-check.py`, no track-reviewer read of a brief.
 - **Related tests locally, the full suite in CI.** Run the test files the change touches
-  (`python tooling/test-parallel.py "<glob>"` under `tests/` or `driver/tests/`, a changed test file there with
+  (`python tooling/test-parallel.py "<glob>"` under `driver/tests/`, a changed test file there with
   `--repeat 5`; a test file under `tooling/` by its path), then `pre-push.py --skip-tests`, which
-  still runs every other check. The whole of `tests/` and `driver/tests/` runs in CI on every PR (`tests.yml`), and
+  still runs every other check. The whole of `driver/tests/` and `dashboard/tests/` runs in CI on every PR (`tests.yml`), and
   nothing merges before it is green. What that run catches and the related tests did not is a
   Defect line, `found: CI`: the count says what the rule costs.
 - **What stays.** The gates before planning, a seen-red test and a `broken:` line when the PR
@@ -234,7 +234,7 @@ before any code, and the maintainer stopped it; built light the same day it merg
 Run `python tooling/pre-push.py --title "<PR title>" --body <body file>` on the committed branch:
 one line per PR check with a local command, exit 1 on any failure. Its "Style check" is the
 check-only `ruff check . && ruff format --check .`, and its "Tests" is the track's one full run of
-`tests/` and `driver/tests/` (while working, run only the files the change touches): read the "Ran N tests" on its
+`driver/tests/` and `dashboard/tests/` (while working, run only the files the change touches): read the "Ran N tests" on its
 `ok` line, and that N is the count the change should give. Run it in the background
 (`run_in_background`, as `python -u` so each line reaches its output file as its check ends,
 then print the file's tail), never in the foreground: a

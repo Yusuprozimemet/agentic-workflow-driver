@@ -160,7 +160,7 @@ Ticked short-spec criteria join the behaviour index; a later day replaces one wi
     stashed, CLAUDE.md "The implementer") and says what it reported, "FAILED (failures=2)";
     the closing PR copies it into the Evidence as "seen red first on `<sha>`'s code". In
     wordtally, Days 4 and 5 recorded their breaks but not this, and each close had to run it.
-    `tooling/seen-red.py` does that run for tests under `tests/` or `driver/tests/` (CLAUDE.md "The implementer").
+    `tooling/seen-red.py` does that run for tests under `driver/tests/`, `dashboard/tests/` or `tooling/tests/` (CLAUDE.md "The implementer").
     Give every `new` criterion a `Test:` field with backticked test names immediately after
     the colon, for example Test: `ExampleTest.test_new_behavior`. Replace the template's
     example with a real test. Separate multiple names with commas or "and". `Evidence:`

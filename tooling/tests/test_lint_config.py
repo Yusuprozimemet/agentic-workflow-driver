@@ -1,4 +1,4 @@
-"""The kit's .flake8 leaves tooling/ (the kit's scripts/) out of a copy's lint: they are in the kit's style, not the project's.
+"""The kit's .flake8 leaves scripts/ out of a copy's lint (and tooling/ here): they are in the kit's style, not the project's.
 
     python tooling/tests/test_lint_config.py
 """
@@ -18,6 +18,7 @@ class Flake8Test(unittest.TestCase):
         config = configparser.ConfigParser()
         config.read(os.path.join(ROOT, ".flake8"))
         excluded = config.get("flake8", "extend-exclude", fallback="").split(",")
+        self.assertIn("scripts", [e.strip() for e in excluded])
         self.assertIn("tooling", [e.strip() for e in excluded])
 
     @unittest.skipUnless(importlib.util.find_spec("flake8"), "flake8 is not installed")

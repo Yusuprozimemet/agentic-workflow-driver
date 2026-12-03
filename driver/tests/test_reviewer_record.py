@@ -18,7 +18,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = pathlib.Path(__file__).resolve().parent.parent.parent / "scripts" / "agent-cases.py"
+SCRIPT = pathlib.Path(__file__).resolve().parent.parent.parent / "tooling" / "agent-cases.py"
 spec = importlib.util.spec_from_file_location("agent_cases", SCRIPT)
 agent_cases = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(agent_cases)

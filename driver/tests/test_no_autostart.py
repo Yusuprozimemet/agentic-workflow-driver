@@ -10,7 +10,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # The driver's folder holds its hooks, rules, image and, left out as before, its tests (#336).
-WHERE = ["driver", ":(exclude)driver/tests", "scripts", "run-steps.py"]
+WHERE = ["driver", ":(exclude)driver/tests", "tooling", "run-steps.py"]
 AUTOSTART = re.compile(
     r"schtasks|systemctl\s+(--user\s+)?enable|crontab|@reboot|RunOnce|CurrentVersion\\+Run"
     r"|launchctl|LaunchAgents|LaunchDaemons|shell:startup|Programs\\+Startup",

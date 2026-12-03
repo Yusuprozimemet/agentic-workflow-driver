@@ -32,7 +32,7 @@ beside the scripts on purpose: `test_token_usage.py`, frozen by C16.19 (a hold i
 | `service-wiring.py` | Every service under services/ is wired into compose and Prometheus the way the first one was. |
 | `behaviour-index.py` | List the ticked criteria that still describe the behaviour in force. |
 | `brief-check.py` | Check the paths and names a brief gives the implementer against the tree, before it is sent. |
-| `test-parallel.py` | Run tests/ and driver/tests/ one file per process, in parallel; print failures and the counts. |
+| `test-parallel.py` | Run driver/tests/ one file per process, in parallel; print failures and the counts. |
 | `setup-check.py` | Is a copied kit set up? One line per item, from GitHub's settings and the files. |
 
 ## Seen red and breaks on purpose

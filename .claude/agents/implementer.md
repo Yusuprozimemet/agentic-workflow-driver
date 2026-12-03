@@ -39,7 +39,7 @@ do not guess which one is right.
     another reason than the spec's Red today (D08.67).
 - **Tests first, seen red, then the code.** Write the brief's tests before any code, and run
   `python tooling/seen-red.py --expect "<the brief's Red today>" -- <the test command>` (tests
-  under `tests/` or `driver/tests/`; for a test elsewhere, run it on the unchanged code). If it exits 1, the test
+  under `driver/tests/`, `dashboard/tests/` or `tooling/tests/`; for a test elsewhere, run it on the unchanged code). If it exits 1, the test
   passes on `main` or fails for another reason: stop and report it, with what it printed; do not
   write the code. It exits 1, too, when a failure line holds what `tooling/break.py` refuses
   in a break's report (a uuid, a pid, a commit hash, an absolute path, unittest's "[N chars]"),
