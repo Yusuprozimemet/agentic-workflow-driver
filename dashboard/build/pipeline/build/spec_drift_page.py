@@ -318,7 +318,7 @@ TEST_GROUPS = (
      "By hand only: skipped in CI, which has no login or budget"),
     ("gap", r"^dashboard/tests/test_dashboard_gap\.py$", "The dashboard's gap numbers", "Every push and pull request"),
     ("driver", r"^(driver/)?tests/test_[^/]*\.py$", "Driver behaviour", "Every push and pull request"),
-    ("tooling", r"^(scripts/(tests/)?|dashboard/tests/(dashboard_page/)?)test_[^/]*\.py$", "Project tooling",
+    ("tooling", r"^(scripts/(tests/)?|tooling/tests/[^/]+/|dashboard/tests/(dashboard_page/)?)test_[^/]*\.py$", "Project tooling",
      "The scripts' tests on pull requests that touch a script or a file they read (spec-drift-tests.yml), "
      "the dashboard's on every push and pull request (tests.yml)"),
 )

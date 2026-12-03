@@ -1,6 +1,6 @@
 """Warn when a session's context passes 150k tokens, and again at each further 50k; never block.
 
-    python scripts/session-size.py     # PostToolUse on every tool: prints the warning, if one is due
+    python tooling/guards/session-size.py     # PostToolUse on every tool: prints the warning, if one is due
 
 The hook in the project settings (.claude/settings.json) runs it after every tool call. It reads the
 session's transcript (the hook's `transcript_path`) from the end for the last reply of the main
@@ -17,7 +17,7 @@ import json
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 STATE = os.path.join(ROOT, ".claude", "state", "session-size.json")
 FIRST, STEP = 150_000, 50_000
 TAIL = 1 << 20  # the last reply is near the end; a long transcript is not read whole

@@ -153,5 +153,17 @@
   {"from": "tests/test_trial_ten.py", "to": "driver/tests/test_trial_ten.py", "pr": 336},
   {"from": "tests/test_usage_limit.py", "to": "driver/tests/test_usage_limit.py", "pr": 336},
   {"from": "tests/test_wait.py", "to": "driver/tests/test_wait.py", "pr": 336},
-  {"from": "tests/test_waived_config.py", "to": "driver/tests/test_waived_config.py", "pr": 336}
+  {"from": "tests/test_waived_config.py", "to": "driver/tests/test_waived_config.py", "pr": 336},
+  {"from": "scripts/auditor-guard.py", "to": "tooling/guards/auditor-guard.py", "pr": 337},
+  {"from": "scripts/read-guard.py", "to": "tooling/guards/read-guard.py", "pr": 337},
+  {"from": "scripts/cap-output.py", "to": "tooling/guards/cap-output.py", "pr": 337},
+  {"from": "scripts/step-guard.py", "to": "tooling/guards/step-guard.py", "pr": 337},
+  {"from": "scripts/session-size.py", "to": "tooling/guards/session-size.py", "pr": 337},
+  {"from": "scripts/refusal_log.py", "to": "tooling/guards/refusal_log.py", "pr": 337},
+  {"from": "scripts/tests/test_auditor_guard.py", "to": "tooling/tests/guards/test_auditor_guard.py", "pr": 337},
+  {"from": "scripts/tests/test_read_guard.py", "to": "tooling/tests/guards/test_read_guard.py", "pr": 337},
+  {"from": "scripts/tests/test_cap_output.py", "to": "tooling/tests/guards/test_cap_output.py", "pr": 337},
+  {"from": "scripts/tests/test_step_guard.py", "to": "tooling/tests/guards/test_step_guard.py", "pr": 337},
+  {"from": "scripts/tests/test_session_size.py", "to": "tooling/tests/guards/test_session_size.py", "pr": 337},
+  {"from": "scripts/tests/test_refusal_log.py", "to": "tooling/tests/guards/test_refusal_log.py", "pr": 337}
 ]}

@@ -76,8 +76,18 @@ class PrePushTest(unittest.TestCase):
         steps = [s for job in jobs.values() for s in job.get("steps", [])]
         [paths] = [s["env"]["PATHS"] for s in steps if "PATHS" in (s.get("env") or {})]
         self.assertEqual(paths == pp.DRIFT_PATHS.pattern, True, "CI's PATHS filter is not pre-push's DRIFT_PATHS")
-        loops = [s for s in steps if "for t in scripts/test_*.py scripts/tests/test_*.py;" in s.get("run", "")]
-        self.assertEqual(len(loops), 1, "steps of spec-drift-tests.yml that loop over the tests of both places")
+        loops = [s for s in steps if "for t in scripts/test_*.py scripts/tests/test_*.py tooling/tests/*/test_*.py;"
+                 in s.get("run", "")]
+        self.assertEqual(len(loops), 1, "steps of spec-drift-tests.yml that loop over the tests of every place")
+
+    def test_the_guards_tests_run_when_a_guard_or_its_test_changes(self):
+        # The guards sit in tooling/guards/ and their tests in tooling/tests/guards/ since #337: a change to
+        # either starts the run, here and in CI, and the run holds them.
+        for changed in ("tooling/guards/step-guard.py", "tooling/tests/guards/test_step_guard.py"):
+            self.assertTrue(pp.DRIFT_PATHS.match(changed), changed)
+            ran = [command[1] for command in self.names(files=(changed,))["Drift and gap move when they should"]]
+            self.assertIn("tooling/tests/guards/test_step_guard.py", ran, changed)
+            self.assertIn("scripts/tests/test_pre_push.py", ran, changed)
 
     def test_the_tests_line_carries_the_runs_count(self):
         # The Tests step is the track's one full run (CLAUDE.md, "Before pushing"), so its line says

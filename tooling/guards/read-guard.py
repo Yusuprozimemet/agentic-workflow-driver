@@ -1,6 +1,6 @@
 """A Read of a whole large file is sent back once to read the part it needs.
 
-    python scripts/read-guard.py     # PreToolUse on Read: exits 2 with the reason, or 0
+    python tooling/guards/read-guard.py     # PreToolUse on Read: exits 2 with the reason, or 0
 
 The hook in the project settings (.claude/settings.json) runs it before every Read. A Read stays in
 the context and every later reply re-reads it: before this hook, 16 whole-file Reads over 8,000

@@ -17,7 +17,6 @@ beside the scripts on purpose: `test_token_usage.py`, frozen by C16.19 (a hold i
 | `driver-runs.py` | Count the driver's run log into docs/dashboard/driver-runs.json, for the dashboard. |
 | `token-usage.py` | Count the Claude Code tokens spent on this repository, per date, migration day, model and agent. |
 | `infra-summary.py` | Summarises one infra-ci run for the dashboard: the criteria that ran and failed, the steps, and an hour's cost. |
-| `refusal_log.py` | Every refusal a guard makes, one JSON line each, so the dashboard can count them. |
 
 ## Gates on a pull request
 
@@ -59,13 +58,8 @@ beside the scripts on purpose: `test_token_usage.py`, frozen by C16.19 (a hold i
 
 ## Guards on a session
 
-| File | What it does |
-|---|---|
-| `auditor-guard.py` | The auditors only read: a hook in the project settings (.claude/settings.json) makes it so. |
-| `read-guard.py` | A Read of a whole large file is sent back once to read the part it needs. |
-| `cap-output.py` | A long Bash result keeps its first and last 3,000 characters in the context; the rest is saved. |
-| `step-guard.py` | After the maintainer says "merged", the session finishes step 5 and stops: new work waits for a new session. |
-| `session-size.py` | Warn when a session's context passes 150k tokens, and again at each further 50k; never block. |
+The guards and the log of their refusals sit in [`tooling/guards/`](../tooling/guards/README.md)
+(#337), their tests in `tooling/tests/guards/`; `.claude/settings.json` runs them from there.
 
 ## Agents with cases
 

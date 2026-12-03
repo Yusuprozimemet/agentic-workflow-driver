@@ -1,6 +1,6 @@
 """A long Bash result keeps its first and last 3,000 characters in the context; the rest is saved.
 
-    python scripts/cap-output.py     # PostToolUse on Bash: prints the replacement output, if any
+    python tooling/guards/cap-output.py     # PostToolUse on Bash: prints the replacement output, if any
 
 The hook in the project settings (.claude/settings.json) runs it after every Bash command. Bash
 output is most of what the 2k-cap saving in token-usage.py --simulate would cut, since every later

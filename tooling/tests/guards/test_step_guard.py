@@ -1,8 +1,8 @@
-"""scripts/step-guard.py: after the maintainer's "merged", new work in the same session is refused
+"""tooling/guards/step-guard.py: after the maintainer's "merged", new work in the same session is refused
 until a new session, /clear or /compact. The settings tests run the three hook commands through the
 shell, in order, as Claude Code would: the prompt, the tool calls, the next session's start.
 
-    python scripts/tests/test_step_guard.py
+    python tooling/tests/guards/test_step_guard.py
 """
 import importlib.util
 import json
@@ -13,9 +13,10 @@ import sys
 import tempfile
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.join(ROOT, "tooling", "guards")
 SCRIPT = os.path.join(HERE, "step-guard.py")
-SETTINGS = os.path.join(HERE, os.pardir, ".claude", "settings.json")
+SETTINGS = os.path.join(ROOT, ".claude", "settings.json")
 _spec = importlib.util.spec_from_file_location("step_guard", SCRIPT)
 guard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(guard)
@@ -97,8 +98,8 @@ class SettingsTests(unittest.TestCase):
 
     def setUp(self):
         self.project = tempfile.mkdtemp()
-        os.mkdir(os.path.join(self.project, "scripts"))
-        shutil.copy(SCRIPT, os.path.join(self.project, "scripts", "step-guard.py"))
+        os.makedirs(os.path.join(self.project, "tooling", "guards"))
+        shutil.copy(SCRIPT, os.path.join(self.project, "tooling", "guards", "step-guard.py"))
         with open(SETTINGS, encoding="utf-8") as f:
             hooks = json.load(f)["hooks"]
 

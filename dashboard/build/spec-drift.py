@@ -265,7 +265,7 @@ def main():
         attach_abilities(index, stories["stories"])
         criterion_states(index, days, replay)
         planned = plan_graph(head, blobs, rows)
-        tests = test_inventory(run("git", "ls-tree", "-r", "--name-only", head, "tests/", "driver/tests/", "scripts/", "dashboard/tests/").split("\n"),
+        tests = test_inventory(run("git", "ls-tree", "-r", "--name-only", head, "tests/", "driver/tests/", "scripts/", "dashboard/tests/", "tooling/tests/").split("\n"),
                                lambda path: blobs.read(head, path))
         now = dict(generated=datetime.datetime.now().astimezone().isoformat(timespec="minutes"),
                    head=snaps[-1]["sha"], last_pr=snaps[-1]["pr"],

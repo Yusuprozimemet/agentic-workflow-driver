@@ -1,6 +1,6 @@
 """Every refusal a guard makes, one JSON line each, so the dashboard can count them.
 
-    python scripts/refusal_log.py     # print the counts per date and guard from this machine's log
+    python tooling/guards/refusal_log.py     # print the counts per date and guard from this machine's log
 
 step-guard.py, read-guard.py and auditor-guard.py call record() each time they refuse (exit 2). The
 log is .claude/state/refusals.jsonl in the project, gitignored: it holds local paths and session ids.
@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def log_path(root=None):
-    root = root or os.environ.get("CLAUDE_PROJECT_DIR") or os.path.dirname(HERE)
+    root = root or os.environ.get("CLAUDE_PROJECT_DIR") or os.path.dirname(os.path.dirname(HERE))
     return os.environ.get("GUARD_REFUSAL_LOG") or os.path.join(root, ".claude", "state", "refusals.jsonl")
 
 

@@ -1,8 +1,8 @@
 """After the maintainer says "merged", the session finishes step 5 and stops: new work waits for a new session.
 
-    python scripts/step-guard.py prompt    # UserPromptSubmit: on "merged", set the marker, remind the turn
-    python scripts/step-guard.py pre       # PreToolUse: exit 2 with the reason for new work while it is set
-    python scripts/step-guard.py start     # SessionStart: a new session, /clear or /compact clears it
+    python tooling/guards/step-guard.py prompt    # UserPromptSubmit: on "merged", set the marker, remind the turn
+    python tooling/guards/step-guard.py pre       # PreToolUse: exit 2 with the reason for new work while it is set
+    python tooling/guards/step-guard.py start     # SessionStart: a new session, /clear or /compact clears it
 
 CLAUDE.md's step 5 says that after every "merged" the session checks the evidence, reports the
 next step, suggests a new session, and stops. In bearing it was read past twice on Day 01: after #7's
@@ -41,7 +41,7 @@ except ImportError:  # a copy of this script without refusal_log.py still refuse
         pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or os.path.dirname(HERE)
+ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or os.path.dirname(os.path.dirname(HERE))
 MARKER = os.path.join(ROOT, ".claude", "state", "step-guard.json")
 
 REMINDER = (

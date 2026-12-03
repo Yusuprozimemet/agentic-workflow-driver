@@ -1,10 +1,10 @@
-"""scripts/auditor-guard.py blocks an auditor's writing commands and finds what got past it. The
+"""tooling/guards/auditor-guard.py blocks an auditor's writing commands and finds what got past it. The
 command tests read command text; the stop tests change a scratch repository between the auditor's
 first command and its stop; the settings tests check that .claude/settings.json wires both hooks,
 that the guard acts for every auditor the repository has, and that it lets the main session and other agents by,
 and run the settings' commands through the shell with and without CLAUDE_PROJECT_DIR.
 
-    python scripts/tests/test_auditor_guard.py
+    python tooling/tests/guards/test_auditor_guard.py
 """
 import importlib.util
 import json
@@ -16,10 +16,11 @@ import sys
 import tempfile
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.join(ROOT, "tooling", "guards")
 SCRIPT = os.path.join(HERE, "auditor-guard.py")
-AGENTS = os.path.join(HERE, os.pardir, ".claude", "agents")
-SETTINGS = os.path.join(HERE, os.pardir, ".claude", "settings.json")
+AGENTS = os.path.join(ROOT, ".claude", "agents")
+SETTINGS = os.path.join(ROOT, ".claude", "settings.json")
 _spec = importlib.util.spec_from_file_location("auditor_guard", SCRIPT)
 guard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(guard)
@@ -165,7 +166,7 @@ class SettingsTest(unittest.TestCase):
 
     def test_the_hooks_still_block_an_auditor_in_claude_code(self):
         data = {"agent_type": "spec-auditor", "tool_input": {"command": "git checkout main"}}
-        done = self.hook("PreToolUse", data, os.path.dirname(HERE))
+        done = self.hook("PreToolUse", data, ROOT)
         self.assertEqual(done.returncode, 2)
         self.assertIn("auditor-guard: blocked", done.stderr)
         empty = tempfile.mkdtemp()  # a project without the guard still fails closed

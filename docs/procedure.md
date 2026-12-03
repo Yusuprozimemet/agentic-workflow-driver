@@ -220,22 +220,22 @@ still.
 
 ## The hooks
 
-- **Whole-file Reads:** a PreToolUse hook (`scripts/read-guard.py`) refuses a Read with no
+- **Whole-file Reads:** a PreToolUse hook (`tooling/guards/read-guard.py`) refuses a Read with no
   `offset`, `limit` or `pages` of a file over 8,000 bytes, and names its size and line count. Find
   the part with `grep -n` and read that range; to read all of it on purpose, give the `limit` it
   names. Edit works after a ranged Read. Images, PDFs and notebooks pass.
-- **Long Bash output:** a PostToolUse hook (`scripts/cap-output.py`) cuts stdout over 8,000
+- **Long Bash output:** a PostToolUse hook (`tooling/guards/cap-output.py`) cuts stdout over 8,000
   characters to its head and tail; the full output is in `.claude/tool-output/` (gitignored).
   Claude Code merges stderr into stdout, so a failing command's error comes back at the end of
   stdout with stderr `''`: it is cut, and the tail (last 3,000 characters) keeps it; the stderr
   guard only catches a separate stderr. An interrupted command is left whole, as is output of
   30,000 characters or more, which Claude Code saves itself.
 - **Refusals:** step-guard, read-guard and auditor-guard each append every refusal to
-  `.claude/state/refusals.jsonl` (gitignored; `scripts/refusal_log.py`). `token-usage.py` counts it
+  `.claude/state/refusals.jsonl` (gitignored; `tooling/guards/refusal_log.py`). `token-usage.py` counts it
   into `refusals.json` on the `dashboard-data` branch, shown under the dashboard's graph 8 ("What
   did it cost?") and as a row of graph 2. Many of one kind mean a rule is read past or in the way:
   say so in the day's Notes.
-- **Read-only auditors:** `.claude/settings.json` runs `scripts/auditor-guard.py` on every Bash
+- **Read-only auditors:** `.claude/settings.json` runs `tooling/guards/auditor-guard.py` on every Bash
   command and every subagent's stop. For the six auditors with Bash, and the track-reviewer, it
   blocks a git command that changes a repository (but `git -C <absolute path> fetch` into another
   repository, a scratch clone, passes) and a `gh` command that is not a read, and at the auditor's

@@ -17,10 +17,10 @@ docs/dashboard/counted.json
 docs/dashboard/driver-runs.json
 docs/dashboard/replay-history.json
 
-# --- Bash output the hook saved in full (scripts/cap-output.py) ---
+# --- Bash output the hook saved in full (tooling/guards/cap-output.py) ---
 .claude/tool-output/
 
-# --- the step guard's marker: set on "merged", cleared by a new session (scripts/step-guard.py) ---
+# --- the step guard's marker: set on "merged", cleared by a new session (tooling/guards/step-guard.py) ---
 .claude/state/
 
 # --- local secrets ---

@@ -108,7 +108,7 @@ correction after Phase 2").
    [public dashboard](https://yusuprozimemet.github.io/agentic-workflow-driver/) by itself).
    **Then stop.** Tell the maintainer to start a new session (or `/compact`) for the next step,
    with a one-line prompt for it, and do nothing more in this one, after every kind of PR. A hook
-   enforces it (`scripts/step-guard.py`): after a short "merged" it refuses subagents, edits,
+   enforces it (`tooling/guards/step-guard.py`): after a short "merged" it refuses subagents, edits,
    branches, commits, pushes and PRs until a new session, `/clear` or `/compact`. In bearing, the
    rule alone was read past twice in a row (bearing D01.23, D01.24).
 6. **When a phase's last closing PR has merged,** in a new session after step 5, on fresh
@@ -126,7 +126,7 @@ the PR.
 ## One session per step
 
 A step starts in a fresh session (principle 4): after step 5, the maintainer starts a new session
-or `/compact`s, and `scripts/step-guard.py` refuses new work until they do. Nothing is lost: the
+or `/compact`s, and `tooling/guards/step-guard.py` refuses new work until they do. Nothing is lost: the
 spec, `spec-drift.json`, this file and memory carry what the next step needs.
 `python scripts/token-usage.py --simulate` prints what fresher sessions or capped tool results
 would have saved on this machine's transcripts. Keep the main session's output small:
@@ -170,7 +170,7 @@ comments defer to a later day. Nothing else carries them forward, and that is wh
 have come from. The three end-of-phase auditors run on Opus, each from a fresh context, and read
 none of the others' reports: their disagreement is part of the result.
 
-"Read-only" is enforced as far as a hook can (`scripts/auditor-guard.py`): a command guard, not a
+"Read-only" is enforced as far as a hook can (`tooling/guards/auditor-guard.py`): a command guard, not a
 sandbox ([The hooks](docs/procedure.md#the-hooks)).
 
 Their findings are advice to the maintainer. What becomes a PR is the maintainer's call.

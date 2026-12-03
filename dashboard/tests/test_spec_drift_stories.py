@@ -83,6 +83,11 @@ class TestInventoryTest(unittest.TestCase):
         self.assertEqual((groups["tooling"]["files"], groups["tooling"]["tests"]), (2, 4))
         self.assertEqual(groups["driver"]["files"], 0)
 
+    def test_the_guards_tests_in_their_folder_count_as_tooling(self):
+        # The guards' tests sit in tooling/tests/guards/ since #337.
+        groups = self.inventory(["tooling/tests/guards/test_step_guard.py"])
+        self.assertEqual((groups["tooling"]["files"], groups["tooling"]["tests"]), (1, 2))
+
     def test_the_page_tests_in_their_folder_count_as_tooling(self):
         # The dashboard page's tests sit in dashboard/tests/dashboard_page/, run by dashboard/tests/test_dashboard_page.py.
         groups = self.inventory(["dashboard/tests/dashboard_page/test_page_cell.py", "dashboard/tests/dashboard_page/page_harness.py"])

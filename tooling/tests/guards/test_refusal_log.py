@@ -1,7 +1,7 @@
 """Each guard logs a refusal, and only a refusal; token-usage.py counts the log into refusals.json
 without losing counts already committed.
 
-    python scripts/tests/test_refusal_log.py
+    python tooling/tests/guards/test_refusal_log.py
 """
 import importlib.util
 import json
@@ -12,13 +12,15 @@ import sys
 import tempfile
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.join(ROOT, "tooling", "guards")
 sys.path.insert(0, HERE)
 import refusal_log  # noqa: E402
 
 
 def load(name):
-    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(HERE, name + ".py"))
+    # token-usage.py, the one script loaded, stays in scripts/ (#337)
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(ROOT, "scripts", name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -114,6 +116,17 @@ class CountsTest(unittest.TestCase):
         out = os.path.join(self.dir, "refusals.json")
         load("token-usage").write_refusals(out, os.path.join(self.dir, "none.jsonl"))
         self.assertFalse(os.path.exists(out))
+
+    def test_token_usage_finds_the_log_module_in_its_own_process(self):
+        # Without this test's sys.path: token-usage.py finds refusal_log.py in tooling/guards/ by itself.
+        out = os.path.join(self.dir, "refusals.json")
+        code = ("import importlib.util, sys; s = importlib.util.spec_from_file_location('t', sys.argv[1]); "
+                "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); m.write_refusals(sys.argv[2], sys.argv[3])")
+        done = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "scripts", "token-usage.py"), out, self.log],
+                              capture_output=True, text=True, cwd=self.dir)
+        self.assertEqual(done.returncode, 0, done.stderr.strip().splitlines()[-1:])
+        with open(out, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), refusal_log.counts(self.log))
 
 
 if __name__ == "__main__":
