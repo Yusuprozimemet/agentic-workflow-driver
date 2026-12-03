@@ -1,6 +1,6 @@
 """Day 15's kit checks by name (C15.1 to C15.5): protection() requires the kit's nine checks by job
 name from a source with no bypass, names the ones missing, lets a waived name pass, counts a ruleset's
-names, and reads the same nine from tooling/setup-check.py. Each test runs the fake gh of
+names, and reads the same nine from tooling/start/setup-check.py. Each test runs the fake gh of
 tests/test_github.py beside a scratch project, as tests/test_merge_gh.py does."""
 
 import importlib.util

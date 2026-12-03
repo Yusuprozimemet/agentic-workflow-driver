@@ -31,7 +31,7 @@ import sys
 
 JIRA_KEY = os.environ.get("JIRA_KEY", "")  # an unset CI variable arrives empty
 KEY_TEXT = re.escape(JIRA_KEY) if JIRA_KEY else "(?!)"  # (?!) matches nothing: no key
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "dashboard/config.json")
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, "dashboard/config.json")
 
 
 def project_areas(path=CONFIG_FILE):

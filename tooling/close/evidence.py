@@ -532,7 +532,7 @@ def runner():
     """The checker's own revision, and whether its scripts differ from it."""
     at = lambda *args: subprocess.run(["git", "-C", HERE, *args], capture_output=True, text=True).stdout.strip()
     return {"revision": at("rev-parse", "HEAD") or None,
-            "dirty": bool(at("status", "--porcelain", "--", "evidence.py", "break.py")),
+            "dirty": bool(at("status", "--porcelain", "--", "evidence.py", os.path.join(os.pardir, "breaks", "break.py"))),
             "python": platform.python_version(), "platform": platform.platform()}
 
 

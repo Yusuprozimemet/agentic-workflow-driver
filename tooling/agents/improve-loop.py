@@ -5,7 +5,7 @@
 
 The brief-improver agent (.claude/agents/brief-improver.md) reads the agent's brief, its cases and
 the misses of its last count, and returns a draft and up to 3 passages it would delete. It never
-measures its draft: this script does, with tooling/agent-cases.py. "Before" is the recorded count
+measures its draft: this script does, with tooling/agents/agent-cases.py. "Before" is the recorded count
 when it was recorded on today's brief, else a count of today's brief; "after" is the draft's
 count; each deletion is the draft with that passage removed, counted alone, and is proposed only
 when no axis falls below the draft's. Deletions are not counted together.
