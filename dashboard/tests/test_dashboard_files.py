@@ -44,7 +44,7 @@ FILES = {
     "specs/breaks/day-01.json": 12, ".claude/agents/spec-auditor.md": 208, ".claude/agents/implementer.md": 79,
     ".claude/agents/track-reviewer.md": 150,
     "tests/test_a.py": 120, "tests/test_b.py": 60, "tests/__init__.py": 0,
-    "driver/decide.py": 200, "run-steps.py": 40, "hooks/readonly.py": 30, ".github/workflows/tests.yml": 50,
+    "driver/decide.py": 200, "run-steps.py": 40, "driver/hooks/readonly.py": 30, ".github/workflows/tests.yml": 50,
     "scripts/seen-red.py": 150, "scripts/tests/test_seen_red.py": 90, "dashboard/build/spec-drift.py": 316,
     "scripts/spec_drift_views.py": 1980, "scripts/test_spec_drift_views.py": 10, "scripts/tests/test_diff_limit.py": 40,
     "docs/lab-notebook.md": 300, "docs/kit.md": 100, "README.md": 80, "dashboard/page/index.html": 800,
@@ -57,10 +57,10 @@ LOOP = {
     ".claude/agents/brief-improver.md": 60, "scripts/improve-loop.py": 300, "scripts/test_improve_loop.py": 200,
     "specs/agent-cases/spec-auditor.json": 90, "specs/agent-cases/reviewer.json": 70,
     "specs/agent-cases/track-reviewer.json": 80, "specs/agent-cases/track-reviewer/day-13-a.md": 40,
-    "rules/reviewer.md": 50,
+    "driver/rules/reviewer.md": 50,
 }  # fmt: skip
 BRIEFS = {
-    "spec-auditor": ".claude/agents/spec-auditor.md", "reviewer": "rules/reviewer.md",
+    "spec-auditor": ".claude/agents/spec-auditor.md", "reviewer": "driver/rules/reviewer.md",
     "track-reviewer": ".claude/agents/track-reviewer.md",
 }  # fmt: skip
 # What the table did not place when the loop was built (#288 to #297): each has a station now.
@@ -130,6 +130,28 @@ class FileMapTest(unittest.TestCase):
         ):
             group, row = home(m, path)
             self.assertEqual((group["label"], group["at"], row[4]), (label, at, 0), path)
+
+    def test_the_drivers_tests_hooks_rules_and_image_keep_their_stations_under_driver(self):
+        # The driver's folder holds its tests, hooks, rules and image (repository layout, PR 4):
+        # each keeps its own station, and the driver's group takes only its modules.
+        new = (
+            "driver/tests/test_x.py",
+            "driver/hooks/x.py",
+            "driver/rules/x.md",
+            "driver/docker/X",
+        )
+        m = drawn(dict(FILES, **{path: 10 for path in new}))
+        for path, label in zip(
+            new,
+            (
+                "tests/",
+                "driver/hooks/",
+                "driver/rules/ driver/docker/",
+                "driver/rules/ driver/docker/",
+            ),
+        ):
+            self.assertEqual(home(m, path)[0]["label"], label, path)
+        self.assertEqual(home(m, "driver/decide.py")[0]["label"], "the driver")
 
     def test_a_script_is_placed_by_the_table_and_its_test_follows_it(self):
         m = drawn(FILES)
@@ -365,7 +387,7 @@ class FileMapTest(unittest.TestCase):
 
     def test_the_build_reads_which_brief_each_case_set_names(self):
         shown = {
-            "abc1234:specs/agent-cases/reviewer.json": '{"agent": "reviewer", "brief": "rules/reviewer.md"}',
+            "abc1234:specs/agent-cases/reviewer.json": '{"agent": "reviewer", "brief": "driver/rules/reviewer.md"}',
             "abc1234:specs/agent-cases/spec-auditor.json": '{"agent": "spec-auditor", "cases": []}',
             "abc1234:specs/agent-cases/track-reviewer.json": '{"agent": "track-reviewer"}',
             "abc1234:specs/agent-cases/torn.json": '{"agent": ',
@@ -487,7 +509,7 @@ class FilePageTest(unittest.TestCase):
             self.assertIn(words, got["figure"])
         # the folders named as placing themselves are folders the table places whole, never scripts/
         self.assertIn("tests/ at station 4", got["words"])
-        self.assertIn("hooks/ at station 5", got["words"])
+        self.assertIn("driver/hooks/ at station 5", got["words"])
         self.assertNotIn("scripts/ at station", got["words"])
 
     def test_the_graph_has_its_own_key_and_points_at_no_other_graph(self):

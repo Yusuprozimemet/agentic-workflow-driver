@@ -66,8 +66,8 @@ def has(path):
 
 
 def changed_tests(files):
-    """The changed files test-parallel.py runs: tests/test*.py itself, still there."""
-    return sorted(f[len("tests/"):] for f in files if re.fullmatch(r"tests/test[^/]*\.py", f) and has(f))
+    """The changed files test-parallel.py runs: tests/test*.py and driver/tests/test*.py, still there."""
+    return sorted(f.rsplit("/", 1)[1] for f in files if re.fullmatch(r"(driver/)?tests/test[^/]*\.py", f) and has(f))
 
 
 def checks(a, base, branch, files):

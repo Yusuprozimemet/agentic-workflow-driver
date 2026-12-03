@@ -55,7 +55,8 @@ ROW = re.compile(r"^\|\s*([0-9A-Za-z]+)\s*\|(.*)\|\s*$", re.M)
 RAN = re.compile(r"^Ran (\d+) tests?\b", re.M)
 SUMMARY = re.compile(r"^(OK.*|FAILED \((.*)\))$", re.M)
 LIST_TESTS = ("import unittest\nwalk = lambda s: [i for t in s for i in (walk(t) if isinstance(t, unittest.TestSuite) "
-              "else [t.id()])]\nprint('\\n'.join(walk(unittest.defaultTestLoader.discover('tests', top_level_dir='.'))))")
+              "else [t.id()])]\nimport os\nprint('\\n'.join(walk(unittest.TestSuite(unittest.defaultTestLoader.discover("
+              "d, top_level_dir='.') for d in ['tests'] + ['driver/tests'] * os.path.isdir('driver/tests')))))")
 NOT_LOADED = re.compile(r"^ERROR: .*\(unittest\.loader\._FailedTest\b", re.M)
 ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
 RUNNERS = {

@@ -45,8 +45,8 @@ The closing PR, `day-NN/close-the-day` (`CLAUDE.md`, "A day, in order", step 3):
 ## Seen red
 
 Every track PR shows its new tests failing first (`specs/README.md`). When the tests live under
-`tests/`, `python scripts/seen-red.py --expect <regex> -- <the test command>` runs the branch's
-`tests/` on `main`'s code in a scratch worktree and prints the `seen red: ... → <what it reported>`
+`tests/` or `driver/tests/`, `python scripts/seen-red.py --expect <regex> -- <the test command>` runs the branch's
+tests on `main`'s code in a scratch worktree and prints the `seen red: ... → <what it reported>`
 line for the PR; exit 1 means they pass there, or fail for another reason than `--expect`, the
 spec's Red today (D08.67), or a failure line holds what `break.py` refuses in a break's report (a
 uuid, a pid, a commit hash, an absolute path, "[N chars]"): the test is rewritten then, before the
@@ -69,7 +69,7 @@ owns a `new` criterion and passes the rest.
   25 alone). The scripts' own tests (`scripts/tests/test_*.py`, and the three
   `scripts/test_*.py` held beside the scripts) are not repeated. Its `ok` line carries
   `test-parallel.py`'s "Ran N tests" line, and that run is the track's one full run: there is no
-  second `test-parallel.py` for the whole of `tests/` beside it. Over Days 13 to 16 (20 tracks),
+  second `test-parallel.py` for the whole of `tests/` and `driver/tests/` beside it. Over Days 13 to 16 (20 tracks),
   `pre-push.py` ran 32 times at a median of 6.7 minutes, beside 18 more full runs, and 5 calls
   met the shell's 10-minute limit (the track speed-up, 2026-11-27).
 - Run `pre-push.py` in the background (`run_in_background`, its output to a file in the
@@ -83,12 +83,12 @@ owns a `new` criterion and passes the rest.
 - The style check is check-only, `ruff check . && ruff format --check .`: it must fail on
   unformatted code and never rewrite files.
 - While working, run only the test files the change touches
-  (`python scripts/test-parallel.py "test_setup*.py"`, a glob under `tests/`), and name them in an
+  (`python scripts/test-parallel.py "test_setup*.py"`, a glob under `tests/` and `driver/tests/`), and name them in an
   implementer's brief; the full run goes once, before pushing, as `pre-push.py`'s Tests line. Waiting on commands was 55% of the
   main session's busy time over 6 to 15 Nov, most of it whole-suite runs (#212, S1).
-- `python scripts/test-parallel.py` from the repository root runs the whole of `tests/`, one file
+- `python scripts/test-parallel.py` from the repository root runs the whole of `tests/` and `driver/tests/`, one file
   per process, slowest first, the failures printed whole. It is the same tests as
-  `python -m unittest discover -s tests`, which CI (`tests.yml`) runs serially with `-v`, and which
+  `python -m unittest discover -s tests` and `-s driver/tests -t .`, which CI (`tests.yml`) runs serially with `-v`, and which
   the specs' Verify blocks replay; on this machine the serial run takes 2 to 8 minutes and the
   runner about half (337 s against 164 s, back to back), since the suite's time is spent starting
   processes (#60); the runner's floor is its slowest file, `test_on.py`. Run the serial command
@@ -188,7 +188,7 @@ wording.
 ## Agents with cases
 
 The defect-rater, the track-reviewer, the spec-auditor and the driver's reviewer
-(`rules/reviewer.md`) have known cases in `specs/agent-cases/`.
+(`driver/rules/reviewer.md`) have known cases in `specs/agent-cases/`.
 
 - A PR that edits one of their briefs runs `python scripts/agent-cases.py <agent>` and pastes its
   lines. CI's "A changed brief shows its case count" checks they were run on the brief the PR ends

@@ -86,6 +86,18 @@ def case_set(ref, agent):
         return None
 
 
+def moved_only(base, head, path, agent):
+    """True when the brief at `path` is the brief the base's cases file named, moved byte for byte."""
+    before = case_set(base, agent)
+    old = (before or {}).get("brief", f".claude/agents/{agent}.md")
+    if before is None or old == path:
+        return False
+    try:
+        return git("rev-parse", f"{base}:{old}") == git("rev-parse", f"{head}:{path}")
+    except subprocess.CalledProcessError:
+        return False
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("base")
@@ -99,12 +111,21 @@ def main(argv):
     except subprocess.CalledProcessError:
         cased = {}
     changed = git("diff", "--name-only", f"{a.base}...{a.head}").split()
+    base = git("merge-base", a.base, a.head).strip()
+    # A brief moved with its text unchanged (the repository's layout, #336) is no edit: the count
+    # is on its text. Its cases file then changes only in `brief`, the path it names.
+    moved = {p: agent for p, agent in cased.items() if p in changed and moved_only(base, a.head, p, agent)}
+    cased = {p: agent for p, agent in cased.items() if p not in moved}
     there = [p for p in changed if p in cased]
     hashes = {p: git("rev-parse", f"{a.head}:{p}").strip()[:7] for p in there}
     msgs = missing(there, cased, hashes, body)
-    base = git("merge-base", a.base, a.head).strip()
     sets = {cased[p]: (case_set(base, cased[p]), case_set(a.head, cased[p])) for p in there}
     msgs += cases_moved(changed, cased, sets)
+    # A moved brief's cases stay as they were too, but for the `brief` path that follows it.
+    unbriefed = {agent: tuple({k: v for k, v in s.items() if k != "brief"} if s is not None else None
+                              for s in (case_set(base, agent), case_set(a.head, agent)))
+                 for agent in moved.values()}
+    msgs += cases_moved(changed, moved, unbriefed)
     for m in msgs:
         print(m)
     if not msgs:

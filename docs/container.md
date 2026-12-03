@@ -9,12 +9,12 @@ It needs Docker Desktop running (checked on 29.4.3, WSL 2).
 
 ## The image
 
-[`docker/Dockerfile`](../docker/Dockerfile) builds it from `node:22-trixie-slim`: Claude Code,
+[`driver/docker/Dockerfile`](../driver/docker/Dockerfile) builds it from `node:22-trixie-slim`: Claude Code,
 Python 3 in a virtual environment at `/opt/venv` (first on `PATH`, so `python` and `pip` are
 its), git and `gh`, run as the user `node`. Build it from the driver's repository:
 
 ```bash
-docker build --build-arg CLAUDE_VERSION=2.1.322 --build-arg GIT_NAME="Driver session" --build-arg GIT_EMAIL=<your email> -t agentic-workflow-driver-session:2.1.322 docker
+docker build --build-arg CLAUDE_VERSION=2.1.322 --build-arg GIT_NAME="Driver session" --build-arg GIT_EMAIL=<your email> -t agentic-workflow-driver-session:2.1.322 driver/docker
 ```
 
 - `CLAUDE_VERSION` is the Claude Code version the image installs. Use one that
@@ -82,8 +82,8 @@ no other:
 | Mount | In the container | |
 |---|---|---|
 | `--mount type=bind,source=<project>,target=/work` | the project's checkout | writable |
-| `--mount type=bind,source=<home>/hooks,target=/driver/hooks,readonly` | the driver's hooks | read-only |
-| `--mount type=bind,source=<home>/rules,target=/driver/rules,readonly` | the driver's rules | read-only |
+| `--mount type=bind,source=<home>/driver/hooks,target=/driver/hooks,readonly` | the driver's hooks | read-only |
+| `--mount type=bind,source=<home>/driver/rules,target=/driver/rules,readonly` | the driver's rules | read-only |
 | `--mount type=bind,source=<state>,target=/state,readonly` | the state folder: the halt file, the settings file | read-only |
 | `--mount type=bind,source=<state>/refusals,target=/state/refusals` | the hooks' log | writable |
 | `--mount type=bind,source=<state>/claude,target=/claude` | the session's Claude Code folder: its transcripts | writable |
@@ -102,7 +102,7 @@ your login, cannot merge past a red check. `python scripts/setup-check.py` repor
 ## Checking the image
 
 ```bash
-DRIVER_CONTAINER_IMAGE=agentic-workflow-driver-session:2.1.322 python -m unittest tests.test_image_live
+DRIVER_CONTAINER_IMAGE=agentic-workflow-driver-session:2.1.322 python -m unittest driver.tests.test_image_live
 ```
 
 It runs `python`, `pip`, git's system config, the user and `claude --version` in the image.

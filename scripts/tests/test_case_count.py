@@ -146,6 +146,54 @@ class RunTest(unittest.TestCase):
         finally:
             os.chdir(cwd)
 
+    def test_a_brief_moved_unedited_needs_no_count_and_its_cases_file_follows_it(self):
+        # The repository layout moved rules/ under driver/ (PR 4): the brief's text is the
+        # count's, so a move alone is no edit; a move with an edit still needs its count.
+        repo = tempfile.mkdtemp()
+        git = ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        git += ["-c", "core.autocrlf=false"]
+
+        def write(path, text):
+            os.makedirs(os.path.dirname(os.path.join(repo, path)), exist_ok=True)
+            with open(os.path.join(repo, path), "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+
+        def cases(brief):
+            write("specs/agent-cases/reviewer.json", json.dumps(dict(CASES, brief=brief)))
+
+        write("rules/reviewer.md", "brief\n")
+        cases("rules/reviewer.md")
+        subprocess.run(git + ["init", "-q", "-b", "main"], check=True)
+        subprocess.run(git + ["add", "."], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "a"], check=True)
+        subprocess.run(git + ["mv", "rules", "driver"], check=True)
+        cases("driver/reviewer.md")
+        subprocess.run(git + ["commit", "-q", "-am", "moved"], check=True)
+        write("driver/reviewer.md", "brief, edited\n")
+        subprocess.run(git + ["commit", "-q", "-am", "edited"], check=True)
+        write("body.md", "nothing\n")
+        cwd = os.getcwd()
+        os.chdir(repo)
+        try:
+            for base, head, code in (("HEAD~2", "HEAD~1", 0), ("HEAD~2", "HEAD", 1), ("HEAD~1", "HEAD", 1)):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    got = case_count.main([base, head, "--body", "body.md"])
+                self.assertEqual(code, got, f"{base}..{head}")
+            # A move does not open the cases: one rewritten beside it is refused, as beside an edit.
+            subprocess.run(git + ["reset", "-q", "--hard", "HEAD~1"], check=True)
+            write(
+                "specs/agent-cases/reviewer.json",
+                json.dumps(dict(CASES, brief="driver/reviewer.md", cases=[{"pr": 9}])),
+            )
+            subprocess.run(git + ["commit", "-q", "-am", "cases"], check=True)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                got = case_count.main(["HEAD~2", "HEAD", "--body", "body.md"])
+            self.assertEqual(1, got, out.getvalue())
+            self.assertIn("specs/agent-cases/reviewer.json: its cases changed", out.getvalue())
+        finally:
+            os.chdir(cwd)
+
 
 if __name__ == "__main__":
     unittest.main()

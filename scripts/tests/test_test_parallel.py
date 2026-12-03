@@ -37,9 +37,10 @@ class TestParallelTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         (self.root / "tests").mkdir()
+        (self.root / "driver" / "tests").mkdir(parents=True)
         self.script = load()
         state = self.root / ".claude" / "state"
-        for name, value in (("ROOT", self.root), ("TESTS", self.root / "tests"),
+        for name, value in (("ROOT", self.root), ("TESTS", {"tests": self.root / "tests", "driver/tests": self.root / "driver" / "tests"}),
                             ("TIMES", state / "test-times.json"), ("FAILURES", state / "test-failures")):
             patch = mock.patch.object(self.script, name, value, create=True)
             patch.start()
@@ -65,6 +66,18 @@ class TestParallelTest(unittest.TestCase):
         self.assertIn("test_fails", kept[0].name)
         self.assertIn("AssertionError: 1 != 2", kept[0].read_text(encoding="utf-8"))
         self.assertIn(f"kept: {kept[0]}", out)
+
+    def test_the_drivers_tests_run_from_their_own_folder(self):
+        # The driver's tests sit in driver/tests/ (#336), a package under the root: each runs there.
+        for folder in ("driver", "driver/tests"):
+            (self.root / folder / "__init__.py").write_text("", encoding="utf-8")
+        (self.root / "driver" / "tests" / "test_driver_fails.py").write_text(FAILS, encoding="utf-8")
+        self.write("test_passes.py", PASSES)
+        code, out = self.main()
+        self.assertTrue("(exit 5)" not in out, "the driver's test was looked for in tests/ and not found")
+        self.assertEqual(code, 1)
+        self.assertIn("===== test_driver_fails.py (exit 1) =====", out)
+        self.assertIn("FAILED (1: test_driver_fails.py)", out)
 
     def test_repeat_counts_how_often_each_file_failed(self):
         self.write("test_flaky.py", FLAKY)

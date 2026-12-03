@@ -54,7 +54,7 @@ flowchart LR
     subgraph WE["E. GATE — Pull request to main"]
         direction TB
         CI["CI checks on the pull request<br/>Tests · Style · Template · Diff size · Names<br/>Frozen files · Seen red · Breaks replay · Plan links"]
-        DREV["Driver's reviewer, driver mode only<br/>Fresh session, read-only<br/>rules/reviewer.md"]
+        DREV["Driver's reviewer, driver mode only<br/>Fresh session, read-only<br/>driver/rules/reviewer.md"]
         MERGE["Merge<br/>The maintainer, or the driver at level 2<br/>Never a session"]
         PARK["Park<br/>An issue for the maintainer<br/>Red twice · A blocker · plan.md or a human-only file"]
         CI --> DREV --> MERGE

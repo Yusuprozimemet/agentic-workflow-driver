@@ -158,7 +158,7 @@ own specs (principle 2).
 | a phase's last close, after the Notes are written | defect-rater, on `relabel.py`'s blind file of the phase's Days | Does a reader who did not write the phase tag its defects the same way? |
 | a phase's last closing PR has merged, beside the plan-auditor | a model outside this repository, given [`docs/outside-review.md`](docs/outside-review.md) by the maintainer | Would a reader with none of this repository's habits accept a few of the phase's merged PRs? |
 | any time, by hand | either | "use the plan-auditor on Phase 3" |
-| a PR edits a brief that has cases (`specs/agent-cases/`: the defect-rater, the track-reviewer, the spec-auditor, and the driver's reviewer in `rules/reviewer.md`) | `python scripts/agent-cases.py <agent>` | Does the agent still answer its known cases as it did? A count, not a gate: paste its lines in the PR, `--record` when the maintainer accepts it, and change cases only in a PR of their own ([Agents with cases](docs/procedure.md#agents-with-cases)). |
+| a PR edits a brief that has cases (`specs/agent-cases/`: the defect-rater, the track-reviewer, the spec-auditor, and the driver's reviewer in `driver/rules/reviewer.md`) | `python scripts/agent-cases.py <agent>` | Does the agent still answer its known cases as it did? A count, not a gate: paste its lines in the PR, `--record` when the maintainer accepts it, and change cases only in a PR of their own ([Agents with cases](docs/procedure.md#agents-with-cases)). |
 | only when the maintainer asks to improve an agent with cases | `python scripts/improve-loop.py <agent>`, which starts the **brief-improver** | Would a drafted brief, or one with an unused passage cut, answer more of the agent's known cases? Advice ([Agents with cases](docs/procedure.md#agents-with-cases)). |
 | only when the maintainer asks for it by name | instrument-auditor | Is each view of the live page, those behind a button or a closed section included, true when recounted from git and GitHub, and what does it say needs fixing? "On the tooling": do the tooling scripts still enforce their rules? |
 
@@ -200,7 +200,7 @@ again yourself before the PR. Before the breaks, send the track-reviewer again, 
 [Reviewing a track's diff](specs/README.md#reviewing-a-tracks-diff) and checks each claim of the
 PR against the diff (D11.30, D11.31). Then read the diff yourself: what it found is
 `found: track-reviewer`, what you find after it `found: review`. It is not the driver's reviewer
-(`rules/reviewer.md`), which reads the pull request once it is open. From Day 16, a real fault a
+(`driver/rules/reviewer.md`), which reads the pull request once it is open. From Day 16, a real fault a
 required check showed on the open pull request is `found: CI`, and a finding of the driver's
 reviewer you take is `found: driver reviewer`.
 
@@ -220,9 +220,9 @@ before any code, and the maintainer stopped it; built light the same day it merg
 - **No brief and no implementer.** The main session writes the code and the tests itself:
   no brief file, no `brief-check.py`, no track-reviewer read of a brief.
 - **Related tests locally, the full suite in CI.** Run the test files the change touches
-  (`python scripts/test-parallel.py "<glob>"` under `tests/`, a changed test file there with
+  (`python scripts/test-parallel.py "<glob>"` under `tests/` or `driver/tests/`, a changed test file there with
   `--repeat 5`; a test file under `scripts/` by its path), then `pre-push.py --skip-tests`, which
-  still runs every other check. The whole of `tests/` runs in CI on every PR (`tests.yml`), and
+  still runs every other check. The whole of `tests/` and `driver/tests/` runs in CI on every PR (`tests.yml`), and
   nothing merges before it is green. What that run catches and the related tests did not is a
   Defect line, `found: CI`: the count says what the rule costs.
 - **What stays.** The gates before planning, a seen-red test and a `broken:` line when the PR
@@ -234,7 +234,7 @@ before any code, and the maintainer stopped it; built light the same day it merg
 Run `python scripts/pre-push.py --title "<PR title>" --body <body file>` on the committed branch:
 one line per PR check with a local command, exit 1 on any failure. Its "Style check" is the
 check-only `ruff check . && ruff format --check .`, and its "Tests" is the track's one full run of
-`tests/` (while working, run only the files the change touches): read the "Ran N tests" on its
+`tests/` and `driver/tests/` (while working, run only the files the change touches): read the "Ran N tests" on its
 `ok` line, and that N is the count the change should give. Run it in the background
 (`run_in_background`, as `python -u` so each line reaches its output file as its check ends,
 then print the file's tail), never in the foreground: a

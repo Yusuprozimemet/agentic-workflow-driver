@@ -1,7 +1,7 @@
 {
  "agent": "reviewer",
  "kind": "review",
- "brief": "rules/reviewer.md",
+ "brief": "driver/rules/reviewer.md",
  "cases": [
   {
    "repo": "Yusuprozimemet/bearing",

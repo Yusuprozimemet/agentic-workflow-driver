@@ -314,10 +314,10 @@ def attach_abilities(index, stories):
 # the live modules skip without DRIVER_LIVE_CLI; spec-drift-tests.yml runs scripts/tests/test_*.py and the
 # three scripts/test_*.py held beside the scripts.
 TEST_GROUPS = (
-    ("live", r"^tests/test_live_", "Live runs against real Claude",
+    ("live", r"^(driver/)?tests/test_live_", "Live runs against real Claude",
      "By hand only: skipped in CI, which has no login or budget"),
     ("gap", r"^dashboard/tests/test_dashboard_gap\.py$", "The dashboard's gap numbers", "Every push and pull request"),
-    ("driver", r"^tests/test_[^/]*\.py$", "Driver behaviour", "Every push and pull request"),
+    ("driver", r"^(driver/)?tests/test_[^/]*\.py$", "Driver behaviour", "Every push and pull request"),
     ("tooling", r"^(scripts/(tests/)?|dashboard/tests/(dashboard_page/)?)test_[^/]*\.py$", "Project tooling",
      "The scripts' tests on pull requests that touch a script or a file they read (spec-drift-tests.yml), "
      "the dashboard's on every push and pull request (tests.yml)"),

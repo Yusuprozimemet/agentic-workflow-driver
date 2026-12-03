@@ -24,8 +24,8 @@ def command(docker, image, secrets, home, state, project, name, inner, stdin=Tru
     run += ["-w", "/work"]
     mounts = [
         f"type=bind,source={os.path.realpath(project)},target=/work",
-        f"type=bind,source={os.path.join(home, 'hooks')},target=/driver/hooks,readonly",
-        f"type=bind,source={os.path.join(home, 'rules')},target=/driver/rules,readonly",
+        f"type=bind,source={os.path.join(home, 'driver', 'hooks')},target=/driver/hooks,readonly",
+        f"type=bind,source={os.path.join(home, 'driver', 'rules')},target=/driver/rules,readonly",
         f"type=bind,source={state},target=/state,readonly",
         f"type=bind,source={os.path.join(state, 'refusals')},target=/state/refusals",
         f"type=bind,source={os.path.join(state, 'claude')},target=/claude",
