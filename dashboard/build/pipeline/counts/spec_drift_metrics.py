@@ -901,7 +901,7 @@ def never_found_line(n):
             + ", ".join(f"{a['agent']} {a['left']}" for a in n["agents"] if a["estimated"]))
 
 
-# The phase-end table (tooling/phase-table.py): the gates it asks whether each found anything, and the
+# The phase-end table (tooling/close/phase-table.py): the gates it asks whether each found anything, and the
 # stages counted as after the close. PHASE_GATES is apart from GATES, which gate_report reads.
 AFTER_CLOSE = ("evidence replay", "unsplit", "dashboard", "Day review")
 PHASE_GATES = ("auditor", "seen red", "break on purpose", "close", "rehearsal", "evidence replay")

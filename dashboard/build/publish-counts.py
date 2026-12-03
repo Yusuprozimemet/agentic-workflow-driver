@@ -15,7 +15,7 @@ branch (dashboard/build/spec-drift.py, data_branch). Nothing commits them to `ma
 store, and a count starts from what it holds.
 
 The driver's run log sits beside run-steps.py on this machine too, so the count also runs
-tooling/driver-runs.py and pushes driver-runs.json as a sixth file (none while there is no log).
+tooling/counts/driver-runs.py and pushes driver-runs.json as a sixth file (none while there is no log).
 The re-check job in CI (recheck.yml) pushes replay-history.json to the same branch with --put. Each
 push keeps the files it does not write, and a push rejected because another one landed first is
 built again on the branch as it now stands.
@@ -269,7 +269,7 @@ def main(argv=None):
     ap.add_argument("--counter", default=os.path.join(HERE, os.pardir, os.pardir, "tooling", "token-usage.py"), help="the script that writes the five files")
     ap.add_argument("--no-dispatch", action="store_true", help="push only; do not ask for the page's rebuild")
     ap.add_argument("--detach", action="store_true", help="run in the background and return at once")
-    ap.add_argument("--driver-counter", default=os.path.join(HERE, os.pardir, os.pardir, "tooling", "driver-runs.py"),
+    ap.add_argument("--driver-counter", default=os.path.join(HERE, os.pardir, os.pardir, "tooling", "counts", "driver-runs.py"),
                     help="the script that writes driver-runs.json from the driver's run log")
     ap.add_argument("--put", nargs="+", metavar="FILE", help="push these files to the branch as they are, no count")
     ap.add_argument("--message", help="the commit subject for --put")

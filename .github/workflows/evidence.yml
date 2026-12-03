@@ -33,7 +33,7 @@ jobs:
           python-version: "3.12"
       # PROJECT: install what the replayed checks and breaks need, as the project's own test
       # workflow does (a docs build needs its docs requirements); by default, requirements.txt.
-      # Change tooling/tests/test_evidence_workflow.py's install tests with it.
+      # Change tooling/tests/close/test_evidence_workflow.py's install tests with it.
       - name: Install what the replayed checks need
         run: if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
       - name: Replay the closing merge
@@ -42,14 +42,14 @@ jobs:
           CLOSE_COMMIT: ${{ github.sha }}
           DAY: ${{ inputs.day }}
           JIRA_KEY: ${{ vars.JIRA_KEY }}
-        run: python tooling/close-evidence.py --commit "$CLOSE_COMMIT" --day "$DAY"
+        run: python tooling/close/close-evidence.py --commit "$CLOSE_COMMIT" --day "$DAY"
       # The branch name comes through the environment, never into the script's text.
       - name: Rehearse the closing merge
         if: github.event_name == 'pull_request'
         env:
           BRANCH: ${{ github.head_ref }}
           JIRA_KEY: ${{ vars.JIRA_KEY }}
-        run: python tooling/close-evidence.py --rehearse "$BRANCH" --base HEAD^1 --head HEAD^2
+        run: python tooling/close/close-evidence.py --rehearse "$BRANCH" --base HEAD^1 --head HEAD^2
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('evidence.json', 'evidence-rehearsal.json') != ''
         with:

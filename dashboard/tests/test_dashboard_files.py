@@ -45,8 +45,8 @@ FILES = {
     ".claude/agents/track-reviewer.md": 150,
     "tests/test_a.py": 120, "tests/test_b.py": 60, "tests/__init__.py": 0,
     "driver/decide.py": 200, "run-steps.py": 40, "driver/hooks/readonly.py": 30, ".github/workflows/tests.yml": 50,
-    "tooling/seen-red.py": 150, "tooling/tests/test_seen_red.py": 90, "dashboard/build/spec-drift.py": 316,
-    "tooling/spec_drift_views.py": 1980, "tooling/test_spec_drift_views.py": 10, "tooling/tests/test_diff_limit.py": 40,
+    "tooling/breaks/seen-red.py": 150, "tooling/tests/breaks/test_seen_red.py": 90, "dashboard/build/spec-drift.py": 316,
+    "tooling/spec_drift_views.py": 1980, "tooling/test_spec_drift_views.py": 10, "tooling/tests/gates/test_diff_limit.py": 40,
     "docs/lab-notebook.md": 300, "docs/kit.md": 100, "README.md": 80, "dashboard/page/index.html": 800,
     ".gitignore": 10, "pyproject.toml": 20,
 }  # fmt: skip
@@ -54,7 +54,7 @@ FILES = {
 # The improve loop's own files, two case sets (one keeps a case's text in a folder of its own) and the driver's
 # reviewer; then which brief each case set names, as the build reads it from the case sets.
 LOOP = {
-    ".claude/agents/brief-improver.md": 60, "tooling/improve-loop.py": 300, "tooling/test_improve_loop.py": 200,
+    ".claude/agents/brief-improver.md": 60, "tooling/agents/improve-loop.py": 300, "tooling/test_improve_loop.py": 200,
     "specs/agent-cases/spec-auditor.json": 90, "specs/agent-cases/reviewer.json": 70,
     "specs/agent-cases/track-reviewer.json": 80, "specs/agent-cases/track-reviewer/day-13-a.md": 40,
     "driver/rules/reviewer.md": 50,
@@ -65,8 +65,8 @@ BRIEFS = {
 }  # fmt: skip
 # What the table did not place when the loop was built (#288 to #297): each has a station now.
 ONCE_UNPLACED = (
-    ".claude/agents/brief-improver.md", "tooling/improve-loop.py", "tooling/test_improve_loop.py",
-    "tooling/case-count.py", "tooling/test_case_count.py", "tooling/close-views.py",
+    ".claude/agents/brief-improver.md", "tooling/agents/improve-loop.py", "tooling/test_improve_loop.py",
+    "tooling/gates/case-count.py", "tooling/test_case_count.py", "tooling/close/close-views.py",
     "tooling/test_close_views.py", "specs/fixes.json",
 )  # fmt: skip
 
@@ -167,17 +167,18 @@ class FileMapTest(unittest.TestCase):
     def test_a_script_is_placed_by_the_table_and_its_test_follows_it(self):
         m = drawn(FILES)
         kinds = [k["key"] for k in m["kinds"]]
-        script, row = home(m, "tooling/seen-red.py")
+        script, row = home(m, "tooling/breaks/seen-red.py")
         self.assertEqual(
             (script["label"], script["at"], kinds[row[2]]),
             ("tooling/", "station 4, a test that fails first", "tool"),
         )
-        test, row = home(m, "tooling/tests/test_seen_red.py")
+        test, row = home(m, "tooling/tests/breaks/test_seen_red.py")
         self.assertEqual((test["label"], test["at"]), (script["label"], script["at"]))
         self.assertEqual(kinds[row[2]], "tooltest")
         # a test named in the table hangs where the table says, whatever script its name starts like
         self.assertEqual(
-            home(m, "tooling/tests/test_diff_limit.py")[0]["at"], "CI's checks, after station 5"
+            home(m, "tooling/tests/gates/test_diff_limit.py")[0]["at"],
+            "CI's checks, after station 5",
         )
         # a pattern in the table takes a module, and that module's test follows it
         self.assertEqual(home(m, "tooling/spec_drift_views.py")[0]["label"], "dashboard")

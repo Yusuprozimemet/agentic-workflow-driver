@@ -97,7 +97,7 @@ started `--privileged`. Any of those would hand the session the PC back.
 
 On the project's repository, protect `main` with a rule that requires a pull request, and turn on
 "Do not allow bypassing the above settings", so that administrators, and the driver merging under
-your login, cannot merge past a red check. `python tooling/setup-check.py` reports it.
+your login, cannot merge past a red check. `python tooling/start/setup-check.py` reports it.
 
 ## Checking the image
 

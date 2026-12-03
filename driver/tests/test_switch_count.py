@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-spec = importlib.util.spec_from_file_location("driver_runs", ROOT / "tooling" / "driver-runs.py")
+spec = importlib.util.spec_from_file_location(
+    "driver_runs", ROOT / "tooling" / "counts" / "driver-runs.py"
+)
 dr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dr)
 

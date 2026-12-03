@@ -163,7 +163,7 @@ class HookRefusalCountTest(unittest.TestCase):
         done = subprocess.run(
             [
                 sys.executable,
-                str(ROOT / "tooling" / "driver-runs.py"),
+                str(ROOT / "tooling" / "counts" / "driver-runs.py"),
                 "--state",
                 self.state,
                 "--out",

@@ -28,7 +28,7 @@ class TrackReviewerGateTest(unittest.TestCase):
         and then read a file."""
         call, result = lines.call, lines.result
         run = [
-            call("x", "Bash", {"command": "python tooling/seen-red.py -- pytest"}),
+            call("x", "Bash", {"command": "python tooling/breaks/seen-red.py -- pytest"}),
             result("x", "seen red"),
             call("y", "Read"),
             result("y", "text"),

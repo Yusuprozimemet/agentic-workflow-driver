@@ -21,6 +21,9 @@ import re
 TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "page", "file-stations.json")
 TABLE_NAME = "dashboard/page/file-stations.json"
 SCRIPTS = "tooling/"
+# the folders tooling/ sorts its commands into by concern (#339), their tests in tooling/tests/ by the same names;
+# the guards are placed by the table's paths, not by a script's name
+CONCERNS = ("start", "gates", "breaks", "close", "agents", "counts")
 
 # Where a group may hang: the seven stations and the six checks between them, by x on the picture.
 # `w` is the widest a row of dots may be there; `at` is what a reader is told. The cytoplasm holds five
@@ -83,8 +86,10 @@ def place(path, groups):
         if any(fits(p, path) for p in g.get("paths", ())):
             return i
     name = path[len(SCRIPTS):]
-    if name.startswith("tests/test_"):
+    if name.startswith("tests/"):
         name = name[len("tests/"):]  # the scripts' tests sit in tooling/tests/, and hang under the script they test
+    if name.split("/", 1)[0] in CONCERNS and name.count("/") == 1:
+        name = name.split("/", 1)[1]  # tooling/<concern>/<script>, or its test in tooling/tests/<concern>/
     if path.startswith(SCRIPTS) and "/" not in name:
         stem = name.rsplit(".", 1)[0]
         for names in script_names(stem):
@@ -165,7 +170,7 @@ def tracked(head, run):
 
 def case_briefs(counts, head, run):
     """{agent: its brief} for every case set tracked at head: the brief the set names, .claude/agents/<agent>.md
-    when it names none (as tooling/agent-cases.py reads it). A set that cannot be read names no brief."""
+    when it names none (as tooling/agents/agent-cases.py reads it). A set that cannot be read names no brief."""
     out = {}
     for path in sorted(counts):
         agent = path[len(CASES):-len(".json")]

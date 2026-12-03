@@ -394,7 +394,7 @@ class SpecDriftTest(unittest.TestCase):
 
     def test_a_file_under_tooling_is_tooling(self):
         # scripts/ moved to tooling/ (#337 the guards, #338 the rest): without this, every command counted as prod.
-        self.assertEqual([sd.work_kind(p) for p in ("tooling/break.py", "tooling/guards/step-guard.py", "tooling/path-map.json")],
+        self.assertEqual([sd.work_kind(p) for p in ("tooling/breaks/break.py", "tooling/guards/step-guard.py", "tooling/path-map.json")],
                          ["tooling", "tooling", "tooling"])
 
     def test_a_pr_records_a_break_in_one_fixed_line_and_nothing_else(self):

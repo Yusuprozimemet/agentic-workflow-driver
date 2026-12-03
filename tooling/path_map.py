@@ -46,9 +46,18 @@ def target(path, moves):
 
 
 def translate(path, moves, exists):
-    """The new path when the commit lacks path and holds where it moved; otherwise path."""
-    new = target(path, moves)
-    return new if new and not exists(path) and exists(new) else path
+    """The new path when the commit lacks path and holds where it moved; otherwise path. A path moved
+    more than once (scripts/ to tooling/ in #338, then into tooling/'s categories) is followed move by
+    move to the first place the commit holds."""
+    if exists(path):
+        return path
+    seen, new = {path}, target(path, moves)
+    while new and new not in seen:
+        if exists(new):
+            return new
+        seen.add(new)
+        new = target(new, moves)
+    return path
 
 
 def translate_arg(arg, moves, exists):

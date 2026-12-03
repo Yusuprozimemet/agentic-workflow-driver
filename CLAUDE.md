@@ -48,7 +48,7 @@ Every rule below is one of these applied. Where no rule speaks, act on them.
 ## Starting
 
 A person or an agent new to this repository: read `plan.md`, then run
-`python tooling/behaviour-index.py` to see what the system does now, then `specs/README.md`; run
+`python tooling/start/behaviour-index.py` to see what the system does now, then `specs/README.md`; run
 `python dashboard/build/spec-drift.py --out spec-drift.json` (it needs `numpy` and the `gh` CLI; or open
 the dashboard) for the current day and next step; then ask for it, for example "start Day 12".
 Nothing merges without the maintainer, and nothing starts after a phase ends until they say so.
@@ -65,8 +65,8 @@ Not every change is a day: take the lowest rung of the [size-of-change ladder](s
 that qualifies (area branch, short spec, day spec) and say which in the PR.
 
 **Run the gates before planning, not before pushing:** the ones that decide the rung and the
-files a change may touch (`python tooling/invariants.py main HEAD` for frozen files, the rung's
-own rules, `python tooling/plan-links.py`), and ask the maintainer once, early, for everything
+files a change may touch (`python tooling/gates/invariants.py main HEAD` for frozen files, the rung's
+own rules, `python tooling/gates/plan-links.py`), and ask the maintainer once, early, for everything
 that is theirs to decide (principle 3).
 
 **While a Day is open** (its spec PR merged, its closing PR not yet), an area PR (`tooling/`,
@@ -86,7 +86,7 @@ correction after Phase 2").
    retagged or rewrote: a fix is spec text no auditor has read (D10.12, D12.25). Every criterion is tagged
    `new` (fails today; the spec says how) or `hold` (true today; broken on purpose once), and
    from Day 11 carries a `Plan:` line, the commitments of `plan.md` it serves or `Plan: none`
-   (`specs/README.md`, "Rules"; `python tooling/plan-links.py` checks them).
+   (`specs/README.md`, "Rules"; `python tooling/gates/plan-links.py` checks them).
 2. **One PR per track**, each branched from fresh `main` after the previous one merged. Never
    stack branches. `day-NN/track-<letter>-<slug>`, titled `Day NN track X: <what it does>`. A
    Track 0 holds the tests that must pass before and after the change, and lands first.
@@ -115,7 +115,7 @@ correction after Phase 2").
    `main`: run the plan-auditor on the phase that just ended and on the next (at the end of
    Phase 3, the three end-of-phase auditors too); they read what merged, never the closing PR.
    Beside their report, give the maintainer the phase-end table
-   (`python tooling/phase-table.py spec-drift.json --phase N`; it flags nothing, and its "after
+   (`python tooling/close/phase-table.py spec-drift.json --phase N`; it flags nothing, and its "after
    the close" is not an escape) and the outside review's prompt
    ([`docs/outside-review.md`](docs/outside-review.md)), for a model outside this repository.
    Report, and stop.
@@ -158,8 +158,8 @@ own specs (principle 2).
 | a phase's last close, after the Notes are written | defect-rater, on `relabel.py`'s blind file of the phase's Days | Does a reader who did not write the phase tag its defects the same way? |
 | a phase's last closing PR has merged, beside the plan-auditor | a model outside this repository, given [`docs/outside-review.md`](docs/outside-review.md) by the maintainer | Would a reader with none of this repository's habits accept a few of the phase's merged PRs? |
 | any time, by hand | either | "use the plan-auditor on Phase 3" |
-| a PR edits a brief that has cases (`specs/agent-cases/`: the defect-rater, the track-reviewer, the spec-auditor, and the driver's reviewer in `driver/rules/reviewer.md`) | `python tooling/agent-cases.py <agent>` | Does the agent still answer its known cases as it did? A count, not a gate: paste its lines in the PR, `--record` when the maintainer accepts it, and change cases only in a PR of their own ([Agents with cases](docs/procedure.md#agents-with-cases)). |
-| only when the maintainer asks to improve an agent with cases | `python tooling/improve-loop.py <agent>`, which starts the **brief-improver** | Would a drafted brief, or one with an unused passage cut, answer more of the agent's known cases? Advice ([Agents with cases](docs/procedure.md#agents-with-cases)). |
+| a PR edits a brief that has cases (`specs/agent-cases/`: the defect-rater, the track-reviewer, the spec-auditor, and the driver's reviewer in `driver/rules/reviewer.md`) | `python tooling/agents/agent-cases.py <agent>` | Does the agent still answer its known cases as it did? A count, not a gate: paste its lines in the PR, `--record` when the maintainer accepts it, and change cases only in a PR of their own ([Agents with cases](docs/procedure.md#agents-with-cases)). |
+| only when the maintainer asks to improve an agent with cases | `python tooling/agents/improve-loop.py <agent>`, which starts the **brief-improver** | Would a drafted brief, or one with an unused passage cut, answer more of the agent's known cases? Advice ([Agents with cases](docs/procedure.md#agents-with-cases)). |
 | only when the maintainer asks for it by name | instrument-auditor | Is each view of the live page, those behind a button or a closed section included, true when recounted from git and GitHub, and what does it say needs fixing? "On the tooling": do the tooling scripts still enforce their rules? |
 
 The instrument-auditor is manual only: no step of a day, no close, no phase end and no driver run
@@ -185,14 +185,14 @@ checks in "Before pushing", breaks the code on purpose, commits, and writes the 
 audits, spec-change PRs and closing PRs stay with the main session. The implementer never
 commits or pushes.
 
-Before sending a brief, run `python tooling/brief-check.py <brief file>` (a backticked name in
+Before sending a brief, run `python tooling/gates/brief-check.py <brief file>` (a backticked name in
 another file than the line names, D07.24, D08.77), then give the brief's file to the
 **track-reviewer** with the word "brief": it greps the callers of what the brief changes, walks
 each fake's states and works out each expected count. Fix the brief first, and record each
 finding you take as a Defect line, `found: track-reviewer`.
 
 New tests are seen red at the track's start, before any code: the implementer writes them, runs
-`python tooling/seen-red.py --expect <the spec's Red today> -- <the test command>`, and stops if
+`python tooling/breaks/seen-red.py --expect <the spec's Red today> -- <the test command>`, and stops if
 they are not red for that reason (#212 S6; [Seen red](docs/procedure.md#seen-red)). A `new` test
 already green on `main` is a spec defect, a hold or a test that checks the wrong thing. Run it
 again yourself before the PR. Before the breaks, send the track-reviewer again, with the word
@@ -220,7 +220,7 @@ before any code, and the maintainer stopped it; built light the same day it merg
 - **No brief and no implementer.** The main session writes the code and the tests itself:
   no brief file, no `brief-check.py`, no track-reviewer read of a brief.
 - **Related tests locally, the full suite in CI.** Run the test files the change touches
-  (`python tooling/test-parallel.py "<glob>"` under `driver/tests/`, a changed test file there with
+  (`python tooling/gates/test-parallel.py "<glob>"` under `driver/tests/`, a changed test file there with
   `--repeat 5`; a test file under `tooling/` by its path), then `pre-push.py --skip-tests`, which
   still runs every other check. The whole of `driver/tests/` and `dashboard/tests/` runs in CI on every PR (`tests.yml`), and
   nothing merges before it is green. What that run catches and the related tests did not is a
@@ -231,7 +231,7 @@ before any code, and the maintainer stopped it; built light the same day it merg
 
 ## Before pushing
 
-Run `python tooling/pre-push.py --title "<PR title>" --body <body file>` on the committed branch:
+Run `python tooling/gates/pre-push.py --title "<PR title>" --body <body file>` on the committed branch:
 one line per PR check with a local command, exit 1 on any failure. Its "Style check" is the
 check-only `ruff check . && ruff format --check .`, and its "Tests" is the track's one full run of
 `driver/tests/` and `dashboard/tests/` (while working, run only the files the change touches): read the "Ran N tests" on its
@@ -241,7 +241,7 @@ then print the file's tail), never in the foreground: a
 full run takes about 7 minutes and the shell stops at 10. A rerun after only the title or the
 body changed takes `--skip-tests`; after a code change, the full run again
 ([a light area PR](#a-light-area-pr) aside: its full run is CI's). Break each check once with
-`tooling/break.py` and copy the `broken:` line and `manifest:` it prints into the PR's raw body.
+`tooling/breaks/break.py` and copy the `broken:` line and `manifest:` it prints into the PR's raw body.
 The diff stays under 400 changed lines, or carries an `Oversized:` line. What each step is for,
 and the traps in each, are in [Before pushing](docs/procedure.md#before-pushing) and
 [Breaks on purpose](docs/procedure.md#breaks-on-purpose).

@@ -2,8 +2,8 @@ name: Dashboard metric tests
 
 # The dashboard's drift and gap are only worth reading if they move when they
 # should. dashboard/tests/test_spec_drift.py builds small repositories and checks that
-# they do. The tests job runs every tooling/tests/test_*.py, every tooling/tests/*/test_*.py and the three tooling/test_*.py that
-# stay beside the scripts, that one and the tests of each
+# they do. The tests job runs every tooling/tests/test_*.py, every tooling/tests/*/test_*.py and the two tests that
+# stay beside their scripts (tooling/test_*.py, tooling/start/test_*.py), that one and the tests of each
 # tool beside it (token counts, frozen files, breaks on purpose, the blind relabel, evidence,
 # seen-red and track-red whatever TRACK_RED_RUNNER is, the auditors' hook, ...), on every pull
 # request that touches a script or a file they read. A new test file runs without an edit here;
@@ -55,10 +55,10 @@ jobs:
       # numpy for the dashboard's tests, PyYAML for service-wiring.py's.
       - run: pip install numpy pyyaml
       # Each file in its own log group; every one runs, and the job fails if any did.
-      - name: Every tooling/test_*.py, tooling/tests/test_*.py and tooling/tests/*/test_*.py
+      - name: Every tooling/test_*.py, tooling/start/test_*.py, tooling/tests/test_*.py and tooling/tests/*/test_*.py
         run: |
           failed=""
-          for t in tooling/test_*.py tooling/tests/test_*.py tooling/tests/*/test_*.py; do
+          for t in tooling/test_*.py tooling/start/test_*.py tooling/tests/test_*.py tooling/tests/*/test_*.py; do
             [ -e "$t" ] || continue  # a pattern that matches no file stays as written
             echo "::group::$t"
             python "$t" || failed="$failed $t"

@@ -1,5 +1,5 @@
 """The switch log, the file <state>/switches.jsonl: one JSON object per line, a record of each switch
-the driver saw: on, off, halt, clear and level. tooling/driver-runs.py reads it for the count, so that
+the driver saw: on, off, halt, clear and level. tooling/counts/driver-runs.py reads it for the count, so that
 a session a halt names is not counted as crashed. The run log keeps the sessions, and this file keeps
 the switches beside it. From Day 16 the driver reads its level lines, at driver.json's level 2 or 3
 only, for the level in force: a lowering holds the level below the config's until a raise lifts it.
