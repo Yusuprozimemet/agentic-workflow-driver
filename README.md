@@ -5,7 +5,7 @@ A driver for projects set up from the
 runs a project's day loop, one `claude -p` session per step, and parks for the maintainer when a
 step needs a person. The maintainer writes the project's `plan.md` and answers the parks.
 
-The driver is built one Day at a time: `python scripts/behaviour-index.py` prints what it does
+The driver is built one Day at a time: `python tooling/behaviour-index.py` prints what it does
 now, and the [dashboard](https://yusuprozimemet.github.io/agentic-workflow-driver/) which Day is
 next. [plan.md](plan.md) is the goal; the day specs in [specs/](specs/) are the
 steps; [CLAUDE.md](CLAUDE.md) is the working order. This repository is itself run by hand, one day
@@ -14,9 +14,9 @@ spec at a time, as the kit describes ([docs/kit.md](docs/kit.md)); the driver ne
 - Set up from the kit at `393dda6` (2026-11-06).
 - Kit commits the driver's contract test has passed on: `393dda6` (Day 1, #3).
 
-Run the tests with `python scripts/test-parallel.py`, one test file per process (they need
+Run the tests with `python tooling/test-parallel.py`, one test file per process (they need
 `numpy`: `python -m pip install -r requirements.txt`); CI runs the same tests serially with
-`python -m unittest discover -s tests` and, for the driver's own, `-s driver/tests -t .`. The style check is
+`python -m unittest discover -s driver/tests -t .` and `-s dashboard/tests -t .`. The style check is
 `ruff check . && ruff format --check .`.
 
 ## Findings

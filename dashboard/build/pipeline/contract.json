@@ -258,7 +258,7 @@
     "graph": "not drawn; no view reads it"
   },
   "tokens": {
-    "what": "Each session's tokens and dollars, from scripts/token-usage.py.",
+    "what": "Each session's tokens and dollars, from tooling/token-usage.py.",
     "made_by": "spec_drift_data:token_usage",
     "read_by": [
       "spec_drift_view_budget",
@@ -320,7 +320,7 @@
     "graph": "not drawn; no view reads it"
   },
   "replay": {
-    "what": "scripts/replay-history.py's re-check of every criterion at every merge.",
+    "what": "tooling/replay-history.py's re-check of every criterion at every merge.",
     "made_by": "spec_drift_data:replay_history",
     "read_by": [
       "spec_drift_view_merge_graph"

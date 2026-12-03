@@ -96,7 +96,7 @@ CAVEATS = [
     "names, such as ImportError, are not spec names.",
     "Production name coverage counts only files the path rules call production: a path, not proof "
     "that the file runs in the product. Test and tool names may legitimately be absent from it.",
-    "The clock graph shows the clock of the machine that last ran scripts/token-usage.py: its sessions "
+    "The clock graph shows the clock of the machine that last ran tooling/token-usage.py: its sessions "
     "are stamped with its offset, and GitHub's times are moved to it. A session on another machine is not drawn.",
     "The clock graph draws only what leaves a time: a session's transcript, a pull request, its checks, a merge. "
     "A session is busy while it writes and while it waits on a command it ran. The maintainer's reading, thinking "
@@ -265,7 +265,7 @@ def main():
         attach_abilities(index, stories["stories"])
         criterion_states(index, days, replay)
         planned = plan_graph(head, blobs, rows)
-        tests = test_inventory(run("git", "ls-tree", "-r", "--name-only", head, "tests/", "driver/tests/", "scripts/", "dashboard/tests/", "tooling/tests/").split("\n"),
+        tests = test_inventory(run("git", "ls-tree", "-r", "--name-only", head, "driver/tests/", "tooling/", "dashboard/tests/").split("\n"),
                                lambda path: blobs.read(head, path))
         now = dict(generated=datetime.datetime.now().astimezone().isoformat(timespec="minutes"),
                    head=snaps[-1]["sha"], last_pr=snaps[-1]["pr"],

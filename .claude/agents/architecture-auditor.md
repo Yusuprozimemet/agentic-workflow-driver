@@ -29,7 +29,7 @@ auditors run beside you. Do not read their reports: your findings must be your o
   (`gh api repos/{owner}/{repo}/branches/main/protection`), `ruff check . && ruff format --check .`, and `ContractTest`, which checks every sentence the kit's `next_step()` returns against the driver.
 - The boundaries as code: `ContractTest` against the repository's copy of `dashboard/build/spec-drift.py`; the driver's read-only git commands (`plan.md`, "Recovery", rule 7); the token's scope; the driver's own folder kept out of every project.
 - The measurements: `dashboard/build/spec-drift.py` (gap, name coverage, Jaccard, criteria states) and its
-  tests, `scripts/token-usage.py`, the dashboard, the lab notebook's measurement table.
+  tests, `tooling/token-usage.py`, the dashboard, the lab notebook's measurement table.
 - The record: spec Notes, `git log`, PRs (`gh pr list --state merged --limit 400`).
 
 ## Audit focus

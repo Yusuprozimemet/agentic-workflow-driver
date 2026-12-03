@@ -66,7 +66,7 @@ class ImageFilesTest(unittest.TestCase):
             with self.subTest(file=DOC, needle=needle):
                 self.assertTrue(needle in doc, f"{DOC} does not hold {needle!r}")
         completed = subprocess.run(
-            [sys.executable, "scripts/check-links.py", DOC],
+            [sys.executable, "tooling/check-links.py", DOC],
             check=False,
             cwd=ROOT,
             capture_output=True,

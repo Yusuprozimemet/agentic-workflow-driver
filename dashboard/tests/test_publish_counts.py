@@ -225,7 +225,7 @@ class WiringTest(unittest.TestCase):
         self.assertIn("branches: [main]", text)
         self.assertIn("contents: write", text)
         self.assertIn("actions: write", text)
-        run, push = text.index("python scripts/replay-history.py"), text.index("python dashboard/build/publish-counts.py --put")
+        run, push = text.index("python tooling/replay-history.py"), text.index("python dashboard/build/publish-counts.py --put")
         self.assertLess(run, push)
         self.assertIn("if: always()", text[run:push])
 

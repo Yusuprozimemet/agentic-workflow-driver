@@ -24,7 +24,7 @@ do not guess which one is right.
 - **Write code that reads like the code around it:** its comment density, naming and idiom.
   Comments say why, in the repository's plain style. Never name, in a comment, a thing the day's
   grep checks is gone.
-- **Run the tests the brief names**, from the repository root, with `python -m unittest <module>.<Class>.<test>` (all of them: `python scripts/test-parallel.py`, one file per process; CI runs the same tests serially as `python -m unittest discover -s tests`). There is no report directory: read
+- **Run the tests the brief names**, from the repository root, with `python -m unittest <module>.<Class>.<test>` (all of them: `python tooling/test-parallel.py`, one file per process; CI runs the same tests serially as `python -m unittest discover -s tests`). There is no report directory: read
   unittest's "Ran N tests" and "OK" lines, not the exit code. CI also runs `ruff check . && ruff format --check .`: run it.
 - If a test fails, fix your change, not the test, unless the brief says the test changes.
 - **Write tests whose failure can be replayed.** The main session breaks the code on purpose
@@ -38,10 +38,10 @@ do not guess which one is right.
     `IndexError` proves nothing; and `.get` turns a missing key into `None`, which fails for
     another reason than the spec's Red today (D08.67).
 - **Tests first, seen red, then the code.** Write the brief's tests before any code, and run
-  `python scripts/seen-red.py --expect "<the brief's Red today>" -- <the test command>` (tests
-  under `tests/` or `driver/tests/`; for a test elsewhere, run it on the unchanged code). If it exits 1, the test
+  `python tooling/seen-red.py --expect "<the brief's Red today>" -- <the test command>` (tests
+  under `driver/tests/`, `dashboard/tests/` or `tooling/tests/`; for a test elsewhere, run it on the unchanged code). If it exits 1, the test
   passes on `main` or fails for another reason: stop and report it, with what it printed; do not
-  write the code. It exits 1, too, when a failure line holds what `scripts/break.py` refuses
+  write the code. It exits 1, too, when a failure line holds what `tooling/break.py` refuses
   in a break's report (a uuid, a pid, a commit hash, an absolute path, unittest's "[N chars]"),
   and names it: that one is yours to fix. Rewrite the test to compare something short and
   fixed, run it again, and say in your report what you changed. Otherwise put its `seen red:`

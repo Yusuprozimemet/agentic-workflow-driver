@@ -1,6 +1,6 @@
 """Day 15's kit checks by name (C15.1 to C15.5): protection() requires the kit's nine checks by job
 name from a source with no bypass, names the ones missing, lets a waived name pass, counts a ruleset's
-names, and reads the same nine from scripts/setup-check.py. Each test runs the fake gh of
+names, and reads the same nine from tooling/setup-check.py. Each test runs the fake gh of
 tests/test_github.py beside a scratch project, as tests/test_merge_gh.py does."""
 
 import importlib.util
@@ -167,11 +167,11 @@ class KitChecksTest(GhCase):
         self.assertIsNone(self.github.protection(str(folder), gh))
 
     def test_the_kits_nine(self):
-        # C15.5: driver/github.py holds the kit's nine as scripts/setup-check.py does, and no file
+        # C15.5: driver/github.py holds the kit's nine as tooling/setup-check.py does, and no file
         # under driver/ names the setup-check script, so the driver does not depend on it; its tests,
         # this one among them, sit in driver/tests/ (#336) and are left out.
         spec = importlib.util.spec_from_file_location(
-            "setup_check", ROOT / "scripts" / "setup-check.py"
+            "setup_check", ROOT / "tooling" / "setup-check.py"
         )
         setup_check = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(setup_check)

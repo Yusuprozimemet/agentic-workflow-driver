@@ -19,8 +19,8 @@ import refusal_log  # noqa: E402
 
 
 def load(name):
-    # token-usage.py, the one script loaded, stays in scripts/ (#337)
-    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(ROOT, "scripts", name + ".py"))
+    # token-usage.py, the one script loaded, moved to tooling/ (#338)
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(ROOT, "tooling", name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -122,7 +122,7 @@ class CountsTest(unittest.TestCase):
         out = os.path.join(self.dir, "refusals.json")
         code = ("import importlib.util, sys; s = importlib.util.spec_from_file_location('t', sys.argv[1]); "
                 "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); m.write_refusals(sys.argv[2], sys.argv[3])")
-        done = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "scripts", "token-usage.py"), out, self.log],
+        done = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "tooling", "token-usage.py"), out, self.log],
                               capture_output=True, text=True, cwd=self.dir)
         self.assertEqual(done.returncode, 0, done.stderr.strip().splitlines()[-1:])
         with open(out, encoding="utf-8") as f:

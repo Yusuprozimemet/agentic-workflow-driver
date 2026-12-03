@@ -233,6 +233,6 @@ flowchart LR
 Drawn on 27 November 2026 from the workflows, `.claude/settings.json`, `dashboard/build/publish-counts.py`,
 the `spec_drift_*.py` modules, `plan.md` and the driver's modules, at `273fd18`. The modules have
 moved since: stage 4's readers, metrics, views and page are in `dashboard/build/pipeline/` (`sources/`,
-`counts/`, `build/`; [`scripts/README.md`](../scripts/README.md) says what each one does), and all
-but three of the scripts' tests are in `scripts/tests/`. The folders sort two modules otherwise
+`counts/`, `build/`; [`tooling/README.md`](../tooling/README.md) says what each one does), and all
+but three of the scripts' tests are in `tooling/tests/`. The folders sort two modules otherwise
 than stage 4's boxes do: the plan graph and the file map, drawn among the views, sit in `sources/`.
