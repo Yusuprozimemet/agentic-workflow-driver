@@ -19,7 +19,7 @@ check added to CI and not here fails `scripts/tests/test_pre_push.py`.
 whole run (`test-parallel.py --repeat 5 --of`), the suite being the load. Nine of Days 9 to 12's
 late defects were a test that fails on and off under load, each met in a later track's full run;
 alone, one passed 25 of 25 (D12.34). The scripts' own tests (scripts/tests/test_*.py,
-and the three scripts/test_*.py held beside the scripts) are not repeated.
+tooling/tests/*/test_*.py and the three scripts/test_*.py held beside the scripts) are not repeated.
 Its `ok` line carries the run's "Ran N tests" line: this is the track's one full run, and a rerun
 for a title or body change only takes --skip-tests (the track speed-up, 2026-11-27).
 """
@@ -79,7 +79,8 @@ def checks(a, base, branch, files):
     md = [f for f in files if f.endswith(".md") and os.path.exists(os.path.join(ROOT, f))]
     # spec-drift-tests.yml runs them all: the tests in scripts/tests/, the three held beside the scripts,
     # and those in each tooling/tests/<folder>/ (the guards', #337).
-    tooling = sorted(f"tooling/tests/{d}" for d in os.listdir(os.path.join(ROOT, "tooling", "tests")))
+    tooling = sorted(f"tooling/tests/{d}" for d in os.listdir(os.path.join(ROOT, "tooling", "tests"))
+                     if os.path.isdir(os.path.join(ROOT, "tooling", "tests", d)))
     scripts_tests = sorted(f"{d}/{n}" for d in ("scripts", "scripts/tests", *tooling) for n in os.listdir(os.path.join(ROOT, d))
                            if n.startswith("test_") and n.endswith(".py"))
     return [
