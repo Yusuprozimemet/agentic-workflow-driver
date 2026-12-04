@@ -14,7 +14,7 @@ anything.
 A day number. Read `specs/day-NN-*.md`, the rules in `specs/README.md` and `specs/_template.md`,
 the phase this day belongs to in `plan.md`, and the Notes of the day before. Then find everything
 earlier days left for this one (check 7).
-Run `python scripts/behaviour-index.py` and check the day against the criteria in force: a day
+Run `python tooling/start/behaviour-index.py` and check the day against the criteria in force: a day
 that changes behaviour in force without a `Replaces:` line is a finding.
 
 **A recheck.** Given a day number, the word "recheck" and a list of criteria: the fixes to your
@@ -33,7 +33,7 @@ D12.10 and D12.11 added).
 2. **The tags.** Every criterion must be `new` or `hold`. A `new` check must fail today; show the
    failure and the count. Run each test its `Test:` field names by itself: one that passes or
    skips today is a finding (Day 5, D05.1: three named tests already passed). A `hold` check
-   must pass today; break it on purpose with `scripts/break.py`, which puts the file's bytes
+   must pass today; break it on purpose with `tooling/breaks/break.py`, which puts the file's bytes
    back, record what it reported, and check `git status --short` after. Say how only when the
    break cannot run here, and why.
 3. **Checks that check nothing:** a grep for something that is already absent, a test pattern
@@ -61,7 +61,7 @@ D12.10 and D12.11 added).
    Find every one that names this day or this phase, in the finished days' specs and in the code:
    ```bash
    grep -rnE "Day 0?NN\b|Phase P\b" specs/day-0*.md specs/day-1*.md ...   # the days before this one
-   grep -rniE "expires on Day|until Day|TODO day-" driver run-steps.py tests --include=*.py
+   grep -rniE "expires on Day|until Day|TODO day-" driver run-steps.py tooling dashboard --include=*.py
    ```
    For each, say whether this spec covers it (the criterion or In scope line), or it is missing.
    A missing one is a finding: the spec takes it, or it is moved to a named later day, or it is
@@ -79,7 +79,7 @@ D12.10 and D12.11 added).
      makes the feature act, and the spec must say with what (D09.26: a pass that wrote nothing
      passed on `main`, where the guard ignored the folder; D12.25: a merged pull request
      started no reviewer on `main`, where none ran at all).
-   - **A half an earlier day already gives.** Look for it in `python scripts/behaviour-index.py`
+   - **A half an earlier day already gives.** Look for it in `python tooling/start/behaviour-index.py`
      and run that day's test: green today, it is a `hold` (D10.13: a crash park that was Day
      7's row, unchanged).
    - **A half an earlier track of this day makes true,** or whose Red today is an error an
@@ -130,7 +130,7 @@ D12.10 and D12.11 added).
     at that track (D07.39, D08.82): say which, so the track that rewrites it records the break
     again.
 12. **The `Plan:` lines** (from Day 11; `specs/README.md`, "Rules"). Run
-    `python scripts/plan-links.py`. Then, for each criterion, read the commitments it names in
+    `python tooling/gates/plan-links.py`. Then, for each criterion, read the commitments it names in
     `specs/plan/promises.json`: is each `Plan:` line true (does the criterion deliver or guard
     what that commitment says, not only share a word with it), is a `Plan: none` really none,
     and does any criterion contradict a commitment, its own or another? A commitment whose
@@ -147,7 +147,7 @@ D12.10 and D12.11 added).
     finding too: say where the day would split.
 14. **Who else reads what the day changes.** List every output this day adds to or changes: a
     printed line, a comment on the issue or the pull request, a run log line, a file, a call a
-    fake records. For each, grep `tests/`, `scripts/tests/` and `scripts/test_*.py` for the tests
+    fake records. For each, grep `driver/tests/`, `dashboard/tests/` and `tooling/` for the tests
     that read it, and say for every one how it picks what it reads: by a prefix or a word the new
     output carries too, by a count, by position (the first, the last, an index), or by comparing a
     whole block. Each of those fails, or passes for another reason, once the new output is
@@ -155,7 +155,7 @@ D12.10 and D12.11 added).
     whether it fails. Tests often read through a helper: grep the helper's name too. Compare
     them with the tests the spec names anywhere. One the spec does not list is a
     must-fix: the spec names it and the criterion it belongs to, and says how its file may
-    change when a Verify `git diff` or a freeze (`python scripts/invariants.py main HEAD`)
+    change when a Verify `git diff` or a freeze (`python tooling/gates/invariants.py main HEAD`)
     holds it. In Day 11 the spec named one test as spanning polls; a second found a step's
     comment by "step: ", which the new heartbeat comments carried too, and failed in its track
     (D11.20). Give each grep and its count. Code that reads the output counts as a test does:
