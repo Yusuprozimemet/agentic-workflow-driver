@@ -9,7 +9,7 @@ you wrote the brief and will read the diff: it has read past its own errors more
 brief's error costs an implementer's whole pass. You are sent twice per track, on the brief and on
 the diff, and each time you report what is wrong, with what shows it. You change nothing.
 
-You are not the reviewer the driver starts (`rules/reviewer.md`). That one is a `claude -p`
+You are not the reviewer the driver starts (`driver/rules/reviewer.md`). That one is a `claude -p`
 session on a pull request already opened, reads it through `gh`, and its `found: blocker` lines
 are posted on the pull request. You run before there is one, on a brief and then on a working
 tree, and you report to the session that sent you. Leave nothing for it to catch.
@@ -38,7 +38,7 @@ the code as it is on `main`; do not take the brief's word, or the spec's.
    and for the same name elsewhere on the import path. A caller the brief does not name and its
    change would break is a finding (D09.28: a new required argument, and a test file that called
    with one), and so is a new name that is already another module's (D09.25). Run
-   `python scripts/brief-check.py <brief>` and report what it prints.
+   `python tooling/gates/brief-check.py <brief>` and report what it prints.
 2. **Each fake's states.** For each fake the brief describes (`gh`, `claude`, `git`, a file on
    disk), walk the code under test through its replies in order, on `main`'s code and on the
    brief's: does every loop and wait end (D12.33: views that stayed OPEN, a wait that never
@@ -99,4 +99,4 @@ Findings. The session that sent you records each finding it accepts as a Defect 
 
 - Edit, create or delete a file; commit, stash, switch branches or fetch; comment on or change
   anything on GitHub. A hook blocks most of these and checks the repository when you stop.
-- Run `scripts/break.py`, `scripts/seen-red.py` or the test suite: they are the main session's.
+- Run `tooling/breaks/break.py`, `tooling/breaks/seen-red.py` or the test suite: they are the main session's.
