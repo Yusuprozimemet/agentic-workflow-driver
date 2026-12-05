@@ -23,6 +23,8 @@ LEVEL_2_RUN = 15
 LEVEL_3_RUN = 2
 # The park the driver writes when the next step starts a phase; the ended phase is its first group.
 PHASE_END = re.compile(r"park: the end of Phase (.+?): Day \d+ starts Phase")
+# The park of a spec step whose audit found nothing to fix (P37, C17.2).
+FOUND_NOTHING = "park: the session parked: the audit found nothing"
 
 
 def run(project, gh, state, watch=None, level=1) -> int:
@@ -67,6 +69,7 @@ def _report(project, gh, state, seen=None, level=1) -> int:
             lines += progress(records, session, _events(state, session), lock.now())
         lines += _steps(records, late)
         lines += _parks(records)
+        lines += _found_nothing(records)
         lines.append(f"refusals: {_refusals(records, late)}")
         lines += _refused(records, late)
         lines.append(_cost(records))
@@ -400,6 +403,18 @@ def _parks(records):
         return ["parks by reason: none"]
     ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
     return ["parks by reason:"] + [f"  {count} {text}" for text, count in ranked]
+
+
+def _found_nothing(records):
+    # P37 (C17.3): the spec steps whose audit found nothing, from the run log's park lines; no line at 0.
+    count = sum(
+        1
+        for record in records
+        if record.get("event") == "park"
+        and isinstance(record.get("line"), str)
+        and record["line"].startswith(FOUND_NOTHING)
+    )
+    return [f"audits with no findings: {count} of a Day's spec"] if count else []
 
 
 def _reason(line):
