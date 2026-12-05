@@ -45,5 +45,5 @@
 {"date":"2026-12-02","guard":"step-guard","refused":1},
 {"date":"2026-12-03","guard":"step-guard","refused":1},
 {"date":"2026-12-05","guard":"auditor-guard","refused":6},
-{"date":"2026-12-05","guard":"read-guard","refused":2}
+{"date":"2026-12-05","guard":"read-guard","refused":5}
 ]
