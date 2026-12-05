@@ -147,8 +147,12 @@ class DayAuditTest(unittest.TestCase):
         found_b = [line for line in done_b.stdout.splitlines() if line.startswith(COUNT)]
         lines = done_a.stdout.splitlines()
         self.assertIn("parks by reason:", lines)
-        parks_at = lines.index("parks by reason:")
-        after = all(i > parks_at for i, line in enumerate(lines) if line.startswith(COUNT))
+        # Right after the parks block: the header, then its indented "  <n> <reason>" lines. True when
+        # the count line is missing, so the base's red is field 0 alone.
+        block_end = lines.index("parks by reason:") + 1
+        while block_end < len(lines) and lines[block_end].startswith("  "):
+            block_end += 1
+        after = all(i == block_end for i, line in enumerate(lines) if line.startswith(COUNT))
         same(
             self,
             (found_a, found_b, after, (done_a.returncode, done_b.returncode)),
