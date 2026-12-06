@@ -578,12 +578,14 @@ def ready(args, project, read_facts, drift, boxed=False):
         if moved:
             facts = read_facts(project)
     action = decide(drift, facts)
-    # A phase's end is answered by a closed parked issue of its exact title (decide's `answered`).
+    # A phase's end is answered by a closed parked issue of its exact title (decide's `answered`), or
+    # by a chain record of level 3: a phase end chained once runs no second audit.
     answered = None
     if action.kind == "park" and action.line.startswith("park: the end of Phase "):
         answered, reason = issues.closed_parks(project, args.gh)
         if reason:
             return Ready("end", f"cannot read the project: {reason}", 2, sentence, open_list)
+        answered = answered | runlog.chained(args.state)
         action = decide(drift, facts, answered)
     if action.kind != "start":
         if action.kind == "park":

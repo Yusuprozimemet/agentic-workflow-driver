@@ -5,7 +5,8 @@ file --agents reads, afresh: one agent, plan-auditor, whose prompt is that brief
 <state>, not on the command line: cmd.exe drops a newline and what follows it.
 
 verdict() reads the report's last non-empty line; only the two exact verdict lines count. cut() keeps
-the report short enough for the park's issue.
+the report short enough for the park's issue. no_plan_change() reads back the head run() writes, so
+level 3 chains only on a report with that verdict.
 
 run() starts the session with the reviewer's read-only settings, in the container when the config has
 one, compares the project's git state before and after as the reviewer's does, and writes its `audit`
@@ -72,6 +73,16 @@ def cut(text):
     return (
         text[:CUT] + f"\nreport cut: {len(text) - CUT} more characters in the session's transcript"
     )
+
+
+def head(session, v):
+    # The report's first line, written in this one place: no_plan_change() reads it back.
+    return f"plan-auditor: session `{session}`, verdict: {v}\n"
+
+
+def no_plan_change(report, session):
+    # True only for a report run() wrote for this session with the `no plan change` verdict.
+    return isinstance(report, str) and report.startswith(head(session, "no plan change"))
 
 
 def prompt(a, day, b):
@@ -163,7 +174,7 @@ def run(args, home, project, config, record, reason):
     else:
         v = verdict(data["result"])
         once.write_end(args.state, session, f"audit: Phase {a}, verdict: {v}", out)
-        report = f"plan-auditor: session `{session}`, verdict: {v}\n\n{cut(data['result'])}"
+        report = f"{head(session, v)}\n{cut(data['result'])}"
         return reason, 1, report, session
     once.write_end(args.state, session, none, out)
     return reason, 1, f"plan-auditor: no report: {why} (session `{session}`)", session

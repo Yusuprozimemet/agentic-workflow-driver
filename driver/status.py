@@ -23,6 +23,8 @@ LEVEL_2_RUN = 15
 LEVEL_3_RUN = 2
 # The park the driver writes when the next step starts a phase; the ended phase is its first group.
 PHASE_END = re.compile(r"park: the end of Phase (.+?): Day \d+ starts Phase")
+# The record level 3 writes when the plan-auditor's verdict started the next phase instead (P53).
+CHAIN = re.compile(r"chain: the end of Phase (.+?): Day \d+ starts Phase")
 # The park of a spec step whose audit found nothing to fix (P37, C17.2).
 FOUND_NOTHING = "park: the session parked: the audit found nothing"
 
@@ -71,6 +73,7 @@ def _report(project, gh, state, seen=None, level=1) -> int:
         lines += _parks(records)
         lines += _found_nothing(records)
         lines += _audits(records)
+        lines += _chains(records)
         lines.append(f"refusals: {_refusals(records, late)}")
         lines += _refused(records, late)
         lines.append(_cost(records))
@@ -440,6 +443,12 @@ def _audits(records):
     ]
 
 
+def _chains(records):
+    # P53 (C17.14): the phases level 3 started on a `no plan change` verdict; no line at 0.
+    n = sum(1 for r in records if r.get("event") == "chain")
+    return [f"phases chained: {n}"] if n else []
+
+
 def _reason(line):
     line = re.sub(r"`[^`]*`", "`…`", line)
     line = re.sub(r"#\d+", "#n", line)
@@ -522,20 +531,22 @@ def level_2_run(records):
 
 
 def level_3_run(records, switches):
-    # Counts back from the newest phase-end park the phases whose span counts, and stops at the first that
-    # does not. A span is the lines after the phase-end park before (or from the log's first line) up to
-    # its own. A phase-end park written again with the previous one's line is the same park.
+    # Counts back from the newest phase end the phases whose span counts, and stops at the first that
+    # does not. A phase end is a phase-end park or level 3's chain record of one. A span is the lines
+    # after the phase end before (or from the log's first line) up to its own. A phase end written again
+    # with the previous one's words, park or chain, is the same end.
     parks, previous = [], None
     for i, record in enumerate(records):
         line = record.get("line")
-        if record.get("event") != "park" or not isinstance(line, str):
+        if record.get("event") not in ("park", "chain") or not isinstance(line, str):
             continue
-        match = PHASE_END.match(line)
+        match = (PHASE_END if record["event"] == "park" else CHAIN).match(line)
         if match is None:
             continue
-        if line != previous:
+        words = line.split(": ", 1)[1]
+        if words != previous:
             parks.append((i, match.group(1), record.get("at")))
-        previous = line
+        previous = words
     # The switch log's lowerings, by when they were written: a raise line has no "from".
     lowerings = [
         s["at"]
