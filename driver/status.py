@@ -420,7 +420,7 @@ def _found_nothing(records):
 
 def _audits(records):
     # P37 (C17.8): the phase-end audits and their verdicts, from the audit sessions' end lines; no line at 0.
-    sessions = [
+    audits = [
         r.get("session")
         for r in records
         if r.get("event") == "start" and r.get("prefix") == "audit"
@@ -430,7 +430,7 @@ def _audits(records):
         if isinstance(r.get("outcome"), str) and "verdict: " in r["outcome"]
         else None
         for r in records
-        if r.get("event") == "end" and r.get("session") in sessions
+        if r.get("event") == "end" and r.get("session") in audits
     ]
     if not verdicts:
         return []
