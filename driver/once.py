@@ -78,7 +78,9 @@ def outcome(out, returncode, session, project, gh, sentence):
     return f"park: the step has more than one pull request: {numbers}", 1
 
 
-def park_issue(project, gh, state, line, sentence, session, open_list, pr=None, head=None):
+def park_issue(
+    project, gh, state, line, sentence, session, open_list, pr=None, head=None, report=None
+):
     # Every park --once prints is an issue (Day 5): the maintainer closes it to let the driver go on.
     # A park before a session names none, and loop.py's between-steps record the string "none":
     # both fall back to the newest session the log has for the step.
@@ -87,6 +89,9 @@ def park_issue(project, gh, state, line, sentence, session, open_list, pr=None, 
         prefix = classify(sentence).prefix
         session = runlog.last_session(state, prefix) if prefix else None
     body = issues.park_body(project, line, sentence, session)
+    if report:
+        # The phase end's audit report goes below the park's own text.
+        body = body.rstrip("\n") + "\n\n" + report
     number, reason = issues.park(project, gh, line, body, open_list)
     if reason:
         print(f"cannot open the park's issue: {reason}", file=sys.stderr)
@@ -108,11 +113,15 @@ def stop_session(proc, args, project, number, record, stop_number):
     write_halt(args.state, f"STOP issue #{stop_number}", record.get("session"))
     print(f"halt: the STOP issue #{stop_number} is open; the session is stopped", flush=True)
     try:
-        reason = issues.close(project, args.gh, number, issues.report(project, record), timeout=10)
-        if reason is None:
-            print(f"halt: reported on #{number}", flush=True)
-        else:
-            print(f"halt: no report on #{number}: {reason}", flush=True)
+        # A session with no run's issue (the phase end's audit) has nothing to report on.
+        if number is not None:
+            reason = issues.close(
+                project, args.gh, number, issues.report(project, record), timeout=10
+            )
+            if reason is None:
+                print(f"halt: reported on #{number}", flush=True)
+            else:
+                print(f"halt: no report on #{number}: {reason}", flush=True)
     except Exception as exc:  # noqa: BLE001 - the kill comes next whatever the report raised
         print(f"halt: no report on #{number}: {type(exc).__name__}", flush=True)
     finally:
@@ -125,7 +134,11 @@ def stop_session(proc, args, project, number, record, stop_number):
                 ["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, check=False
             )
             proc.wait()
-            os.remove(os.path.join(args.state, "run.json"))
+            try:
+                os.remove(os.path.join(args.state, "run.json"))
+            except FileNotFoundError:
+                # A STOP during the phase end's audit comes before any step wrote one.
+                pass
         else:
             os.killpg(os.getpgid(0), signal.SIGKILL)
 
@@ -314,6 +327,9 @@ def run_session(command, prompt, args, project, number, record):
         if stops:
             stop_session(proc, args, project, number, record, stops[0])
             return None
+        if number is None:
+            # The phase end's audit has no run's issue: no heartbeat and no stale comment to post.
+            continue
         # The heartbeat and the stale check are made at a poll that read the issues, so a session that ends
         # before its first poll leaves no comment on the run's issue. The comment's id and stale flag are read
         # from the session's file at each poll, and kept there only when one of them changed.
@@ -457,6 +473,18 @@ def checked(args, home, project, read_facts, config):
     if reason:
         return refuse([f"cannot read the project: {reason}"])
     step = ready(args, project, read_facts, drift, "container_image" in config)
+    if step.kind == "park" and step.line.startswith("park: the end of Phase "):
+        # Imported here: driver.audit imports this module.
+        from driver import audit
+
+        done = audit.run(args, home, project, config, {"step": step.sentence}, step.line)
+        if done is None:
+            # The STOP issue stopped the audit; the halt file says why.
+            return 1
+        line, code, report, session = done
+        kind = "park" if line.startswith("park:") else "end"
+        step = step._replace(line=line, code=code, kind=kind)
+        return stopped(args, project, step, report, session)
     if step.kind != "start":
         return stopped(args, project, step)
     session, line = reached(args, home, project, config)
@@ -589,11 +617,21 @@ def ready(args, project, read_facts, drift, boxed=False):
     return Ready("start", None, 0, sentence, open_list)
 
 
-def stopped(args, project, step):
-    # A step that starts no session ends here: its line, and a park's issue, as Day 5's.
+def stopped(args, project, step, report=None, session=None):
+    # A step that starts no session ends here: its line, and a park's issue, as Day 5's. A phase
+    # end's audit passes its report and session.
     say(step.line, step.code)
     if step.kind == "park":
-        park_issue(project, args.gh, args.state, step.line, step.sentence, None, step.open_list)
+        park_issue(
+            project,
+            args.gh,
+            args.state,
+            step.line,
+            step.sentence,
+            session,
+            step.open_list,
+            report=report,
+        )
     return step.code
 
 
@@ -850,7 +888,9 @@ def one_session(command, prompt, args, project, record):
     return line, code
 
 
-def finish(args, home, project, started, record, line, code, open_list, pr=None, head=None):
+def finish(
+    args, home, project, started, record, line, code, open_list, pr=None, head=None, report=None
+):
     # The step's end, once its outcome is printed: the park's issue, a halt set during the step, and
     # the run's issue closed with the outcome as its comment. A gh that failed (exit 2) is what the
     # step cannot use, so no further gh call is made. pr and head come from a gated park only.
@@ -867,6 +907,7 @@ def finish(args, home, project, started, record, line, code, open_list, pr=None,
             open_list,
             pr,
             head,
+            report,
         )
     _, reason = driver_home.check(home, started)
     if reason:

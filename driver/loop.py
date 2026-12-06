@@ -14,7 +14,7 @@ import os
 import re
 from time import monotonic, sleep
 
-from driver import github, issues, livecheck, once, review, runlog, status, switchlog, tree
+from driver import audit, github, issues, livecheck, once, review, runlog, status, switchlog, tree
 from driver import home as driver_home
 from driver.preflight import image_claude, kit_lines
 from driver.steps import Step, classify
@@ -614,11 +614,25 @@ def steps(args, home, project, read_facts, config):
                 if lines:
                     return once.refuse(lines)
             continue
+        report = session = None
+        if step.kind == "park" and step.line.startswith(audit.PHASE_PARK_PREFIX):
+            # A phase's end: the plan-auditor's session runs before the park's issue opens.
+            done = audit.run(args, home, project, config, {"step": step.sentence}, step.line)
+            if done is None:
+                # The STOP issue stopped the audit; the halt file says why.
+                return 1
+            line, code, report, session = done
+            kind = "park" if line.startswith("park:") else "end"
+            step = step._replace(line=line, code=code, kind=kind)
         if step.kind in ("park", "end"):
             if record is None:
-                return once.stopped(args, project, step)
-            record = {**record, "step": step.sentence or record["step"], "session": "none"}
-            return end(step.line, step.code)
+                return once.stopped(args, project, step, report, session)
+            record = {
+                **record,
+                "step": step.sentence or record["step"],
+                "session": session or "none",
+            }
+            return end(step.line, step.code, report=report)
         if step.kind == "wait":
             once.say(step.line, step.code)
             record, reason = once.open_record(args, project, step.sentence, "none", open_list)
