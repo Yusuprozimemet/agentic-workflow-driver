@@ -234,6 +234,36 @@ class PhaseAuditTest(unittest.TestCase):
             ),
             (True, True, True),
         )
+        # `on` builds its park through its own branch (loop.py), so its body is read too.
+        on = self.on("body_on", reply(REPORT))
+        body = self.park_body(on) or ""
+        same(self, (self.park_title(on), no_id(body).endswith(tail)), (PHASE_PARK, True))
+
+    def test_audit_takes_run_issue(self):
+        # When `on` reaches the phase end after a step of its own run, the run's issue exists: the
+        # audit's heartbeat and a STOP's report go on it, as the reviewer's do (C17.7's STOP).
+        # run_session is replaced by one that records the issue number and answers as a STOP does.
+        audit = importlib.import_module("driver.audit")
+        from unittest import mock
+
+        project = Path(self.root) / "takes_issue"
+        (project / ".claude" / "agents").mkdir(parents=True)
+        (project / ".claude" / "agents" / "plan-auditor.md").write_bytes(BRIEF.encode("utf-8"))
+        args = mock.Mock(state=str(project / "state"), claude=sys.executable, model="opus")
+        seen = []
+
+        def stopped(argv, prompt, args, project, number, record):
+            # None is what run_session returns when a STOP issue stopped the session.
+            seen.append(number)
+
+        with (
+            mock.patch("driver.once.run_session", stopped),
+            mock.patch("driver.livecheck.version", lambda *a: "2.1.170"),
+        ):
+            for record in ({"step": "s", "issue": 7}, {"step": "s"}):
+                done = audit.run(args, ROOT, str(project), {"budget_usd": 1}, record, PHASE_PARK)
+                seen.append(done)
+        same(self, tuple(seen), (7, None, None, None))
 
     def test_verdict_reader(self):
         # Imported here: on the base the module is missing, and only this test fails on it.

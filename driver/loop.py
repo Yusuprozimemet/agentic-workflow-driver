@@ -617,9 +617,13 @@ def steps(args, home, project, read_facts, config):
         report = session = None
         if step.kind == "park" and step.line.startswith(audit.PHASE_PARK_PREFIX):
             # A phase's end: the plan-auditor's session runs before the park's issue opens.
-            done = audit.run(args, home, project, config, {"step": step.sentence}, step.line)
+            issue = record["issue"] if record is not None else None
+            done = audit.run(
+                args, home, project, config, {"step": step.sentence, "issue": issue}, step.line
+            )
             if done is None:
-                # The STOP issue stopped the audit; the halt file says why.
+                # The STOP issue stopped the audit; the halt file says why, and stop_session
+                # closed the run's issue with its report when there was one.
                 return 1
             line, code, report, session = done
             kind = "park" if line.startswith("park:") else "end"

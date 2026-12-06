@@ -135,8 +135,10 @@ def run(args, home, project, config, record, reason):
             argv,
         )
     before = review.snapshot(project)
-    # No run's issue: the audit runs at a park, before any step opens one.
-    done = once.run_session(argv, prompt(a, day, b), args, project, None, audit_record)
+    # The run's issue when `on` reached the phase end after a step of its own: the heartbeat and a
+    # STOP's report go on it, as the reviewer's do. None at a run's first step: no step opened one.
+    number = record.get("issue")
+    done = once.run_session(argv, prompt(a, day, b), args, project, number, audit_record)
     if done is None:
         return None
     stopped = once.halted_after(args, session)
