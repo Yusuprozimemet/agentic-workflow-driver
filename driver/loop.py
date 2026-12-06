@@ -483,6 +483,20 @@ def read_escapes(args, config, drift, in_force):
     return in_force, None
 
 
+def post_chain(args, project, record, pending):
+    # One comment on the run's issue: the chain line, then the plan-auditor's report. Once it posts the
+    # report's file goes; one that fails is said, as the reviewer's is, keeps the file and does not stop
+    # the run. Tried once either way.
+    path, body = pending
+    number = record["issue"]
+    code = issues._comment(project, args.gh, number, body, timeout=30)
+    if code == 0:
+        os.remove(path)
+    else:
+        why = "gh issue comment timed out" if code is None else f"gh issue comment exited {code}"
+        print(f"chain: no comment on #{number}: {why}", flush=True)
+
+
 def run(args, home, read_facts):
     # `on`: --once's halt, config and lock checks, the lock held for the whole run.
     return once.run(args, home, read_facts, steps)
@@ -580,6 +594,8 @@ def steps(args, home, project, read_facts, config):
     # None, not [], when nothing is waived: append leaves None out, so the line stays {"event": "on"}.
     switchlog.append(args.state, "on", waived_checks=waived or None)
     record, count, open_list, shown = None, 0, [], None
+    # A chain's (file, comment) not posted yet: the run's issue may not exist when the chain is made.
+    pending = None
 
     def end(line, code, **keys):
         once.say(line, code)
@@ -626,6 +642,22 @@ def steps(args, home, project, read_facts, config):
                 # closed the run's issue with its report when there was one.
                 return 1
             line, code, report, session = done
+            if in_force == 3 and line == step.line and audit.no_plan_change(report, session):
+                # Level 3 starts the next phase (P53). The report's file is written before the chain
+                # record: a crash between them audits again at the next `on`, never chains unreported.
+                chain_line = "chain: " + line[len("park: ") :]
+                body = f"{chain_line}\n\n{report}"
+                path = os.path.join(args.state, f"chain-{session}.md")
+                with open(path, "wb") as f:
+                    f.write(body.encode("utf-8"))
+                runlog.chain(args.state, chain_line, session)
+                once.say(chain_line, 0)
+                pending = (path, body)
+                if record is not None:
+                    post_chain(args, project, record, pending)
+                    pending = None
+                # The next ready() reads the chain record as the phase end's answer, and starts.
+                continue
             kind = "park" if line.startswith("park:") else "end"
             step = step._replace(line=line, code=code, kind=kind)
         if step.kind in ("park", "end"):
@@ -642,6 +674,10 @@ def steps(args, home, project, read_facts, config):
             record, reason = once.open_record(args, project, step.sentence, "none", open_list)
             if reason:
                 return once.refuse([f"cannot read the project: {reason}"])
+            if pending is not None:
+                # A chain whose next step found its pull request open: the issue opened here.
+                post_chain(args, project, record, pending)
+                pending = None
             record["pr"] = int(re.search(r"#(\d+)", step.line).group(1))
             line, code = wait_found(args, project, step.line, record, home=home, config=config)
         else:
@@ -671,6 +707,10 @@ def steps(args, home, project, read_facts, config):
             )
             if reason:
                 return once.refuse([f"cannot read the project: {reason}"])
+            if pending is not None:
+                # A chain at the run's first step: its comment waited for the run's issue.
+                post_chain(args, project, record, pending)
+                pending = None
             count += 1
             done = once.one_session(command, prompt, args, project, record)
             if done is None:

@@ -93,6 +93,26 @@ def park(state, step, line, pr=None, head=None):
     append(state, record)
 
 
+def chain(state, line, session):
+    # Level 3's phase end that the plan-auditor's `no plan change` started instead of parking (P53).
+    append(state, {"event": "chain", "line": line, "session": session, "at": stamp()})
+
+
+def chained(state):
+    # The phase-end park lines the chain records answer, as a closed park issue of that title does; an
+    # unreadable log answers none.
+    records, reason = read(state)
+    if reason or records is None:
+        return set()
+    return {
+        "park: " + r["line"][len("chain: ") :]
+        for r in records
+        if r.get("event") == "chain"
+        and isinstance(r.get("line"), str)
+        and r["line"].startswith("chain: ")
+    }
+
+
 def merged(state, pr, head=None, changed=None, by=None):
     # changed is True or False when both heads are known, else null; head goes only when known; by is
     # "driver" when the driver asked the merge (level 2), else absent.
