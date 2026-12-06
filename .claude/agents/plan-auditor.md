@@ -67,6 +67,11 @@ asking. Audit every phase as below, then answer what no single phase can:
 
 ## Report
 
+The report's last line is exactly `verdict: no plan change` or `verdict: plan change`, alone on
+its line, with nothing after it: `verdict: plan change` when any finding's Fix is `plan change`,
+`verdict: no plan change` otherwise, an empty report included. A person reads it at a phase's
+end, and a driver at level 3 starts the next phase only on `verdict: no plan change`.
+
 ```
 Verdict: <one line: consistent / N findings, K block the phase>
 
@@ -81,4 +86,6 @@ Hand-offs: <table: hand-off | outcome (done / scheduled in Day N / dropped / bre
 Whole plan only: <the five questions above, each answered with its evidence>
 Checked and consistent: <short list>
 Not checked, and why: <short list>
+
+verdict: no plan change | plan change
 ```

@@ -70,6 +70,7 @@ def _report(project, gh, state, seen=None, level=1) -> int:
         lines += _steps(records, late)
         lines += _parks(records)
         lines += _found_nothing(records)
+        lines += _audits(records)
         lines.append(f"refusals: {_refusals(records, late)}")
         lines += _refused(records, late)
         lines.append(_cost(records))
@@ -417,6 +418,28 @@ def _found_nothing(records):
     return [f"audits with no findings: {count} of a Day's spec"] if count else []
 
 
+def _audits(records):
+    # P37 (C17.8): the phase-end audits and their verdicts, from the audit sessions' end lines; no line at 0.
+    audits = [
+        r.get("session")
+        for r in records
+        if r.get("event") == "start" and r.get("prefix") == "audit"
+    ]
+    verdicts = [
+        r["outcome"].split("verdict: ")[-1]
+        if isinstance(r.get("outcome"), str) and "verdict: " in r["outcome"]
+        else None
+        for r in records
+        if r.get("event") == "end" and r.get("session") in audits
+    ]
+    if not verdicts:
+        return []
+    x, y, z = (verdicts.count(v) for v in ("no plan change", "plan change", "none"))
+    return [
+        f"phase-end audits: {len(verdicts)} ({x} no plan change, {y} plan change, {z} no verdict)"
+    ]
+
+
 def _reason(line):
     line = re.sub(r"`[^`]*`", "`…`", line)
     line = re.sub(r"#\d+", "#n", line)
@@ -532,10 +555,13 @@ def level_3_run(records, switches):
 def _phase_counts(span, phase, lower, upper, lowerings):
     # A span counts when it holds a step start, every step start ran at level 2 or 3 in the ended phase,
     # every merge was the driver's, and no lowering falls in it. Stamps are to the second, so they
-    # compare as strings; a park with no stamp cannot place a lowering, and its span does not count.
+    # compare as strings; a park with no stamp cannot place a lowering, and its span does not count. A
+    # review or audit start is not a step start.
     if not isinstance(upper, str) or (lower is not None and not isinstance(lower, str)):
         return False
-    starts = [r for r in span if r.get("event") == "start" and r.get("prefix") != "review"]
+    starts = [
+        r for r in span if r.get("event") == "start" and r.get("prefix") not in ("review", "audit")
+    ]
     if not starts:
         return False
     for start in starts:
