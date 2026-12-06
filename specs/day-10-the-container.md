@@ -294,7 +294,7 @@ it; no test but C10.7, C10.14 and C10.30 needs Docker.
       broken: the PC's claude checked in place of the image's → AssertionError: Lists differ: ["cannot start: the session's container cannot run the probe: exit 0"] != ["cannot run a session: the image's claude --help lists no --settings"] (#152)
       broken: on's live check reads the PC's version → AssertionError: Lists differ: ["cannot start: the session's container ca[23 chars]t 0"] != ['cannot start: Claude Code `2.1.400 (Clau[65 chars]eck'] (#152)
       broken: --once reads the live-check record → AssertionError: Tuples differ: (2, 0) != (0, 1) (#151)
-      broken: on skips the version check → AssertionError: Tuples differ: (0, "opened: #5 from `day-01/track-a-x`\no[727 chars]alse) != (2, '', ['cannot start: Claude Code `2.1.4[85 chars]alse) (#151)
+      broken: on skips the version check → AssertionError: Tuples differ: (0, "opened: #5 from `day-01/track-a-x`\no[734 chars]alse) != (2, '', ['cannot start: Claude Code `2.1.4[85 chars]alse) (#151)
 - [x] C10.10 **new** — `python hooks/probe.py <a temporary folder> <a missing folder>` prints
       "written <the first>" and "refused <the second>", in that order, exits 0, and leaves the
       temporary folder empty.

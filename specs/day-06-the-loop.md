@@ -325,7 +325,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `LiveCheckTest.test_live_check_records_only_a_clean_pass`.
       Evidence: `LiveCheckTest.test_on_refuses_an_unchecked_version`, `LiveCheckTest.test_live_check_records_only_a_clean_pass` (#74).
       seen red: python -m unittest tests.test_live_check on main → AssertionError: Tuples differ (#74)
-      broken: on skips the version check → AssertionError: Tuples differ: (0, "opened: #5 from `day-01/track-a-x`\no[727 chars]alse) != (2, '', ['cannot start: Claude Code `2.1.4[85 chars]alse) (#74)
+      broken: on skips the version check → AssertionError: Tuples differ: (0, "opened: #5 from `day-01/track-a-x`\no[734 chars]alse) != (2, '', ['cannot start: Claude Code `2.1.4[85 chars]alse) (#74)
       broken: live-check counts OK (skipped=2) as a pass → AssertionError: Tuples differ: (0, b'2.1.400 (Claude Code)\n') != (1, None) (#74)
       broken: live-check ignores the exit code → AssertionError: Tuples differ: (0, b'2.1.400 (Claude Code)\n') != (1, None) (#74)
       broken: live-check names another program to the tests → AssertionError: Tuples differ: (['-m', 'unittest', 'tests.test_live_cli'], False, True) != (['-m', 'unittest', 'tests.test_live_cli'], True, True) (#74)
