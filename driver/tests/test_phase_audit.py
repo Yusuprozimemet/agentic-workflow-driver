@@ -29,6 +29,7 @@ from driver.tests.test_once import STEP_PR, driver_copy
 from driver.tests.test_once_halt import SESSION, close_pipes, kill_left_over
 from driver.tests.test_once_parks import phase_drift
 from driver.tests.test_review_loop import UNTRACKED, same, value_of
+from driver.tests.test_status import T1, T2, T3, encode, end, start
 
 BRIEF = "---\nname: plan-auditor\ndescription: x\ntools: Read, Grep, Glob, Bash\n---\n\n# The plan-auditor\n\nRead the phase.\n"
 BODY = "\n# The plan-auditor\n\nRead the phase.\n"
@@ -396,6 +397,152 @@ class PhaseAuditTest(unittest.TestCase):
         named = bool(halts) and session is not None and halts[-1].get("session") == session
         parked = any("parked" in i["labels"] for i in self.gh_issues(case))
         return (driver.returncode, parked, ended, named)
+
+
+class PhaseAuditStatusTest(unittest.TestCase):
+    # C17.8 to C17.10: status counts the phase-end audits by verdict, level 3's run of phases counts no
+    # audit start as a step start, and this repository's own brief ends its report with the verdict line.
+    @classmethod
+    def setUpClass(cls):
+        cls.root = tempfile.mkdtemp()
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.root, ignore_errors=True)
+
+    def folder_of(self, name):
+        folder = Path(self.root) / name
+        folder.mkdir()
+        return folder
+
+    def status(self, folder, records):
+        # run-steps.py status on a run log of the given records, with a fake gh that holds no issue.
+        project, state, gh_dir = folder / "project", folder / "state", folder / "gh"
+        for path in (project, state, gh_dir):
+            path.mkdir()
+        (state / "run.jsonl").write_bytes(b"".join(encode(record) for record in records))
+        gh = fake_gh(gh_dir, issues=[])
+        return subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "run-steps.py"),
+                "status",
+                "--project",
+                str(project),
+                "--state",
+                str(state),
+                "--gh",
+                gh,
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+        )
+
+    def test_status_counts_audits(self):
+        # C17.8: one line counts the phase-end audits by verdict, right after the found-nothing line, and
+        # no line is printed when the log holds no audit.
+        audits = [
+            {"event": "start", "at": at, "step": "day-05/spec", "prefix": "audit", "session": s}
+            for s, at in (("a1", T1), ("a2", T2), ("a3", T3))
+        ]
+        ends = [
+            end("a1", "audit: Phase 1, verdict: no plan change", 0.5, 0, at=T1),
+            end("a2", "audit: Phase 2, verdict: plan change", 0.5, 0, at=T2),
+            end("a3", "audit: Phase 3, verdict: none", 0.5, 0, at=T3),
+        ]
+        found = {
+            "event": "park",
+            "at": T1,
+            "step": "day-05/spec",
+            "line": "park: the session parked: the audit found nothing (session `s1`)",
+        }
+        done_a = self.status(
+            self.folder_of("status_a"),
+            audits + ends + [start("s1", "day-05/spec", T1), found],
+        )
+        done_b = self.status(
+            self.folder_of("status_b"),
+            [start("s1", "day-05/spec", T1), end("s1", "opened: #20", 0.25, 0)],
+        )
+        count = "phase-end audits"
+        found_a = [line for line in done_a.stdout.splitlines() if line.startswith(count)]
+        found_b = [line for line in done_b.stdout.splitlines() if line.startswith(count)]
+        lines = done_a.stdout.splitlines()
+        nothing = [i for i, line in enumerate(lines) if line.startswith("audits with no findings")]
+        # True when the count line is missing, so the base's red is field 0 alone.
+        after = all(
+            nothing and i == nothing[0] + 1
+            for i, line in enumerate(lines)
+            if line.startswith(count)
+        )
+        same(
+            self,
+            (found_a, found_b, after, (done_a.returncode, done_b.returncode)),
+            (
+                ["phase-end audits: 3 (1 no plan change, 1 plan change, 1 no verdict)"],
+                [],
+                True,
+                (0, 0),
+            ),
+        )
+
+    def test_level_3_run_skips_audits(self):
+        # C17.9: an audit start in a phase's span is not a step start, so the three phases below count
+        # with their audits as they do without them.
+        from driver import status
+
+        with_audits = []
+        for k in (1, 2, 3):
+            with_audits += [
+                {
+                    "event": "start",
+                    "at": f"2026-11-08T1{k}:00:00Z",
+                    "step": f"day-0{k}/track-a-x",
+                    "prefix": f"day-0{k}",
+                    "session": f"s{k}",
+                    "level": 2,
+                    "phase": k,
+                },
+                {
+                    "event": "start",
+                    "at": f"2026-11-08T1{k}:10:00Z",
+                    "step": f"day-0{k + 1}/spec",
+                    "prefix": "audit",
+                    "session": f"a{k}",
+                },
+                {
+                    "event": "park",
+                    "at": f"2026-11-08T1{k}:20:00Z",
+                    "step": f"day-0{k + 1}/spec",
+                    "line": f"park: the end of Phase {k}: Day 0{k + 1} starts Phase {k + 1}",
+                },
+            ]
+        without = [r for r in with_audits if r.get("prefix") != "audit"]
+        same(
+            self,
+            (status.level_3_run(with_audits, []), status.level_3_run(without, []) > 0),
+            (status.level_3_run(without, []), True),
+        )
+
+    def test_own_brief_verdict_line(self):
+        # C17.10: this repository's plan-auditor brief ends its report's block with the verdict line the
+        # driver reads.
+        from driver import audit
+
+        text = audit.brief(str(ROOT))
+        self.assertIsNotNone(text)
+        lines = text.splitlines()
+        self.assertIn("## Report", lines)
+        section = lines[lines.index("## Report") + 1 :]
+        fences = [i for i, line in enumerate(section) if line == "```"]
+        self.assertGreaterEqual(len(fences), 2)
+        block = [line for line in section[fences[0] + 1 : fences[1]] if line.strip()]
+        self.assertTrue(block)
+        last = block[-1].strip()
+        same(self, (last,), ("verdict: no plan change | plan change",))
 
 
 if __name__ == "__main__":
