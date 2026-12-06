@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 from spec_drift_common import (
     CACHE,
@@ -18,6 +19,8 @@ PR_LIMIT = 500
 RUN_LIMIT = 5000
 # GitHub's API returns at most this many for a filtered run list, so a list that long may be cut.
 GH_CAP = 1000
+# Seconds before a failed gh list call is tried again.
+RETRY_PAUSE = 10
 
 
 def run(*args):
@@ -26,8 +29,21 @@ def run(*args):
 
 
 def gh_list(limit, *args):
-    """A gh list call's JSON, refused when it is as long as the limit: what was cut is not known."""
-    items = json.loads(run("gh", *args, "--limit", str(limit)))
+    """A gh list call's JSON, refused when it is as long as the limit: what was cut is not known.
+    A failed call is tried once more after a pause, since one page of a long list can fail at
+    GitHub and pass on the next try (the Dashboard build on #342's merge); a second failure stops
+    with gh's own words, which a bare CalledProcessError leaves out."""
+    for attempt in (1, 2):
+        try:
+            out = run("gh", *args, "--limit", str(limit))
+            break
+        except subprocess.CalledProcessError as e:
+            said = (e.stderr or "").strip() or "no message"
+            if attempt == 2:
+                raise SystemExit(f"gh {' '.join(args[:2])} failed twice: {said}") from e
+            print(f"gh {' '.join(args[:2])} failed ({said}); trying once more", file=sys.stderr)
+            time.sleep(RETRY_PAUSE)
+    items = json.loads(out)
     if len(items) >= limit:
         raise SystemExit(f"gh {' '.join(args[:2])} returned its limit of {limit}: some are missing, raise it")
     if len(items) == GH_CAP:
