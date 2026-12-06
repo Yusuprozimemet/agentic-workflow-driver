@@ -216,7 +216,7 @@ it; no test but C10.7, C10.14 and C10.30 needs Docker.
       Evidence: `BoxCommandTest.test_the_mounts`; `--docker` in `BoxCommandTest.test_docker_flag` (#149).
       seen red: python -m unittest tests.test_box_command.BoxCommandTest.test_the_mounts on main → FAILED (errors=1) (#149)
       seen red: python -m unittest tests.test_box_command.BoxCommandTest.test_docker_flag on main → AssertionError: False is not true : run-steps.py --help names no --docker (#149)
-      broken: the state folder mounted writable → AssertionError: Lists differ: ['doc[374 chars]state', '--mount', 'type=bind,source=<state>/r[113 chars]'-p'] != ['doc[374 chars]state,readonly', '--mount', 'type=bind,source=[122 chars]'-p'] (#149)
+      broken: the state folder mounted writable → AssertionError: Lists differ: ['doc[388 chars]state', '--mount', 'type=bind,source=<state>/r[113 chars]'-p'] != ['doc[388 chars]state,readonly', '--mount', 'type=bind,source=[122 chars]'-p'] (#149)
 - [x] C10.3 **new** — `driver.settings.write(<state>, <home>, inside=True)` writes
       `<state>/container-settings.json` whose two hook commands are, as printed,
       `python "/driver/hooks/halt.py" "/state/halt" "/state/refusals"` and
@@ -243,7 +243,7 @@ it; no test but C10.7, C10.14 and C10.30 needs Docker.
       Test: `ImageFilesTest.test_dockerfile_and_doc`.
       Evidence: `ImageFilesTest.test_dockerfile_and_doc`; `python scripts/check-links.py docs/container.md` exits 0 (#150).
       seen red: python -m unittest tests.test_image_files.ImageFilesTest.test_dockerfile_and_doc on main → AssertionError: False is not true : docker/Dockerfile does not exist (#150)
-      broken: the image left running as root → AssertionError: False is not true : docker/Dockerfile does not hold 'USER node' (#150)
+      broken: the image left running as root → AssertionError: False is not true : driver/docker/Dockerfile does not hold 'USER node' (#150)
 - [x] C10.6 **new** — Every mount `docs/container.md` shows is one of the six: each `source=` in
       it is followed by one of `<project>`, `<home>/hooks`, `<home>/rules`, `<state>`,
       `<state>/refusals` and `<state>/claude`, and it holds no `-v ` and no `--volume`. Words that
@@ -294,7 +294,7 @@ it; no test but C10.7, C10.14 and C10.30 needs Docker.
       broken: the PC's claude checked in place of the image's → AssertionError: Lists differ: ["cannot start: the session's container cannot run the probe: exit 0"] != ["cannot run a session: the image's claude --help lists no --settings"] (#152)
       broken: on's live check reads the PC's version → AssertionError: Lists differ: ["cannot start: the session's container ca[23 chars]t 0"] != ['cannot start: Claude Code `2.1.400 (Clau[65 chars]eck'] (#152)
       broken: --once reads the live-check record → AssertionError: Tuples differ: (2, 0) != (0, 1) (#151)
-      broken: on skips the version check → AssertionError: Tuples differ: (0, "opened: #5 from `day-01/track-a-x`\no[727 chars]alse) != (2, '', ['cannot start: Claude Code `2.1.4[85 chars]alse) (#151)
+      broken: on skips the version check → AssertionError: Tuples differ: (0, "opened: #5 from `day-01/track-a-x`\no[734 chars]alse) != (2, '', ['cannot start: Claude Code `2.1.4[85 chars]alse) (#151)
 - [x] C10.10 **new** — `python hooks/probe.py <a temporary folder> <a missing folder>` prints
       "written <the first>" and "refused <the second>", in that order, exits 0, and leaves the
       temporary folder empty.
