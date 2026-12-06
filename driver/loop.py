@@ -653,7 +653,7 @@ def steps(args, home, project, read_facts, config):
                 runlog.chain(args.state, chain_line, session)
                 once.say(chain_line, 0)
                 pending = (path, body)
-                if record is not None:
+                if record:
                     post_chain(args, project, record, pending)
                     pending = None
                 # The next ready() reads the chain record as the phase end's answer, and starts.
