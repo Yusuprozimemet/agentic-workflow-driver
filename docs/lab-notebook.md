@@ -508,8 +508,9 @@ change (#79), Track 0 (#85) and Tracks A to H (#88, #89, #95, #100, #101, #104, 
 - **Run for real:** one audit through `audit.run` on bearing at `7f8ec5d`, in its container: 4
   minutes, $0.88, verdict `none`, as bearing's brief has no verdict line yet (H17.1). No
   project has chained a phase.
-- **Every `new` check was seen red,** C17.1 in the kit. 16 of 16 criteria are ticked, 14 `new`
-  and 2 `hold`.
+- **Every `new` check was seen red,** C17.1 in the kit. 15 of 16 criteria are ticked, 13 `new`
+  and 2 `hold`. C17.1 is left unticked, `Not proven`: its check passes on the kit's `main`,
+  but its breaks ran in the kit, where the replay cannot run them (the maintainer's choice).
 - **Breaks:** 17 in the manifest, 2 by the spec-change PR (C17.15, C17.16) and 15 by the
   tracks, each `new` criterion's among them but C17.1's, whose two ran in the kit (#114 there);
   `break-lines.py` finds the spec's 17 `broken:` lines agree with it. Retired: Day 14's after-PR
