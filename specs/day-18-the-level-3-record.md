@@ -52,8 +52,10 @@ Track D cannot start until these are done. Each goes in the record's Set-up (C18
   with `verdict: no plan change`, chains into Phase 18 (Day 26), which the driver runs to its
   close.
 - **If a level 2 phase does not count** (an escape lowers the level, P54; or a merge by hand):
-  run another level 2 phase, with the next Day's plan and spec merged, until `status` reads 2 of
-  2. A lowering is a `switches.jsonl` line with a `from`, and the record names it (C18.7).
+  after a lowering to 1, raise the level back to 2 (`run-steps.py raise`, a raise line in the
+  switch log), then run another level 2 phase, with the next Day's plan and spec merged, until
+  `status` reads 2 of 2. A lowering is a `switches.jsonl` line with a `from`, and the record
+  names it and each raise (C18.7).
 - **If an audit names a plan change, or gives no verdict** (decided 2026-12-07): it parks. Fix
   bearing's plan as its report says, with the driver off, and go on at level 3 to the next phase
   end, with the next Days' specs merged. The record names every audit and its verdict (C18.6).
@@ -90,9 +92,10 @@ Decided by the maintainer on 2026-12-07, where `plan.md` and the hand-offs leave
   `docs/trial/switches-18.jsonl` (`state/switches.jsonl` from line 16),
   `docs/trial/refusals-18.jsonl` (`state/refusals/hooks.jsonl`, the trial's dates; empty if it
   has none) and `docs/trial/chain-18.md`, the report of the first `chain` record's audit: the
-  `result` of that session's result event in `state/sessions/<session>.events.jsonl`, uncut
-  (the driver removes `state/chain-<session>.md` once its comment posts, `driver/loop.py`, and
-  the comment is cut at 60,000 characters). The copies end at the line that records the merge
+  last assistant text of its transcript, `state/claude/projects/-work/<session>.jsonl`, uncut.
+  The driver removes `state/chain-<session>.md` once its comment posts (`driver/loop.py`), the
+  comment is cut at 60,000 characters, and `state/sessions/<session>.events.jsonl` holds no
+  report text (`driver/stream.py` writes `at` and `kind` only, for a result). The copies end at the line that records the merge
   of the chained phase's closing pull request; a line written later is not copied. The record
   has these sections, in this order: Set-up, The stop, Level 2, Level 3, Phases, Audits,
   Merges, Parks, Refusals, The reviewer, Cost, Unverified, Evidence. Its test is
@@ -180,9 +183,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `start` line has an `end` line, or a later park "the run log names session `<id>` for this
       step, with no end", or a `halt` line of `switches-18.jsonl` names its session. Every
       `merged` and `closed` line's `pr` is named by an earlier `wait` line. Every step `start`
-      (no `prefix` `review` or `audit`) carries `"level"` 2 or 3; the copy holds at least one
-      with 3, and every one with 2 comes before the first with 3 ("level 3 from:", the Set-up)
-      or after a `switches-18.jsonl` line with a `from` (a lowering). `status.level_3_run` on
+      (no `prefix` `review` or `audit`) carries `"level"` 2 or 3, except one with no `level`
+      between a lowering to 1 and the next raise line of `switches-18.jsonl` (`driver/loop.py`
+      writes no level at 1); the copy holds at least one with 3, the first of them at the Set-up's
+      "level 3 from:", and every one with 2 comes before it or after a `switches-18.jsonl` line
+      with a `from` (a lowering). `status.level_3_run` on
       the copy's lines before "level 3 from:" gives 2, and the Level 2 section quotes `status`'s
       `level 3:` line on them and names each counted phase with its Day. The Level 3 section
       names each phase run at level 3 and how its end came out (chained, or parked and why).
@@ -190,8 +195,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `"blockers": 0`.
       Red today: `docs/trial/run-18.jsonl` does not exist.
       Test: `TrialEighteenTest.test_run_log_is_a_level_3_trial`.
-      Its break: the first `"level": 3` start line's level changed to 2 (the find names that
-      line's session) → "C18.4: level_3_run before level 3 from".
+      Its break: one driver `merged` line in Phase 15's span loses its `"by": "driver"` (the find
+      names that line's pull request), so that phase no longer counts → "C18.4: level_3_run
+      before level 3 from is not 2".
       Plan: N40 "counted by `status`"; N43 "the level 3 trial's day closed with its evidence replay green"
 - [ ] C18.5 **new** — The driver started a phase. The copy holds at least one `chain` record whose
       line is `chain: the end of Phase <a>: Day <NN> starts Phase <b>`, and its session is an
@@ -322,8 +328,10 @@ python -m unittest driver.tests.test_trial_eighteen
   `url` (gh 2.93.0, PR #154's comment, the spec-auditor); `docker ps -a --filter name=<none>`
   prints its header only (Docker 29.9.3, the spec-auditor); `gh run view <id> --exit-status`
   exits 0 on a successful run | not run: the maintainer, at Track D.
-- **Assumed** — the audit session's result event in `state/sessions/<session>.events.jsonl` holds
-  its report uncut | not run on a real audit: Track D reads it, and says so if it does not.
+- **Assumed** — an audit session's last assistant text in its transcript,
+  `state/claude/projects/-work/<session>.jsonl`, is its final reply, the report: the
+  spec-auditor checked one existing session there | not run on a real audit: Track D reads it,
+  and says so if it does not.
 - **Defect** D18.1 — found: auditor · at: audit · cause: process · made: Day 18 · catchable: self ·
   C18.1 named 16 of the 42 files C13.15 froze: the writer read C13.15's Verify line through a
   400-character cut and took the cut for the whole line (fixed in this spec-change PR).
@@ -362,8 +370,9 @@ python -m unittest driver.tests.test_trial_eighteen
   the Level 2, Level 3 and Evidence sections had no content any criterion named (fixed in this
   spec-change PR: C18.4, C18.11).
 - **Defect** D18.13 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
-  C18.1 unticked would freeze nothing between this PR's merge and the close, C13.15 being
-  replaced; C18.1 and C18.2 are ticked here (fixed in this spec-change PR).
+  C18.1 unticked would leave 13 of its first 16 files frozen by nothing between this PR's merge
+  and the close, C13.15 being replaced; C18.1 and C18.2 are ticked here (fixed in this
+  spec-change PR).
 - **Defect** D18.14 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
   Day 17's "Day 18 counts it" (a second audit of one phase end) had no criterion (fixed in this
   spec-change PR: C18.6).
@@ -371,3 +380,17 @@ python -m unittest driver.tests.test_trial_eighteen
   C18.3's fixture started an audit on "write its day spec", a step `phase_end` never audits;
   `Plan:` lines of C18.2 and C18.3 named P55, which their wording does not serve (fixed in this
   spec-change PR).
+- **Defect** D18.16 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  the first Assumed line said Phase 15's span runs "from the copy's first line"; line 133 is
+  itself Phase 14's end, so the span starts after it (fixed in this spec-change PR).
+- **Defect** D18.17 — found: auditor · at: recheck · cause: spec · made: Day 18 · catchable: auditor ·
+  the first fix took `chain-18.md` from the session's events file, which holds no report text
+  (`driver/stream.py`); it now takes the transcript's last assistant text (fixed in this
+  spec-change PR).
+- **Defect** D18.18 — found: auditor · at: recheck · cause: spec · made: Day 18 · catchable: auditor ·
+  C18.4's break (the first level 3 start set to 2) would not trip its own test, since
+  `level_3_run` still counts back from Phase 16's park; it now drops one driver merge's `by`
+  (fixed in this spec-change PR).
+- **Defect** D18.19 — found: auditor · at: recheck · cause: spec · made: Day 18 · catchable: auditor ·
+  C18.4's first fix still failed on a lowering to 1, whose starts carry no `level`, and the run
+  order named no raise back to 2 (fixed in this spec-change PR).
