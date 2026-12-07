@@ -21,32 +21,45 @@ Track D cannot start until these are done. Each goes in the record's Set-up (C18
   kit's paragraph from `bddfbb7` (the report's last line is exactly `verdict: no plan change` or
   `verdict: plan change`). At `7f8ec5d` it has only `Verdict: <one line: consistent / N findings,
   K block the phase>`, so every phase-end audit there reads `verdict: none` and parks, and level 3
-  never chains. Merge it with the driver off.
+  never chains.
+- **The kit's `spec-drift.py` in bearing (H16.1).** At `7f8ec5d` bearing's `spec-drift.py` writes
+  no `found` on its Defect lines, so `on` at level 2 or 3 refuses bearing ("spec-drift.py's JSON
+  has no days[i].defects[j].found", `driver/loop.py`'s `level_2_refusals` and `read_escapes`)
+  until bearing takes the kit's `spec-drift.py` (`70fe106`).
 - **Bearing's plan past its Day 24.** Bearing's `plan.md` ends at Phase 16 (Day 24), and its
   phases are one Day each. The run needs at least Phases 17 and 18 (Days 25 and 26), with their
   specs merged before the driver reaches them: a phase end chains only into a phase whose first
-  Day's spec has merged (P53), and a Day with no spec parks at "write its day spec". Merge plan
-  and spec pull requests with the driver off: a merge the driver did not make, inside a phase's
-  span, keeps that phase from counting (N40, `status.level_3_run`).
-- **The stop (P20).** Before the first level 2 run, stop one real step session with a `STOP`
-  issue, and keep the output of `docker ps -a --filter name=driver-<session>` taken after the
-  halt (the session and its container both gone). Stop it at level 2, on the run's first step,
-  so no step at level 1 falls in the first level 2 phase's span.
+  Day's spec has merged (P53), and a Day with no spec parks at "write its day spec".
+- **Merge with the driver off.** The bearing pull requests above, and any by hand during the run.
+  While `on` runs, the driver waits on an open pull request it did not open and writes its
+  `merged` line itself (`decide`'s "Waiting on"), which would put the maintainer's merge in a
+  phase's span; and the driver halts when its own repository changes (`driver/home.py`'s
+  `check`), so this repository's pull requests (Track A) merge and are pulled with the driver off.
+- **Track A first.** Track A merges, and this repository's `main` is pulled, before the first
+  `on`; the trial's nights then run on one driver commit, which the Set-up names, and each
+  night's `on` output is kept.
+- **The stop (P20).** On the run's first step, under `python run-steps.py on` at level 2 (not
+  `--once`, whose `start` line carries no `level`, so the phase would not count, N40), stop the
+  step session with a `STOP` issue, and keep the output of `docker ps -a --filter
+  name=driver-<session>` taken after the halt (the session and its container both gone).
 - **The order of the run.** The run log at `state/run.jsonl` has 133 lines; the last is the park
-  "park: the end of Phase 14: Day 23 starts Phase 15" (2026-11-22T00:18:44Z), and bearing's Day
-  23 spec has since merged (#156). Close that park's issue, set `"level": 2` and `"review": true`
-  in `driver.json`, and run `on` through Phase 15 (Day 23) and Phase 16 (Day 24). Phase 16's end
-  parks with its audit's report, as level 2 does whatever the verdict (P25); a phase end parked
-  at level 2 is not chained later. When `status` reads `level 3: 2 of 2 phases in a row at ...`,
-  set `"level": 3` and run `on` through Phase 17 (Day 25): its end, with `verdict: no plan
-  change`, chains into Phase 18 (Day 26), which the driver runs to its close.
+  "park: the end of Phase 14: Day 23 starts Phase 15" (2026-11-22T00:18:44Z, issue #155, still
+  open), and bearing's Day 23 spec has since merged (#156). Close #155; `driver.json` already
+  has `"level": 2` and `"review": true`. Run `on` through Phase 15 (Day 23) and Phase 16 (Day
+  24). Phase 16's end parks with its audit's report, as level 2 does whatever the verdict (P25);
+  a phase end parked at level 2 is not chained later. When `status` reads `level 3: 2 of 2
+  phases in a row at ...`, set `"level": 3` and run `on` through Phase 17 (Day 25): its end,
+  with `verdict: no plan change`, chains into Phase 18 (Day 26), which the driver runs to its
+  close.
+- **If a level 2 phase does not count** (an escape lowers the level, P54; or a merge by hand):
+  run another level 2 phase, with the next Day's plan and spec merged, until `status` reads 2 of
+  2. A lowering is a `switches.jsonl` line with a `from`, and the record names it (C18.7).
 - **If an audit names a plan change, or gives no verdict** (decided 2026-12-07): it parks. Fix
   bearing's plan as its report says, with the driver off, and go on at level 3 to the next phase
-  end, with the next Days' specs merged. A park at level 3 keeps level 3 (P54 lowers only on an
-  escape). The record names every audit and its verdict (C18.6).
+  end, with the next Days' specs merged. The record names every audit and its verdict (C18.6).
 - **The run log is kept**, as Day 14's was: the copies start at line 133 of `state/run.jsonl` (the
-  park above, so the first level 2 phase's span begins in the copy) and at line 16 of
-  `state/switches.jsonl`.
+  park above, so the first level 2 phase's span begins after a phase end in the copy) and at
+  line 16 of `state/switches.jsonl`.
 
 ## In scope
 
@@ -57,14 +70,17 @@ Decided by the maintainer on 2026-12-07, where `plan.md` and the hand-offs leave
 - H17.3: the audit's row label only (Track A). The running line and graph 11 stay out of scope.
 - An audit that names a plan change does not end the trial: the run goes on to the next phase end.
 
-- **Day 13's freeze, moved (spec change; H17.2).** C13.15's Verify diffs at `5d4f1b5` and
-  `83cf2f2` name `tests/…`, paths the 2026-12-03 move took to `driver/tests/`, where the files
-  differ from `5d4f1b5` in their root and imports. C18.1 freezes the same sixteen files at their
-  new paths since `7cf5924`, the base C17.15 uses. `driver/rules/session.md`, which C13.15 let
-  change by one line, is not in it: C14.19 and then C17.2 replaced that line's criterion.
-- **An audit's row in `status` (Track A; H17.3, P55).** In the `steps:` block a `start` line
-  whose `prefix` is `"audit"` prints `phase-end audit before <step>` where today `<step>`, the
-  next step's sentence, stands alone, so the row no longer reads as that spec step's own outcome.
+- **Day 13's freeze, moved (spec change; H17.2).** C13.15's Verify diffs at `5d4f1b5` (40 paths)
+  and `83cf2f2` (2 paths) name `tests/…` and the driver's modules at the root, paths the
+  2026-12-03 move took to `driver/tests/` and `driver/`, where they differ from `5d4f1b5` in
+  their root and imports. C18.1 freezes the same forty-two files at their new paths since
+  `7cf5924`, the base C17.15 uses; all forty-two are unchanged since then. `driver/rules/session.md`,
+  which C13.15 let change by one line, is not in it: C14.19 and then C17.2 replaced that line's
+  criterion. C18.1 and C18.2 are ticked in this spec-change PR, with their evidence, so the
+  freeze holds while Tracks A and D run (`tooling/gates/invariants.py` reads a ticked hold only).
+- **An audit's row in `status` (Track A; H17.3).** In the `steps:` block a `start` line whose
+  `prefix` is `"audit"` prints `phase-end audit before <step>` where today `<step>`, the next
+  step's sentence, stands alone, so the row no longer reads as that spec step's own outcome.
   The rest of the row is unchanged (the end's `audit: Phase <a>, verdict: <v>`, cost, refusals,
   session). A step's row and a review's row are unchanged (C18.2). Only `driver/status.py`'s
   `_steps` changes; its test is a new file, `driver/tests/test_status_audit_row.py`, since
@@ -73,14 +89,18 @@ Decided by the maintainer on 2026-12-07, where `plan.md` and the hand-offs leave
   copies, lines as written: `docs/trial/run-18.jsonl` (`state/run.jsonl` from line 133),
   `docs/trial/switches-18.jsonl` (`state/switches.jsonl` from line 16),
   `docs/trial/refusals-18.jsonl` (`state/refusals/hooks.jsonl`, the trial's dates; empty if it
-  has none) and `docs/trial/chain-18.md` (`state/chain-<session>.md` of the first `chain`
-  record). The copies end at the line that records the merge of the chained phase's closing pull
-  request; a line written later is not copied. The record has these sections, in this order:
-  Set-up, The stop, Level 2, Level 3, Phases, Audits, Merges, Parks, Refusals, The reviewer,
-  Cost, Unverified, Evidence. Its test is `driver/tests/test_trial_eighteen.py`
-  (`TrialEighteenTest`). It reads only the record and the copies, and calls `runlog`'s and
-  `status`'s functions with no `gh`, so CI can run it. The copies are data: Track D's PR may pass
-  400 lines, with an `Oversized:` line naming them.
+  has none) and `docs/trial/chain-18.md`, the report of the first `chain` record's audit: the
+  `result` of that session's result event in `state/sessions/<session>.events.jsonl`, uncut
+  (the driver removes `state/chain-<session>.md` once its comment posts, `driver/loop.py`, and
+  the comment is cut at 60,000 characters). The copies end at the line that records the merge
+  of the chained phase's closing pull request; a line written later is not copied. The record
+  has these sections, in this order: Set-up, The stop, Level 2, Level 3, Phases, Audits,
+  Merges, Parks, Refusals, The reviewer, Cost, Unverified, Evidence. Its test is
+  `driver/tests/test_trial_eighteen.py` (`TrialEighteenTest`). It reads only the record and the
+  copies, and calls `runlog`'s and `status`'s functions with no `gh`, so CI can run it. Each of
+  its assertions fails with a fixed message that names the criterion and holds no session id,
+  head, time or path (break.py refuses those): the breaks below name the message. The copies
+  are data: Track D's PR may pass 400 lines, with an `Oversized:` line naming them.
 
 ## Out of scope
 
@@ -91,13 +111,15 @@ Decided by the maintainer on 2026-12-07, where `plan.md` and the hand-offs leave
   shows as a session with no step (Day 17, Out of scope). The record says whether a night
   showed one (C18.12).
 - Graph 11 (`tooling/counts/driver-runs.py`) keying every audit session of a run log as one
-  `audit` step with no PR or park, counted open. The record quotes what graph 11 shows for the
-  trial (C18.12); a fix is a dashboard/ pull request after the close.
+  `audit` step with no PR or park, counted open. The record quotes what `driver-runs.py` counts
+  on the copy (C18.12); a fix is a dashboard/ pull request after the close.
 - `spec-drift.py` reading the kit's merges (H17.6): the maintainer's.
 - The two light area pull requests of H17.5 (`tooling/test_token_usage.py`'s move, the file map
-  graph's deletion): after Day 17's close, outside this Day (the open-Day rule).
-- `plan.md`'s Unverified items the record answers: the plan-change PR after the stop edits them,
-  not this Day.
+  graph's deletion): outside this Day (the open-Day rule).
+- `plan.md`'s Unverified items the record answers, and what `plan.md` leaves to "Day 18's stop"
+  (whether a Telegram `/merge` counts as the maintainer's merge, `plan.md` line 760; the
+  post-merge replay's count, line 902; the stop's reading, line 779): step 6 and the
+  plan-change PR after it, not this Day.
 
 ## Tracks
 
@@ -106,11 +128,12 @@ Decided by the maintainer on 2026-12-07, where `plan.md` and the hand-offs leave
 | A | | The audit's row label in `driver/status.py`: C18.3 |
 | D | | After the maintainer's runs, and after A merges: the record, its copies and its test: C18.4–C18.12 |
 
-C18.1 and C18.2 hold today's code and are proved in this spec-change PR, their breaks recorded
-in `specs/breaks/day-18.json` with `break.py --record` (D15.33). Track A depends on no run and
-is built while the trial runs. Track D quotes `status`'s rows with Track A's label, and waits for
-the chained phase's close and its evidence run. Every `new` criterion names its break, and each
-track records it with `break.py --record`. Test files, new and edited:
+C18.1 and C18.2 hold today's code and are proved and ticked in this spec-change PR, their breaks
+recorded in `specs/breaks/day-18.json` with `break.py --record` (D15.33). Track A merges before
+the trial's first `on` (Before this day). Track D quotes `status`'s rows with Track A's label,
+and waits for the chained phase's close and its evidence run. Every `new` criterion names its
+break, and each track records it with `break.py --record`; Track D's finds name the record's
+text, which its brief fixes. Test files, new and edited:
 - A: `StatusAuditRowTest` in `driver/tests/test_status_audit_row.py` (new).
 - D: `TrialEighteenTest` in `driver/tests/test_trial_eighteen.py` (new).
 
@@ -118,38 +141,38 @@ track records it with `break.py --record`. Test files, new and edited:
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
 
-- [ ] C18.1 **hold** — These files stay unchanged since `7cf5924`: `driver/tests/test_once_outcome.py`,
-      `driver/tests/test_once_run.py`, `driver/tests/test_runlog.py`,
-      `driver/tests/test_runlog_end.py`, `driver/tests/test_once_halt.py`,
-      `driver/tests/test_halt_race.py`, `driver/tests/test_once_stop.py`,
-      `driver/tests/test_session_bound.py`, `driver/tests/test_box_command.py`,
-      `driver/tests/test_status.py`, `driver/tests/test_status_trial.py`,
-      `driver/tests/test_level_2_sentence.py`, `driver/tests/test_on.py`,
-      `driver/tests/test_contract.py`, `driver/tests/test_usage_limit.py` and
-      `driver/tests/test_issues.py`: Verify's `7cf5924` diff prints nothing.
+- [x] C18.1 **hold** — The forty-two files C13.15 froze stay unchanged since `7cf5924`, at their
+      paths now: `driver/decide.py`, `driver/steps.py`, `driver/home.py` and thirty-nine test
+      files under `driver/tests/`, those Verify's first line names. Verify's `7cf5924` diff
+      prints nothing.
       Test: Verify's `git diff`.
-      Replaces: C13.15 — was: the same files under `tests/`, unchanged since `5d4f1b5` and
-      `83cf2f2`, paths the 2026-12-03 move took to `driver/tests/` (H17.2).
-      Its break, in this spec-change PR: in `driver/tests/test_on.py`, a byte added at its end.
+      Replaces: C13.15 — was: the same files under `tests/` and at the root, unchanged since
+      `5d4f1b5` and `83cf2f2`, paths the 2026-12-03 move took to `driver/` (H17.2).
+      Its break, in this spec-change PR: in `driver/tests/test_on.py`, find
+      `f"Next step: {DASHED}", f"Next step: {SECOND}"]),`, replace it with the same text and `#`.
       Plan: N31 "The result event stays the record"
-- [ ] C18.2 **hold** — A step's row and a review's row in `status`'s `steps:` block are as today:
+      Evidence: Verify's `git -c core.safecrlf=false diff --exit-code 7cf5924` line prints nothing on `main` at `9f8bc1e` (proved in this spec-change PR).
+      broken: a byte added to driver/tests/test_on.py (C18.1) → )
+- [x] C18.2 **hold** — A step's row and a review's row in `status`'s `steps:` block are as today:
       `python -m unittest driver.tests.test_status driver.tests.test_status_review
       driver.tests.test_phase_audit` passes.
       Its break, in this spec-change PR: in `driver/status.py`, find `return f"review of
       #{pulls[-1]}"`, replace `return f"review #{pulls[-1]}"`.
-      Plan: P55 "parks by reason and refusals"
+      Plan: none — the wording of `status`'s rows (H17.3); what they count is P55's, unchanged.
+      Evidence: `python -m unittest driver.tests.test_status driver.tests.test_status_review driver.tests.test_phase_audit` passes on `main` at `9f8bc1e`, Ran 21 tests, OK (proved in this spec-change PR).
+      broken: the review row's label (C18.2) → AssertionError: 'review #7' != 'review of #7'
 - [ ] C18.3 **new** — An audit's row in `status`'s `steps:` block names it as an audit. On a log
       holding a step's `start` and `end` ("Day 05 Track A: x", session `s1`), an audit's `start`
-      (`"step": "Day 06: write its day spec"`, `"prefix": "audit"`, session `a1`) with its `end`
-      (`"outcome": "audit: Phase 5, verdict: no plan change"`, `"cost_usd": 0.5`), and a second
-      audit's `start` with no `end` (session `a2`), `_steps` gives the rows
-      `  <at> Day 05 Track A: x: <outcome>, …` as today,
-      ``  <at> phase-end audit before Day 06: write its day spec: audit: Phase 5, verdict: no plan change, $0.50, refusals 0, session `a1` ``
-      and ``  <at> phase-end audit before Day 06: write its day spec: no end, $0.00, refusals 0, session `a2` ``.
-      Red today: the audit's rows start `  <at> Day 06: write its day spec: `.
+      (`"step": "Day 06: read the spec against the code, then the spec-change PR"`, `"prefix":
+      "audit"`, session `a1`) with its `end` (`"outcome": "audit: Phase 5, verdict: no plan
+      change"`, `"cost_usd": 0.5`), and a second audit's `start` with no `end` (session `a2`),
+      `_steps` gives the step's row as today,
+      ``  <at> phase-end audit before Day 06: read the spec against the code, then the spec-change PR: audit: Phase 5, verdict: no plan change, $0.50, refusals 0, session `a1` ``
+      and ``  <at> phase-end audit before Day 06: read the spec against the code, then the spec-change PR: no end, $0.00, refusals 0, session `a2` ``.
+      Red today: the audit's rows start `  <at> Day 06: read the spec against the code, then the spec-change PR: `.
       Test: `StatusAuditRowTest.test_audit_row_named`, `StatusAuditRowTest.test_audit_with_no_end`.
-      Plan: P55 "parks by reason and refusals"
       Its break: in `driver/status.py`'s `_steps`, the audit's label put back to `start.get("step")`.
+      Plan: none — the wording of one row (H17.3).
 - [ ] C18.4 **new** — The trial ran at level 2, then at level 3. The test builds a temporary state
       folder from the copies (`run-18.jsonl` as `run.jsonl`, `switches-18.jsonl` as
       `switches.jsonl`, `refusals-18.jsonl` as `refusals/hooks.jsonl`), never `docs/trial`, and
@@ -158,36 +181,45 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       step, with no end", or a `halt` line of `switches-18.jsonl` names its session. Every
       `merged` and `closed` line's `pr` is named by an earlier `wait` line. Every step `start`
       (no `prefix` `review` or `audit`) carries `"level"` 2 or 3; the copy holds at least one
-      with 3, and every one with 2 comes before the first with 3 ("level 3 from:", the Set-up).
-      `status.level_3_run` on the copy's lines before "level 3 from:" gives 2. Every `merged`
-      line with `"by": "driver"` comes after a `review` line for its `pr` with `"blockers": 0`.
+      with 3, and every one with 2 comes before the first with 3 ("level 3 from:", the Set-up)
+      or after a `switches-18.jsonl` line with a `from` (a lowering). `status.level_3_run` on
+      the copy's lines before "level 3 from:" gives 2, and the Level 2 section quotes `status`'s
+      `level 3:` line on them and names each counted phase with its Day. The Level 3 section
+      names each phase run at level 3 and how its end came out (chained, or parked and why).
+      Every `merged` line with `"by": "driver"` comes after a `review` line for its `pr` with
+      `"blockers": 0`.
       Red today: `docs/trial/run-18.jsonl` does not exist.
       Test: `TrialEighteenTest.test_run_log_is_a_level_3_trial`.
+      Its break: the first `"level": 3` start line's level changed to 2 (the find names that
+      line's session) → "C18.4: level_3_run before level 3 from".
       Plan: N40 "counted by `status`"; N43 "the level 3 trial's day closed with its evidence replay green"
-      Its break: the copy's first `"level": 3` changed to 2.
 - [ ] C18.5 **new** — The driver started a phase. The copy holds at least one `chain` record whose
       line is `chain: the end of Phase <a>: Day <NN> starts Phase <b>`, and its session is an
       audit's whose `end` outcome is `audit: Phase <a>, verdict: no plan change`. The first step
       `start` after that record has a `step` that starts `Day <NN>`, with no park line between
-      them. `docs/trial/chain-18.md` is that audit's report: its last line is `verdict: no plan
-      change`. The record's Phases section names, for each `chain` record, its line, its session,
-      its time and the URL of its comment on the run's issue
+      them. The last non-empty line of `docs/trial/chain-18.md`, stripped, is `verdict: no plan
+      change`. The record's Phases section names, for each `chain` record, its line, its
+      session, its time and the URL of its comment on the run's issue
       (`https://github.com/Yusuprozimemet/bearing/issues/<n>#issuecomment-<digits>`, from
       `gh issue view <n> --repo Yusuprozimemet/bearing --json comments`), or "no comment" with
       the reason.
       Red today: `docs/trial/chain-18.md` does not exist.
       Test: `TrialEighteenTest.test_phase_started`, `TrialEighteenTest.test_every_chain_named`.
+      Its break: the chain report's last line changed to `verdict: plan change` → "C18.5: the
+      chain's report does not end with no plan change".
       Plan: P53 "the driver starts the next phase when the plan-auditor names no plan change in its report's verdict line and that phase's specs have merged"; N43 "every phase the driver started"
-      Its break: the chain report's last line changed to `verdict: plan change`.
 - [ ] C18.6 **new** — The record's Audits section names every audit `start` of the copy: its
-      time, its session and its `end`'s outcome, or "no end". It quotes `status`'s
-      `phase-end audits:`, `phases chained:` and `audits with no findings:` lines as they come
-      out on the copy, or says the line is not printed (`status` prints none at 0), and the
-      `steps:` rows of the audits, with Track A's label.
+      time, its session and its `end`'s outcome, or "no end"; and, for each phase end, how many
+      audits ran on it (more than one when a park issue failed to open and the next `on` ran
+      the audit again, Day 17's Out of scope). It quotes `status`'s `phase-end audits:`,
+      `phases chained:` and `audits with no findings:` lines as they come out on the copy, or
+      says the line is not printed (`status` prints none at 0), and the `steps:` rows of the
+      audits, with Track A's label.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_every_audit_named`.
+      Its break: one audit's session removed from the Audits section → "C18.6: an audit start
+      not named".
       Plan: P25 "the driver parks with the report until level 3"; P37 "the run log counts how often"
-      Its break: one audit's session removed from the record.
 - [ ] C18.7 **new** — The record names every merge the driver made (Merges: each `"by": "driver"`
       line's pull request, time and head), every merge it did not make (`merged by hand: #<n>`,
       for each `merged` line with no `by`), every park (Parks: its time and line, and `status`'s
@@ -199,77 +231,143 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_every_merge_named`, `TrialEighteenTest.test_every_park_named`,
       `TrialEighteenTest.test_every_refusal_named`, `TrialEighteenTest.test_sections_in_order`.
+      Its break: one driver merge's pull request removed from Merges → "C18.7: a driver merge
+      not named".
       Plan: N43 "every merge it made, every park and every refusal"; N28 "this repository's refusals.json on the dashboard-data branch"; P54 "The driver goes back one level on an escape"
-      Its break: one driver merge's pull request removed from Merges.
 - [ ] C18.8 **new** — The reviewer section names each `review` line of the copy: its pull request,
       its head, its blocker count, and the reviewer's PR comment's URL from `gh pr view <n>
       --repo Yusuprozimemet/bearing --json comments` (the comment whose body starts "review of
       `<head>` (session `<session>`)"), or "no comment" with the reason.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_every_review_named`.
+      Its break: one review's pull request removed from the section → "C18.8: a review not
+      named".
       Plan: N35 "The reviewer's findings go in one comment on the pull request"
-      Its break: one review's pull request removed from the section.
 - [ ] C18.9 **new** — The Cost section holds `status`'s `cost:` line and `_reviewer`'s line as they
       come out on the copy (the test calls them), and `status._cost` on the copy's lines before
       "level 3 from:" and at or after it, as `level 2 alone:` and `level 3 alone:` lines. Beside
       them it quotes the baseline, $1.86 per merged pull request, and Day 14's `level 2 alone:
       $2.77, merged pull requests 2, $1.38 each (baseline $1.86)` (the test finds that line in
-      `docs/trial/day-14.md`). It quotes the two sides of `python tooling/token-usage.py
+      `docs/trial/day-14.md`). It quotes the "after" side of `python tooling/token-usage.py
       --compare --transcripts <an empty folder> --repo ../bearing --container
-      state/claude/projects --split <the local date of "level 3 from:">`, and for each side the
-      replies per merged pull request beside 34.4.
+      state/claude/projects --split <the local date of the trial's first level 2 start>`, and
+      its replies per merged pull request beside 34.4. `--split` takes a date, so that side
+      holds the trial's level 2 and level 3 together; the "before" side, from 2026-11-02, holds
+      the Day 8 and Day 14 trials, and is not quoted.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_cost_follows_the_copy`.
+      Its break: the `cost:` line's dollars changed by one cent → "C18.9: cost line differs
+      from status".
       Plan: P55 "An unattended run should not raise $1.86 per merged pull request or 34.4 replies per merged pull request, with the reviewer session counted in"
-      Its break: the `cost:` line's dollars changed by one cent.
 - [ ] C18.10 **new** — The stop. The record's The stop section names the `STOP` issue's number,
       the `halt` line of `switches-18.jsonl` that names the stopped session, that session's
       `start` line in the copy, and the copy's lines for it after the halt (none, or a park);
-      and quotes `docker ps -a --filter name=driver-<session>`, run after the halt, printing no
-      container. The stopped `start` carries `"level": 2`.
+      and quotes `docker ps -a --filter name=driver-<session>`, run after the halt, printing its
+      header and no container. The stopped `start` carries `"level": 2`.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_stop_named`.
+      Its break: the stopped session's id changed in the record → "C18.10: the halted session
+      not named".
       Plan: P20 "an issue whose title starts with `STOP`"
-      Its break: the stopped session's id changed in the record.
-- [ ] C18.11 **new** — The Set-up names: the driver's `main`; bearing's commit that took the verdict
-      line, with `git show <sha>:.claude/agents/plan-auditor.md | grep -n "verdict: no plan
-      change"` quoted; bearing's plan's last Day before and after the extension; `driver.json`'s
-      keys at each level; "level 2 from:" and "level 3 from:", each the `at` of the first step
-      `start` with that level; and the chained phase's closing pull request with its evidence
-      run: `gh run view <id> --repo Yusuprozimemet/bearing --exit-status` exit 0, quoted.
+- [ ] C18.11 **new** — The Set-up names: the driver's `main` the nights ran on; bearing's commit
+      that took the verdict line, with `git show <sha>:.claude/agents/plan-auditor.md | grep -n
+      "verdict: no plan change"` quoted, and the one that took the kit's `spec-drift.py`
+      (H16.1); bearing's plan's last Day before and after the extension; `driver.json`'s keys at
+      each level; "level 2 from:" and "level 3 from:", each the `at` of the first step `start`
+      with that level. The Evidence section names the chained phase's closing pull request and
+      its evidence run: `gh run view <id> --repo Yusuprozimemet/bearing --exit-status`, exit 0,
+      quoted, and the command that makes each other section's quotes.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_set_up_follows_the_copy`.
+      Its break: "level 3 from:" moved one second → "C18.11: level 3 from is not the first level
+      3 start".
       Plan: N43 "the level 3 trial's day closed with its evidence replay green"
-      Its break: "level 3 from:" moved one second.
 - [ ] C18.12 **new** — Unverified names each path H17.4 left untested, each with the copy's line
       that ran it or "not run in the trial": a real session's `PARK: the audit found nothing`;
-      `on` reaching a phase end after a step of the same run; a halt during an audit; a chain
-      record posted on a run's issue that `once.begin` opened later. It says whether `status`'s
-      `in progress:` line showed a running audit (Out of scope), and quotes graph 11's step for
-      the trial's audits from the page built after Track D's merge, or says why not.
+      `on` reaching a phase end after a step of the same run (`loop.py`'s `record` branch); a
+      halt during an audit (`audit.py`'s `halted_after`); a STOP's `-9` off Linux; a chained
+      step that parks or ends before any run's issue opens; the chain comment posted right away
+      and from `open_record`; `--dry-run` with a chain record; the comment's `timed out` and
+      `exited <code>` wording; `level_3_run`'s de-duplication of a park and a chain of one phase
+      end; and the `line == step.line` guard. It says whether `status`'s `in progress:` line
+      showed a running audit (Out of scope), and quotes what `python tooling/counts/driver-runs.py
+      --state <the copy's temporary folder> --out <a scratch file>` counts for the trial's
+      audits, run before Track D's PR.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_unverified_names_each_path`.
+      Its break: one path's line removed → "C18.12: an H17.4 path not named".
       Plan: none — what the trial did not reach; a test of each is a later Day's.
-      Its break: one path's line removed.
 
 ## Verify
 ```bash
-git -c core.safecrlf=false diff --exit-code 7cf5924 -- driver/tests/test_once_outcome.py driver/tests/test_once_run.py driver/tests/test_runlog.py driver/tests/test_runlog_end.py driver/tests/test_once_halt.py driver/tests/test_halt_race.py driver/tests/test_once_stop.py driver/tests/test_session_bound.py driver/tests/test_box_command.py driver/tests/test_status.py driver/tests/test_status_trial.py driver/tests/test_level_2_sentence.py driver/tests/test_on.py driver/tests/test_contract.py driver/tests/test_usage_limit.py driver/tests/test_issues.py
+git -c core.safecrlf=false diff --exit-code 7cf5924 -- driver/tests/test_once_outcome.py driver/tests/test_once_run.py driver/tests/test_runlog.py driver/tests/test_runlog_end.py driver/tests/test_once_halt.py driver/tests/test_halt_race.py driver/tests/test_once_stop.py driver/tests/test_session_bound.py driver/tests/test_box_command.py driver/tests/test_status.py driver/tests/test_status_trial.py driver/tests/test_level_2_sentence.py driver/tests/test_on.py driver/tests/test_contract.py driver/tests/test_decide.py driver/tests/test_dry_run.py driver/tests/test_steps.py driver/tests/test_tree.py driver/tests/test_config.py driver/tests/test_encoding.py driver/tests/test_halt.py driver/tests/test_halt_report.py driver/tests/test_home.py driver/tests/test_hooks.py driver/tests/test_off.py driver/tests/test_once_park_issues.py driver/tests/test_once_parks.py driver/tests/test_preflight.py driver/tests/test_recovery_table.py driver/tests/test_lock_takeover.py driver/decide.py driver/steps.py driver/home.py driver/tests/test_failures.py driver/tests/test_runlog_fix.py driver/tests/test_wait.py driver/tests/test_kit_copy.py driver/tests/test_lock.py driver/tests/test_live_cli.py driver/tests/test_live_once.py driver/tests/test_usage_limit.py driver/tests/test_issues.py
 python -m unittest driver.tests.test_status driver.tests.test_status_review driver.tests.test_phase_audit
 python -m unittest driver.tests.test_status_audit_row
 python -m unittest driver.tests.test_trial_eighteen
 ```
 
 ## Notes
-- The chain cannot come at Phase 16's end. That end parks at level 2 (P25), and a park closed
-  later lets the run go on without a chain record. So level 3 runs Phase 17 and chains at its
-  end: bearing needs Days 25 and 26, not only "past its Day 24" (`plan.md`, Day 18).
-- The stop at level 2 keeps the count: a step at level 1 inside Phase 15's span would keep that
-  phase from counting (N40), and the trial would need a third level 2 phase.
-- **Assumed** — `status.level_3_run` counts a phase's span from the copy's first line when no
-  phase end comes before it, so a copy starting at line 133 (Phase 14's end park) gives Phase
-  15 its span: `driver/status.py`'s comment at `level_3_run` ("from the log's first line") |
-  not run on a real log: Track D's test runs it on the copy.
-- **Assumed** — the driver reaching a closed phase-end park issue from before Day 17 (line 133)
-  runs no audit for it and goes on to Day 23's first track | not run: the maintainer's first
-  `on` shows it, and the record's Audits section says so.
+- The chain cannot come at Phase 16's end. That end parks at level 2 (P25), and a closed park
+  answers the phase end (`driver/once.py`), so no chain follows it. So level 3 runs Phase 17 and
+  chains at its end: bearing needs Days 25 and 26, not only "past its Day 24" (`plan.md`, Day
+  18). My choice, not asked; so is stopping the session at level 2.
+- **Assumed** — `status.level_3_run` gives Phase 15 its span from the line after Phase 14's end
+  park, line 133 of `state/run.jsonl` and the copy's first line: the spec-auditor ran it on line
+  133 and a stand-in Phase 15 (a stopped level 2 start, its no-end park, a driver merge, an
+  audit, the end park) and Phase 16 → 2, the phase given as an int or a string.
+- **Assumed** — a closed phase-end park from before Day 17 (#155, line 133) runs no audit at the
+  next `on`: `driver/once.py`'s check and `OnceParksTest.test_phase_end_answered` | the
+  maintainer's first `on` shows it; the Audits section says so.
+- **Assumed** — `gh issue view` and `gh pr view` with `--json comments` give each comment's
+  `url` (gh 2.93.0, PR #154's comment, the spec-auditor); `docker ps -a --filter name=<none>`
+  prints its header only (Docker 29.9.3, the spec-auditor); `gh run view <id> --exit-status`
+  exits 0 on a successful run | not run: the maintainer, at Track D.
+- **Assumed** — the audit session's result event in `state/sessions/<session>.events.jsonl` holds
+  its report uncut | not run on a real audit: Track D reads it, and says so if it does not.
+- **Defect** D18.1 — found: auditor · at: audit · cause: process · made: Day 18 · catchable: self ·
+  C18.1 named 16 of the 42 files C13.15 froze: the writer read C13.15's Verify line through a
+  400-character cut and took the cut for the whole line (fixed in this spec-change PR).
+- **Defect** D18.2 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  Before this day missed H16.1, bearing's `spec-drift.py` with no `found`, which makes `on`
+  refuse bearing at level 2 and 3 (fixed in this spec-change PR).
+- **Defect** D18.3 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  Track A was to be "built while the trial runs", but the driver halts when its own repository
+  changes (`driver/home.py`); Track A now merges before the first `on` (fixed in this
+  spec-change PR).
+- **Defect** D18.4 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  `chain-18.md` was to copy `state/chain-<session>.md`, which `driver/loop.py` removes once its
+  comment posts; it now copies the audit's result event (fixed in this spec-change PR).
+- **Defect** D18.5 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  C18.12 quoted graph 11 from the page built after Track D's own merge, which Track D's PR
+  cannot hold; it now quotes `driver-runs.py` run on the copy (fixed in this spec-change PR).
+- **Defect** D18.6 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  five breaks changed a session id, head or time, which the test would print and break.py
+  refuses; each now names a fixed failure message (fixed in this spec-change PR).
+- **Defect** D18.7 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  the stop did not say `on`: under `--once` its `start` line has no `level`, and Phase 15 would
+  not count (fixed in this spec-change PR).
+- **Defect** D18.8 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  "driver off" gave a wrong reason (a hand merge with the driver off writes no `merged` line);
+  the reasons are the wait on an open pull request and the driver's own home (fixed in this
+  spec-change PR).
+- **Defect** D18.9 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  C18.4 failed on a legitimate lowering (a level 2 start after level 3), and the run order had no
+  step for a level 2 phase that does not count (fixed in this spec-change PR).
+- **Defect** D18.10 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  C18.9 read `--split` as splitting level 2 from level 3; it takes a date (fixed in this
+  spec-change PR).
+- **Defect** D18.11 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  C18.12 named 4 of H17.4's untested paths (fixed in this spec-change PR).
+- **Defect** D18.12 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  the Level 2, Level 3 and Evidence sections had no content any criterion named (fixed in this
+  spec-change PR: C18.4, C18.11).
+- **Defect** D18.13 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  C18.1 unticked would freeze nothing between this PR's merge and the close, C13.15 being
+  replaced; C18.1 and C18.2 are ticked here (fixed in this spec-change PR).
+- **Defect** D18.14 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  Day 17's "Day 18 counts it" (a second audit of one phase end) had no criterion (fixed in this
+  spec-change PR: C18.6).
+- **Defect** D18.15 — found: auditor · at: audit · cause: spec · made: Day 18 · catchable: self ·
+  C18.3's fixture started an audit on "write its day spec", a step `phase_end` never audits;
+  `Plan:` lines of C18.2 and C18.3 named P55, which their wording does not serve (fixed in this
+  spec-change PR).
