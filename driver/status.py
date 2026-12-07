@@ -358,9 +358,13 @@ def _steps(records, late=()):
         cost = sum(_number(r.get("cost_usd")) for r in ends)
         refusals = sum(_number(r.get("denials")) for r in ends)
         refusals += sum(1 for item in late if item["session"] == session)
-        label = (
-            _review_of(records, session) if start.get("prefix") == "review" else start.get("step")
-        )
+        if start.get("prefix") == "review":
+            label = _review_of(records, session)
+        elif start.get("prefix") == "audit":
+            # An audit's start line carries the step it audits before, not a step of its own.
+            label = f"phase-end audit before {start.get('step')}"
+        else:
+            label = start.get("step")
         lines.append(
             f"  {start.get('at')} {label}: {outcome}, ${cost:.2f}, "
             f"refusals {refusals}, session `{session}`"
