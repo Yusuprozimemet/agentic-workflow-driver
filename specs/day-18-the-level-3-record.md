@@ -52,8 +52,8 @@ Track D cannot start until these are done. Each goes in the record's Set-up (C18
   with `verdict: no plan change`, chains into Phase 18 (Day 26), which the driver runs to its
   close.
 - **If a level 2 phase does not count** (an escape lowers the level, P54; or a merge by hand):
-  after a lowering to 1, raise the level back to 2 (`run-steps.py raise`, a raise line in the
-  switch log), then run another level 2 phase, with the next Day's plan and spec merged, until
+  after a lowering to 1, raise the level back to 2 (`run-steps.py raise`, which writes a raise
+  line: `"event": "level"`, `"by": "maintainer"` and no `from`, `driver/switches.py`'s `lift`), then run another level 2 phase, with the next Day's plan and spec merged, until
   `status` reads 2 of 2. A lowering is a `switches.jsonl` line with a `from`, and the record
   names it and each raise (C18.7).
 - **If an audit names a plan change, or gives no verdict** (decided 2026-12-07): it parks. Fix
@@ -184,7 +184,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       step, with no end", or a `halt` line of `switches-18.jsonl` names its session. Every
       `merged` and `closed` line's `pr` is named by an earlier `wait` line. Every step `start`
       (no `prefix` `review` or `audit`) carries `"level"` 2 or 3, except one with no `level`
-      between a lowering to 1 and the next raise line of `switches-18.jsonl` (`driver/loop.py`
+      between a lowering to 1 and the next raise line of `switches-18.jsonl` (no `from`) (`driver/loop.py`
       writes no level at 1); the copy holds at least one with 3, the first of them at the Set-up's
       "level 3 from:", and every one with 2 comes before it or after a `switches-18.jsonl` line
       with a `from` (a lowering). `status.level_3_run` on
@@ -195,8 +195,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `"blockers": 0`.
       Red today: `docs/trial/run-18.jsonl` does not exist.
       Test: `TrialEighteenTest.test_run_log_is_a_level_3_trial`.
-      Its break: one driver `merged` line in Phase 15's span loses its `"by": "driver"` (the find
-      names that line's pull request), so that phase no longer counts → "C18.4: level_3_run
+      Its break: one driver `merged` line in the span of the older of the two phases the Level 2
+      section counts loses its `"by": "driver"` (the find is the whole line), so that phase no
+      longer counts → "C18.4: level_3_run
       before level 3 from is not 2".
       Plan: N40 "counted by `status`"; N43 "the level 3 trial's day closed with its evidence replay green"
 - [ ] C18.5 **new** — The driver started a phase. The copy holds at least one `chain` record whose
@@ -231,8 +232,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       for each `merged` line with no `by`), every park (Parks: its time and line, and `status`'s
       "parks by reason" lines on the copy), every refusal (Refusals: each `refused` entry's tool
       and input, each line of `refusals-18.jsonl`, and the `refusals.json` rows on the
-      `dashboard-data` branch for the trial's dates, quoted), and every lowering (each
-      `switches-18.jsonl` line with a `from`, or "no lowering"). The sections come in the order
+      `dashboard-data` branch for the trial's dates, quoted), every lowering (each
+      `switches-18.jsonl` line with a `from`, or "no lowering") and every raise (each `"event":
+      "level"` line with no `from`, or "no raise"). The sections come in the order
       In scope gives.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_every_merge_named`, `TrialEighteenTest.test_every_park_named`,
