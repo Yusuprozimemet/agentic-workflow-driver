@@ -383,5 +383,5 @@
 {"date":"2026-12-07","day":18,"model":"claude-opus-5-5","agent":"spec-auditor","part":"day","part_day":18,"input":224,"cache_write":374454,"cache_read":13040388,"output":71126,"replies":110,"bash":92,"cut":0,"reads":18,"whole":1,"cost":5.9038,"cost_past_150k":2.84},
 {"date":"2026-12-07","day":18,"model":"claude-opus-5-5","agent":"track-reviewer","part":"day","part_day":18,"input":64,"cache_write":103974,"cache_read":1324846,"output":17673,"replies":32,"bash":33,"cut":3,"reads":0,"whole":0,"cost":1.1386,"cost_past_150k":0},
 {"date":"2026-12-08","day":null,"model":"claude-fable-5-2","agent":"main","part":"main","part_day":null,"input":24,"cache_write":52671,"cache_read":717295,"output":6816,"replies":10,"bash":6,"cut":0,"reads":0,"whole":0,"cost":1.259,"cost_past_150k":0},
-{"date":"2026-12-08","day":null,"model":"claude-opus-5-5","agent":"main","part":"main","part_day":null,"input":576,"cache_write":652212,"cache_read":23215352,"output":94174,"replies":253,"bash":180,"cut":0,"reads":8,"whole":0,"cost":11.7466,"cost_past_150k":0.4392}
+{"date":"2026-12-08","day":null,"model":"claude-opus-5-5","agent":"main","part":"main","part_day":null,"input":742,"cache_write":779374,"cache_read":30132514,"output":117890,"replies":322,"bash":222,"cut":2,"reads":8,"whole":0,"cost":14.6223,"cost_past_150k":0.4392}
 ]
