@@ -14,6 +14,10 @@ where they live now (H17.2). Day 18 is Phase 3's last Day and a stopping point: 
 step 6 runs the plan-auditor on the whole plan and the three end-of-phase auditors (`plan.md`,
 Phase 3, "Stopping points"; N43, N44).
 
+The trial did not reach level 3 (Notes, "Departure, 2026-12-08"): an escape lowered the level to
+1 before its first level 2 phase ended, and nothing raised it. C18.4, C18.5, C18.9 and C18.11 record what
+the run did instead; the level 3 Day N43 asks for is a hand-off to the plan-change PR after step 6.
+
 ## Before this day (the maintainer's)
 Track D cannot start until these are done. Each goes in the record's Set-up (C18.11).
 
@@ -91,12 +95,14 @@ Decided by the maintainer on 2026-12-07, where `plan.md` and the hand-offs leave
   copies, lines as written: `docs/trial/run-18.jsonl` (`state/run.jsonl` from line 133),
   `docs/trial/switches-18.jsonl` (`state/switches.jsonl` from line 16),
   `docs/trial/refusals-18.jsonl` (`state/refusals/hooks.jsonl`, the trial's dates; empty if it
-  has none) and `docs/trial/chain-18.md`, the report of the first `chain` record's audit: the
-  last assistant text of its transcript, `state/claude/projects/-work/<session>.jsonl`, uncut.
+  has none) and `docs/trial/chain-18.md`, the report of the trial's one phase-end audit (Phase
+  15's; the run wrote no `chain` record, C18.5): the last assistant text of its transcript, `state/claude/projects/-work/<session>.jsonl`, uncut.
   The driver removes `state/chain-<session>.md` once its comment posts (`driver/loop.py`), the
   comment is cut at 60,000 characters, and `state/sessions/<session>.events.jsonl` holds no
-  report text (`driver/stream.py` writes `at` and `kind` only, for a result). The copies end at the line that records the merge
-  of the chained phase's closing pull request; a line written later is not copied. The record
+  report text (`driver/stream.py` writes `at` and `kind` only, for a result). The copies end at the run's last line, its park
+  `park: every day is done` (line 242 of `state/run.jsonl`; `state/switches.jsonl` to line 34, its last line before
+  that park);
+  a line written later is not copied. The record
   has these sections, in this order: Set-up, The stop, Level 2, Level 3, Phases, Audits,
   Merges, Parks, Refusals, The reviewer, Cost, Unverified, Evidence. Its test is
   `driver/tests/test_trial_eighteen.py` (`TrialEighteenTest`). It reads only the record and the
@@ -134,7 +140,8 @@ Decided by the maintainer on 2026-12-07, where `plan.md` and the hand-offs leave
 C18.1 and C18.2 hold today's code and are proved and ticked in this spec-change PR, their breaks
 recorded in `specs/breaks/day-18.json` with `break.py --record` (D15.33). Track A merges before
 the trial's first `on` (Before this day). Track D quotes `status`'s rows with Track A's label,
-and waits for the chained phase's close and its evidence run. Every `new` criterion names its
+and starts after the run's last park (`park: every day is done`; no phase chained, Notes,
+"Departure, 2026-12-08"). Every `new` criterion names its
 break, and each track records it with `break.py --record`; Track D's finds name the record's
 text, which its brief fixes. Test files, new and edited:
 - A: `StatusAuditRowTest` in `driver/tests/test_status_audit_row.py` (new).
@@ -176,45 +183,46 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `StatusAuditRowTest.test_audit_row_named`, `StatusAuditRowTest.test_audit_with_no_end`.
       Its break: in `driver/status.py`'s `_steps`, the audit's label put back to `start.get("step")`.
       Plan: none — the wording of one row (H17.3).
-- [ ] C18.4 **new** — The trial ran at level 2, then at level 3. The test builds a temporary state
+- [ ] C18.4 **new** — The trial ran at level 2 until an escape lowered it to 1, and no step ran
+      at level 3. The test builds a temporary state
       folder from the copies (`run-18.jsonl` as `run.jsonl`, `switches-18.jsonl` as
       `switches.jsonl`, `refusals-18.jsonl` as `refusals/hooks.jsonl`), never `docs/trial`, and
       calls `runlog.read` and `status`'s functions on it. `runlog.read` gives no reason. Every
       `start` line has an `end` line, or a later park "the run log names session `<id>` for this
       step, with no end", or a `halt` line of `switches-18.jsonl` names its session. Every
-      `merged` and `closed` line's `pr` is named by an earlier `wait` line. Every step `start`
-      (no `prefix` `review` or `audit`) carries `"level"` 2 or 3, except one with no `level`
-      between a lowering to 1 and the next raise line of `switches-18.jsonl` (no `from`) (`driver/loop.py`
-      writes no level at 1); the copy holds at least one with 3, the first of them at the Set-up's
-      "level 3 from:", and every one with 2 comes before it or after a `switches-18.jsonl` line
-      with a `from` (a lowering). `status.level_3_run` on
-      the copy's lines before "level 3 from:" gives 2, and the Level 2 section quotes `status`'s
-      `level 3:` line on them and names each counted phase with its Day. The Level 3 section
-      names each phase run at level 3 and how its end came out (chained, or parked and why).
-      Every `merged` line with `"by": "driver"` comes after a `review` line for its `pr` with
-      `"blockers": 0`.
+      `merged` and `closed` line's `pr` is named by an earlier `wait` line. No `start` line
+      carries `"level": 3`. `switches-18.jsonl` holds exactly one lowering (a line with a
+      `from`: `"from": 2`, `"level": 1`, `"escapes": ["D23.4"]`) and no raise (an `"event":
+      "level"` line with no `from`) after it. Every step `start` (no `prefix` `review` or
+      `audit`) before the lowering's `at` carries `"level": 2`, and every one after it carries no
+      `level` (`driver/loop.py` writes no level at 1). `status.level_3_run` on the copy gives 0,
+      and the Level 2 section quotes `status`'s `level 3:` line on the copy, names Phase 15 (Day
+      23) as the one phase run at level 2, and says why it does not count: the lowering falls in
+      its span. The Level 3 section says no step ran at level 3, and why: the lowering, no raise
+      (D18.21), and no audit at the ends of Phases 16 and 17 (D18.20). Every `merged` line with
+      `"by": "driver"` comes after a `review` line for its `pr` with `"blockers": 0`.
       Red today: `docs/trial/run-18.jsonl` does not exist.
-      Test: `TrialEighteenTest.test_run_log_is_a_level_3_trial`.
-      Its break: one driver `merged` line in the span of the older of the two phases the Level 2
-      section counts loses its `"by": "driver"` (the find is the whole line), so that phase no
-      longer counts → "C18.4: level_3_run
-      before level 3 from is not 2".
-      Plan: N40 "counted by `status`"; N43 "the level 3 trial's day closed with its evidence replay green"
-- [ ] C18.5 **new** — The driver started a phase. The copy holds at least one `chain` record whose
-      line is `chain: the end of Phase <a>: Day <NN> starts Phase <b>`, and its session is an
-      audit's whose `end` outcome is `audit: Phase <a>, verdict: no plan change`. The first step
-      `start` after that record has a `step` that starts `Day <NN>`, with no park line between
-      them. The last non-empty line of `docs/trial/chain-18.md`, stripped, is `verdict: no plan
-      change`. The record's Phases section names, for each `chain` record, its line, its
-      session, its time and the URL of its comment on the run's issue
-      (`https://github.com/Yusuprozimemet/bearing/issues/<n>#issuecomment-<digits>`, from
-      `gh issue view <n> --repo Yusuprozimemet/bearing --json comments`), or "no comment" with
-      the reason.
+      Test: `TrialEighteenTest.test_run_log_is_the_trial`.
+      Its break: in `docs/trial/switches-18.jsonl`, find `"escapes": ["D23.4"], "from": 2}`,
+      replace `"escapes": ["D23.4"]}`, so the line becomes a raise and the copy holds no lowering
+      → "C18.4: not exactly one lowering" (the test counts the lowerings before it checks for a
+      raise and before `level_3_run`, which the break takes to 1).
+      Plan: N40 "counted by `status`"; P54 "The driver goes back one level on an escape"
+- [ ] C18.5 **new** — The driver started no phase, and the record says why. The copy holds no
+      `chain` record and exactly one audit `start` (`"prefix": "audit"`); that audit's `end`
+      outcome is `audit: Phase 15, verdict: no plan change`, and the copy's next line is the park
+      `park: the end of Phase 15: Day 24 starts Phase 16` (below level 3 a phase end parks
+      whatever the verdict, P25). The last non-empty line of `docs/trial/chain-18.md`, that
+      audit's report, stripped, is `verdict: no plan change`. The record's Phases section names
+      each phase the run reached, Phases 15 to 18 (Days 23 to 26), with the level its steps ran
+      at and how its end came out: parked after its audit (15), no audit because its next Day's
+      spec step had merged before the run (16 and 17, C01.3, D18.20), or `park: every day is
+      done` (18).
       Red today: `docs/trial/chain-18.md` does not exist.
-      Test: `TrialEighteenTest.test_phase_started`, `TrialEighteenTest.test_every_chain_named`.
-      Its break: the chain report's last line changed to `verdict: plan change` → "C18.5: the
-      chain's report does not end with no plan change".
-      Plan: P53 "the driver starts the next phase when the plan-auditor names no plan change in its report's verdict line and that phase's specs have merged"; N43 "every phase the driver started"
+      Test: `TrialEighteenTest.test_no_phase_started`, `TrialEighteenTest.test_every_phase_named`.
+      Its break: the report's last line changed to `verdict: plan change` → "C18.5: the audit's
+      report does not end with no plan change".
+      Plan: P25 "the driver parks with the report until level 3"; N43 "every phase the driver started"
 - [ ] C18.6 **new** — The record's Audits section names every audit `start` of the copy: its
       time, its session and its `end`'s outcome, or "no end"; and, for each phase end, how many
       audits ran on it (more than one when a park issue failed to open and the next `on` ran
@@ -230,7 +238,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
 - [ ] C18.7 **new** — The record names every merge the driver made (Merges: each `"by": "driver"`
       line's pull request, time and head), every merge it did not make (`merged by hand: #<n>`,
       for each `merged` line with no `by`), every park (Parks: its time and line, and `status`'s
-      "parks by reason" lines on the copy), every refusal (Refusals: each `refused` entry's tool
+      "parks by reason" lines on the copy; and each `halt` line of `switches-18.jsonl`, the
+      STOP's too, by its `at` and `why`; `test_every_park_named` reads the Parks section only, and
+      fails "C18.7: a halt not named" on one left out, its break the 21:04:25Z halt removed from
+      Parks), every refusal (Refusals: each `refused` entry's tool
       and input, each line of `refusals-18.jsonl`, and the `refusals.json` rows on the
       `dashboard-data` branch for the trial's dates, quoted), every lowering (each
       `switches-18.jsonl` line with a `from`, or "no lowering") and every raise (each `"event":
@@ -253,14 +264,15 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Plan: N35 "The reviewer's findings go in one comment on the pull request"
 - [ ] C18.9 **new** — The Cost section holds `status`'s `cost:` line and `_reviewer`'s line as they
       come out on the copy (the test calls them), and `status._cost` on the copy's lines before
-      "level 3 from:" and at or after it, as `level 2 alone:` and `level 3 alone:` lines. Beside
+      the Set-up's "lowered at:" and at or after it, as `level 2 alone:` and `level 1 alone:`
+      lines. Beside
       them it quotes the baseline, $1.86 per merged pull request, and Day 14's `level 2 alone:
       $2.77, merged pull requests 2, $1.38 each (baseline $1.86)` (the test finds that line in
       `docs/trial/day-14.md`). It quotes the "after" side of `python tooling/token-usage.py
       --compare --transcripts <an empty folder> --repo ../bearing --container
       state/claude/projects --split <the local date of the trial's first level 2 start>`, and
       its replies per merged pull request beside 34.4. `--split` takes a date, so that side
-      holds the trial's level 2 and level 3 together; the "before" side, from 2026-11-02, holds
+      holds the trial's level 2 and level 1 together; the "before" side, from 2026-11-02, holds
       the Day 8 and Day 14 trials, and is not quoted.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_cost_follows_the_copy`.
@@ -281,15 +293,18 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       that took the verdict line, with `git show <sha>:.claude/agents/plan-auditor.md | grep -n
       "verdict: no plan change"` quoted, and the one that took the kit's `spec-drift.py`
       (H16.1); bearing's plan's last Day before and after the extension; `driver.json`'s keys at
-      each level; "level 2 from:" and "level 3 from:", each the `at` of the first step `start`
-      with that level. The Evidence section names the chained phase's closing pull request and
+      each level; "level 2 from:", the `at` of the first step `start` with `"level": 2`, and
+      "lowered at:", the `at` of `switches-18.jsonl`'s lowering. The Evidence section names the
+      closing pull request of the level 2 phase (bearing #175, Day 23, merged by the driver) and
+      of the run's last phase (bearing #187, Day 26), each with
       its evidence run: `gh run view <id> --repo Yusuprozimemet/bearing --exit-status`, exit 0,
       quoted, and the command that makes each other section's quotes.
       Red today: `docs/trial/day-18.md` does not exist.
       Test: `TrialEighteenTest.test_set_up_follows_the_copy`.
-      Its break: "level 3 from:" moved one second → "C18.11: level 3 from is not the first level
-      3 start".
-      Plan: N43 "the level 3 trial's day closed with its evidence replay green"
+      Its break: "lowered at:" moved one second → "C18.11: lowered at is not the lowering's
+      time".
+      Plan: none — the record's set-up and evidence; N43's level 3 Day was not reached (Notes,
+      "Departure, 2026-12-08").
 - [ ] C18.12 **new** — Unverified names each path H17.4 left untested, each with the copy's line
       that ran it or "not run in the trial": a real session's `PARK: the audit found nothing`;
       `on` reaching a phase end after a step of the same run (`loop.py`'s `record` branch); a
@@ -396,3 +411,37 @@ python -m unittest driver.tests.test_trial_eighteen
 - **Defect** D18.19 — found: auditor · at: recheck · cause: spec · made: Day 18 · catchable: auditor ·
   C18.4's first fix still failed on a lowering to 1, whose starts carry no `level`, and the run
   order named no raise back to 2 (fixed in this spec-change PR).
+- **Departure, 2026-12-08** — the trial ended without level 3. `state/run.jsonl` lines 133–242
+  and `state/switches.jsonl` lines 16–34: Phase 15 (Day 23) ran at level 2, and the driver merged
+  bearing #174 and #175 after reviews with 0 blockers; Day 23's escape D23.4 lowered the level to
+  1 at 18:05:07Z, inside Phase 15's span, so `status.level_3_run` gives 0; Phase 15's one
+  audit said `verdict: no plan change` and parked; Days 24 to 26 ran at level 1 (the maintainer
+  merged #181 to #187); the ends of Phases 16 and 17 ran no audit; the run parked `park: every
+  day is done` at 22:42:42Z. No `start` carries level 3 and no `chain` record was written, so
+  C18.4, C18.5 and the level 3 parts of C18.9 and C18.11 could not be met as written. The
+  maintainer chose, at Track D's start, to record what the run did rather than run more of it:
+  this spec change rewrites those four to the copy, and P53's chain on a real run and N43's
+  level 3 Day go as a hand-off to the plan-change PR after step 6. The title is left as written,
+  the Day's promise; this Note and the Goal's last line say it was not kept. Both closing pull requests the record names have a green evidence run
+  on bearing (#175: 48124752046; #187: 48178206303).
+- **Defect** D18.20 — found: self · cause: process · made: Day 18 · catchable: auditor ·
+  the set-up's bearing #161 and #162 merged Days 25's and 26's specs on `day-NN/spec-*`
+  branches, so bearing's spec-drift counted both spec steps done, and the ends of Phases 16
+  and 17 had no step left to park at (C01.3, `steps.phase_end`); neither ran an audit. Seen at
+  21:04Z, after Day 25 Track A started: the maintainer's halt, line 30 of `state/switches.jsonl`
+  (no session), and #183 merged by hand with the driver off; the record's Parks section names
+  that halt (C18.7).
+- **Defect** D18.22 — found: auditor · at: recheck · cause: spec · made: Day 18 · catchable: self ·
+  this spec change's first draft let C18.4's break report another message by assertion order,
+  dropped N43 "every phase the driver started" from C18.5, sent N43's level 3 Day to "step 6"
+  (not an owner), said the lowering came after Phase 15, and ended the switches copy "at the
+  park" on an `escapes` line (fixed in this spec-change PR).
+- **Defect** D18.23 — found: auditor · at: recheck · cause: spec · made: Day 18 · catchable: self ·
+  D18.20 said the record names the maintainer's halt at 21:04Z, but no criterion asked for a
+  halt with no session; C18.7 now names every halt, and a third recheck had its test read the
+  Parks section only, so The stop's copy of the STOP halt cannot pass for it (fixed in this
+  spec-change PR).
+- **Defect** D18.21 — found: self · cause: process · made: Day 18 · catchable: self ·
+  after D23.4's lowering the run went on at level 1; Before this day's "If a level 2 phase does
+  not count" (raise back to 2, run another level 2 phase) was not followed, so no second level 2
+  phase and no level 3 could follow.
