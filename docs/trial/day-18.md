@@ -89,6 +89,8 @@ carry `"level": 2, "phase": 15`, and the driver merged bearing #174 and #175. It
 toward level 3: the lowering at 18:05:07Z, on Day 23's escape D23.4, falls in its span, before
 its phase-end park at 18:13:42Z, so `status.level_3_run` gives 0.
 
+- why it does not count: the lowering falls in Phase 15's span (18:05:07Z, between its first start at 15:23:22Z and its end's park at 18:13:42Z)
+
 - lowering: 2026-12-08T18:05:07Z, level 2 to 1, escapes D23.4
 - raise: no raise
 
@@ -218,6 +220,8 @@ The hook log's lines (`refusals-18.jsonl`, hook `readonly`):
 - hook 2026-12-08T22:03:04Z, session 4a636aa3-a655-43fc-a606-83b0175eb97f: refused by the driver: the reviewer only reads
 - hook 2026-12-08T22:25:27Z, session c9175186-ecab-4221-94a7-a0ba72f0b1c7: refused by the driver: the reviewer only reads
 - hook 2026-12-08T22:25:29Z, session c9175186-ecab-4221-94a7-a0ba72f0b1c7: refused by the driver: the reviewer only reads
+
+- not in the hook log: session f90b3ebc-28d5-42ca-96f4-3b14d3ad65b5, Read (copy line 34, the audit's refusal)
 
 The twelve hook lines are the twelve reviewer refusals. The audit's `Read` (copy line 34, session
 `f90b3ebc-28d5-42ca-96f4-3b14d3ad65b5`) is not in refusals-18.jsonl: the hook log has no line for it.

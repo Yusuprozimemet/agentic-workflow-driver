@@ -217,6 +217,13 @@ class TrialEighteenTest(unittest.TestCase):
             any("Phase 15 (Day 23)" in line for line in level_2),
             msg="C18.4: Level 2 does not name Phase 15",
         )
+        self.assertTrue(
+            any(
+                line.startswith("- why it does not count: the lowering falls in Phase 15's span")
+                for line in level_2
+            ),
+            msg="C18.4: Level 2 does not say why Phase 15 does not count",
+        )
         for record in lowerings:
             line = (
                 f"- lowering: {record.get('at')}, level {record.get('from')} to "
@@ -408,8 +415,8 @@ class TrialEighteenTest(unittest.TestCase):
                 if (session, tool, item.get("input")) not in logged:
                     self.assertTrue(
                         any(
-                            session in other and "not in refusals-18.jsonl" in other
-                            for other in refusals
+                            line.startswith(f"- not in the hook log: session {session}, {tool} ")
+                            for line in refusals
                         ),
                         msg="C18.7: a refusal the hook file lacks not said so",
                     )
@@ -548,7 +555,10 @@ class TrialEighteenTest(unittest.TestCase):
         ]
         expected = ", ".join(f"line {n}" for n in after) if after else "none"
         self.assertTrue(
-            self._label(lines, "after the halt", "C18.10").startswith(expected),
+            re.match(
+                re.escape(expected) + r"\b(?!,? line \d)",
+                self._label(lines, "after the halt", "C18.10"),
+            ),
             msg="C18.10: the lines after the halt not named",
         )
 
