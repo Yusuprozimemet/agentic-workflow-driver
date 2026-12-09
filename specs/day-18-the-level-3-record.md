@@ -171,7 +171,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Plan: none — the wording of `status`'s rows (H17.3); what they count is P55's, unchanged.
       Evidence: `python -m unittest driver.tests.test_status driver.tests.test_status_review driver.tests.test_phase_audit` passes on `main` at `9f8bc1e`, Ran 21 tests, OK (proved in this spec-change PR).
       broken: the review row's label (C18.2) → AssertionError: 'review #7' != 'review of #7'
-- [ ] C18.3 **new** — An audit's row in `status`'s `steps:` block names it as an audit. On a log
+- [x] C18.3 **new** — An audit's row in `status`'s `steps:` block names it as an audit. On a log
       holding a step's `start` and `end` ("Day 05 Track A: x", session `s1`), an audit's `start`
       (`"step": "Day 06: read the spec against the code, then the spec-change PR"`, `"prefix":
       "audit"`, session `a1`) with its `end` (`"outcome": "audit: Phase 5, verdict: no plan
@@ -183,7 +183,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `StatusAuditRowTest.test_audit_row_named`, `StatusAuditRowTest.test_audit_with_no_end`.
       Its break: in `driver/status.py`'s `_steps`, the audit's label put back to `start.get("step")`.
       Plan: none — the wording of one row (H17.3).
-- [ ] C18.4 **new** — The trial ran at level 2 until an escape lowered it to 1, and no step ran
+      Evidence: `StatusAuditRowTest.test_audit_row_named`, `StatusAuditRowTest.test_audit_with_no_end` pass on `main` at `da25d3e` (#349).
+      seen red: python -m unittest driver.tests.test_status_audit_row on main → AssertionError: the audit with no end has no phase-end audit label
+      broken: the audit's row label put back to the step's sentence (C18.3) → AssertionError: the audit with no end has no phase-end audit label
+- [x] C18.4 **new** — The trial ran at level 2 until an escape lowered it to 1, and no step ran
       at level 3. The test builds a temporary state
       folder from the copies (`run-18.jsonl` as `run.jsonl`, `switches-18.jsonl` as
       `switches.jsonl`, `refusals-18.jsonl` as `refusals/hooks.jsonl`), never `docs/trial`, and
@@ -208,7 +211,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       → "C18.4: not exactly one lowering" (the test counts the lowerings before it checks for a
       raise and before `level_3_run`, which the break takes to 1).
       Plan: N40 "counted by `status`"; P54 "The driver goes back one level on an escape"
-- [ ] C18.5 **new** — The driver started no phase, and the record says why. The copy holds no
+      Evidence: `TrialEighteenTest.test_run_log_is_the_trial` passes on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_run_log_is_the_trial on main → AssertionError: docs/trial/run-18.jsonl does not exist
+      broken: the lowering made a raise in the switch log copy (C18.4) → AssertionError: C18.4: not exactly one lowering
+- [x] C18.5 **new** — The driver started no phase, and the record says why. The copy holds no
       `chain` record and exactly one audit `start` (`"prefix": "audit"`); that audit's `end`
       outcome is `audit: Phase 15, verdict: no plan change`, and the copy's next line is the park
       `park: the end of Phase 15: Day 24 starts Phase 16` (below level 3 a phase end parks
@@ -223,7 +229,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the report's last line changed to `verdict: plan change` → "C18.5: the audit's
       report does not end with no plan change".
       Plan: P25 "the driver parks with the report until level 3"; N43 "every phase the driver started"
-- [ ] C18.6 **new** — The record's Audits section names every audit `start` of the copy: its
+      Evidence: `TrialEighteenTest.test_no_phase_started`, `TrialEighteenTest.test_every_phase_named` pass on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_no_phase_started on main → AssertionError: docs/trial/chain-18.md does not exist
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_every_phase_named on main → AssertionError: docs/trial/day-18.md does not exist
+      broken: the audit's report ending plan change (C18.5) → AssertionError: C18.5: the audit's report does not end with no plan change
+- [x] C18.6 **new** — The record's Audits section names every audit `start` of the copy: its
       time, its session and its `end`'s outcome, or "no end"; and, for each phase end, how many
       audits ran on it (more than one when a park issue failed to open and the next `on` ran
       the audit again, Day 17's Out of scope). It quotes `status`'s `phase-end audits:`,
@@ -235,7 +245,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: one audit's session removed from the Audits section → "C18.6: an audit start
       not named".
       Plan: P25 "the driver parks with the report until level 3"; P37 "the run log counts how often"
-- [ ] C18.7 **new** — The record names every merge the driver made (Merges: each `"by": "driver"`
+      Evidence: `TrialEighteenTest.test_every_audit_named` passes on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_every_audit_named on main → AssertionError: docs/trial/day-18.md does not exist
+      broken: the audit's session removed from Audits (C18.6) → AssertionError: C18.6: an audit start not named
+- [x] C18.7 **new** — The record names every merge the driver made (Merges: each `"by": "driver"`
       line's pull request, time and head), every merge it did not make (`merged by hand: #<n>`,
       for each `merged` line with no `by`), every park (Parks: its time and line, and `status`'s
       "parks by reason" lines on the copy; and each `halt` line of `switches-18.jsonl`, the
@@ -253,7 +266,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: one driver merge's pull request removed from Merges → "C18.7: a driver merge
       not named".
       Plan: N43 "every merge it made, every park and every refusal"; N28 "this repository's refusals.json on the dashboard-data branch"; P54 "The driver goes back one level on an escape"
-- [ ] C18.8 **new** — The reviewer section names each `review` line of the copy: its pull request,
+      Evidence: `TrialEighteenTest.test_every_merge_named`, `TrialEighteenTest.test_every_park_named`, `TrialEighteenTest.test_every_refusal_named`, `TrialEighteenTest.test_sections_in_order` pass on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_every_merge_named on main → AssertionError: docs/trial/day-18.md does not exist
+      broken: #174's driver merge unnamed in Merges (C18.7) → AssertionError: C18.7: a driver merge not named
+      broken: the maintainer's halt removed from Parks (C18.7) → AssertionError: C18.7: a halt not named
+- [x] C18.8 **new** — The reviewer section names each `review` line of the copy: its pull request,
       its head, its blocker count, and the reviewer's PR comment's URL from `gh pr view <n>
       --repo Yusuprozimemet/bearing --json comments` (the comment whose body starts "review of
       `<head>` (session `<session>`)"), or "no comment" with the reason.
@@ -262,7 +279,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: one review's pull request removed from the section → "C18.8: a review not
       named".
       Plan: N35 "The reviewer's findings go in one comment on the pull request"
-- [ ] C18.9 **new** — The Cost section holds `status`'s `cost:` line and `_reviewer`'s line as they
+      Evidence: `TrialEighteenTest.test_every_review_named` passes on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_every_review_named on main → AssertionError: docs/trial/day-18.md does not exist
+      broken: #181's review unnamed in The reviewer (C18.8) → AssertionError: C18.8: a review not named
+- [x] C18.9 **new** — The Cost section holds `status`'s `cost:` line and `_reviewer`'s line as they
       come out on the copy (the test calls them), and `status._cost` on the copy's lines before
       the Set-up's "lowered at:" and at or after it, as `level 2 alone:` and `level 1 alone:`
       lines. Beside
@@ -279,7 +299,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the `cost:` line's dollars changed by one cent → "C18.9: cost line differs
       from status".
       Plan: P55 "An unattended run should not raise $1.86 per merged pull request or 34.4 replies per merged pull request, with the reviewer session counted in"
-- [ ] C18.10 **new** — The stop. The record's The stop section names the `STOP` issue's number,
+      Evidence: `TrialEighteenTest.test_cost_follows_the_copy` passes on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_cost_follows_the_copy on main → AssertionError: docs/trial/day-18.md does not exist
+      broken: the cost line's dollars one cent off (C18.9) → AssertionError: C18.9: cost line differs from status
+- [x] C18.10 **new** — The stop. The record's The stop section names the `STOP` issue's number,
       the `halt` line of `switches-18.jsonl` that names the stopped session, that session's
       `start` line in the copy, and the copy's lines for it after the halt (none, or a park);
       and quotes `docker ps -a --filter name=driver-<session>`, run after the halt, printing its
@@ -289,7 +312,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the stopped session's id changed in the record → "C18.10: the halted session
       not named".
       Plan: P20 "an issue whose title starts with `STOP`"
-- [ ] C18.11 **new** — The Set-up names: the driver's `main` the nights ran on; bearing's commit
+      Evidence: `TrialEighteenTest.test_stop_named` passes on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_stop_named on main → AssertionError: docs/trial/day-18.md does not exist
+      broken: the halted session's id changed in The stop (C18.10) → AssertionError: C18.10: the halted session not named
+- [x] C18.11 **new** — The Set-up names: the driver's `main` the nights ran on; bearing's commit
       that took the verdict line, with `git show <sha>:.claude/agents/plan-auditor.md | grep -n
       "verdict: no plan change"` quoted, and the one that took the kit's `spec-drift.py`
       (H16.1); bearing's plan's last Day before and after the extension; `driver.json`'s keys at
@@ -305,7 +331,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       time".
       Plan: none — the record's set-up and evidence; N43's level 3 Day was not reached (Notes,
       "Departure, 2026-12-08").
-- [ ] C18.12 **new** — Unverified names each path H17.4 left untested, each with the copy's line
+      Evidence: `TrialEighteenTest.test_set_up_follows_the_copy` passes on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_set_up_follows_the_copy on main → AssertionError: docs/trial/day-18.md does not exist
+      broken: lowered at moved one second (C18.11) → AssertionError: C18.11: lowered at is not the lowering's time
+- [x] C18.12 **new** — Unverified names each path H17.4 left untested, each with the copy's line
       that ran it or "not run in the trial": a real session's `PARK: the audit found nothing`;
       `on` reaching a phase end after a step of the same run (`loop.py`'s `record` branch); a
       halt during an audit (`audit.py`'s `halted_after`); a STOP's `-9` off Linux; a chained
@@ -320,6 +349,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `TrialEighteenTest.test_unverified_names_each_path`.
       Its break: one path's line removed → "C18.12: an H17.4 path not named".
       Plan: none — what the trial did not reach; a test of each is a later Day's.
+      Evidence: `TrialEighteenTest.test_unverified_names_each_path` passes on `main` at `da25d3e` (#351).
+      seen red: python -m unittest driver.tests.test_trial_eighteen.TrialEighteenTest.test_unverified_names_each_path on main → AssertionError: docs/trial/day-18.md does not exist
+      broken: the halted_after path's line renamed in Unverified (C18.12) → AssertionError: C18.12: an H17.4 path not named
 
 ## Verify
 ```bash
@@ -445,3 +477,28 @@ python -m unittest driver.tests.test_trial_eighteen
   after D23.4's lowering the run went on at level 1; Before this day's "If a level 2 phase does
   not count" (raise back to 2, run another level 2 phase) was not followed, so no second level 2
   phase and no level 3 could follow.
+- **Defect** D18.24 — found: track-reviewer · at: Track D brief · cause: process · made: Day 18 · catchable: self · the brief said the driver's merges of #174 and #175 had no head in the copy; both have one (my summary of the copy dropped the `head` field; fixed in the brief).
+- **Defect** D18.25 — found: track-reviewer · at: Track D brief · cause: process · made: Day 18 · catchable: track-reviewer · the brief's C18.6 check could pass with the audit's line gutted, since the audit's `steps:` row in the same section holds the same time, session and outcome; the test matches the whole line (fixed in #351).
+- **Defect** D18.26 — found: track-reviewer · at: Track D brief · cause: process · made: Day 18 · catchable: track-reviewer · the brief gave no command for the breaks; on the whole module the C18.4 break reports C18.11's message last, since `break.py` reports a run's last assertion; each break runs on its own test (fixed in #351).
+- **Defect** D18.27 — found: track-reviewer · at: Track D brief · cause: process · made: Day 18 · catchable: track-reviewer · the brief did not say which file each test reads first, so most tests would have been red on a missing copy instead of the spec's "day-18.md does not exist" (fixed in the brief).
+- **Defect** D18.28 — found: track-reviewer · at: Track D brief · cause: process · made: Day 18 · catchable: track-reviewer · the brief's Cost lines contradicted Day 14's shape: `_reviewer`'s line carries its own prefix (fixed in the brief).
+- **Defect** D18.29 — found: track-reviewer · at: Track D brief · cause: process · made: Day 18 · catchable: track-reviewer · the brief's reviewer line could not match `COMMENT`'s `comment <URL>` (fixed in the brief).
+- **Defect** D18.30 — found: review · at: Track D diff · cause: implementation · made: Day 18 · catchable: track-reviewer · the implementer wrote that bearing #155's closing before the run was not recorded; `gh issue view 155` gives 2026-12-08T15:06:57Z, before the first start, and the record says so (fixed in #351).
+- **Defect** D18.31 — found: track-reviewer · at: Track D diff · cause: process · made: Day 18 · catchable: self · the PR body showed one seen-red run for three Red todays (`--expect` matches anywhere in the output); one run per Red today now, and `test_every_phase_named`'s red on `day-18.md` is recorded as a departure (fixed in #351).
+- **Defect** D18.32 — found: track-reviewer · at: Track D diff · cause: process · made: Day 18 · catchable: self · the PR body claimed no assertion message holds a path; `_text`'s does, by the spec's Red today wording; the exception is stated (fixed in #351).
+- **Defect** D18.33 — found: track-reviewer · at: Track D diff · cause: implementation · made: Day 18 · catchable: track-reviewer · nothing checked that the record says why Phase 15 does not count; a `- why it does not count:` line and its check were added, seen failing with the line changed (fixed in #351).
+- **Defect** D18.34 — found: track-reviewer · at: Track D diff · cause: implementation · made: Day 18 · catchable: track-reviewer · the check that the hook log lacks the audit's refusal passed only through the paragraph's wrapping; the record gives it its own `- not in the hook log:` line and the test reads that line, seen failing with it changed (fixed in #351).
+- **Defect** D18.35 — found: track-reviewer · at: Track D diff · cause: implementation · made: Day 18 · catchable: track-reviewer · `after the halt` matched by `startswith`, so `line 4` would accept `line 40`; matched exactly now, seen failing on `line 40` (fixed in #351).
+- **Defect** D18.36 — found: CI · at: Track D PR · cause: process · made: Day 18 · catchable: self · the breaks were first recorded with this machine's Python path as their command, so CI's Linux replay could not start them; re-recorded with `python` (fixed in #351, cd01de3). `pre-push.py` leaves the replay to CI off Linux.
+- **Defect** D18.37 — found: track-reviewer · at: Track A brief · cause: process · made: Day 18 · catchable: track-reviewer · the brief's tests used `assertEqual` on the rows, whose failure line unittest shortens to `[N chars]`, which `seen-red.py` and `break.py` refuse; `assertTrue` with a short fixed message instead (fixed in the brief).
+- **Defect** D18.38 — found: track-reviewer · at: Track A brief · cause: process · made: Day 18 · catchable: track-reviewer · the brief's `--expect` text sat inside the expected rows too, so it matched any red (fixed in the brief).
+- **Defect** D18.39 — found: track-reviewer · at: Track A diff · cause: spec · made: Day 18 · catchable: auditor · C18.3's Red today names the audit row's text, which the test's fixed message does not print, so `seen-red.py --expect` could not see that reason; it was seen by printing `status._steps` on `main` (rows began `  2026-11-08T11:00:00Z Day 06: read the spec …`, no label) and recorded as a departure in #349.
+- **Defect** D18.40 — found: self · at: Track A diff · cause: process · made: Day 18 · catchable: self · I ran C18.3's break before the track-reviewer's read of the diff, the reverse of `CLAUDE.md`'s order; its read changed no code, so the recorded break (blob `5348bde`) stands and was not rerun.
+- **Departure** (#349) — the implementer added a length check (`len(lines) == 4`) before indexing in `test_audit_with_no_end`, not in the brief; it passes on `main`, so the red still comes from the label.
+- **Departure** (#351) — `test_every_phase_named`, C18.5's second test, is red on `main` because `docs/trial/day-18.md` does not exist (it reads the record first), not on the spec's `chain-18.md`, which is the Red today of C18.5's first test. Its seen red line under C18.5 says so.
+- **Known limit** (#349) — each `StatusAuditRowTest` message names the label, but it prints for any difference in the compared rows (outcome, cost, session, or the step's row), so a later failure may name the wrong cause; the rows are still compared exactly.
+- **Known limit** (#351) — `TrialEighteenTest` rebuilds the `level 3:` line from `status.level_3_run` and `status.LEVEL_3_RUN` in `_report`'s wording (no function builds it); if `_report`'s wording changes, the test does not see it. The facts quoted from GitHub and bearing (comment URLs, evidence runs, bearing commits, the token-usage line, the `dashboard-data` rows) were gathered once by hand; the test checks their shape, not their values. No `status` output was saved during the run, so whether its `in progress:` line showed the running audit is not known (C18.12).
+- **Hand-off** H18.1 → the plan-change PR after step 6 (the maintainer's): `plan.md`'s level 3 Day (N43, "every phase the driver started") and P53's chain on a real run were not reached (Departure, 2026-12-08); the plan says what replaces them, or names the Day that runs level 3 again.
+- **Hand-off** H18.2 → the plan-change PR after step 6: a project's spec PR merged on a `day-NN/spec-*` branch before the run counts that Day's spec step done, so a phase whose next Day's spec has merged ends with no step left to carry its end, and no audit runs (C01.3, `steps.phase_end`; D18.20). Either the set-up never pre-merges a spec across a phase end, or the driver parks a phase's end at the new phase's first step of any kind, which changes C01.3.
+- **Hand-off** H18.3 → the Day that next runs level 3: the paths C18.12's Unverified names as "not run in the trial" (H17.4's list) are still untested on a real run.
+- **Hand-off** H18.4 → the maintainer: the trial ran with `"waived_checks": ["A track's breaks replay"]` in `driver.json`, since bearing has no such workflow (the narrow-gate case); bearing takes the kit's replay workflow, or the waiver stays named in each record.
