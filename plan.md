@@ -235,7 +235,7 @@ stateDiagram-v2
     Manual --> Driver: on
     Driver --> Manual: off, after the current step
     Driver --> Parked: the driver parks
-    Parked --> Driver: maintainer closes the issue
+    Parked --> Driver: maintainer closes the issue, then on
     Parked --> Manual: off
     Driver --> Halted: halt, now
     Parked --> Halted: halt, now
@@ -248,7 +248,7 @@ stateDiagram-v2
 | Mode: off | `python run-steps.py off` | close the run's issue | the current step finishes its PR, then the driver exits; nothing new starts |
 | Emergency stop | `python run-steps.py halt` | open an issue whose title starts with `STOP` | everything stops now, see below |
 | Where am I | `python run-steps.py status`, or `status --watch` while a session runs | the run's issue, and its heartbeat comment | mode, level, the step in progress, its cost so far; while a session runs, how long it has run, its last event and how long ago (from Day 11, "Where am I, while a session runs") |
-| Level: raise | `python run-steps.py raise` | PC only (decided 2026-12-10) | after an escape lowered the level (Levels, "Back one level"), the level `driver.json` names is in force again; a `raise` line goes in the switch log |
+| Level: raise | `python run-steps.py raise` | PC only (decided 2026-12-10) | after an escape lowered the level (Levels, "Back one level"), the level `driver.json` names is in force again, and the switch log records it |
 | Clear a halt | `python run-steps.py clear` | PC only (decided 2026-12-10) | the halt is lifted and the driver is back in manual mode, see below |
 
 **What a halt does**, in this order:
@@ -329,7 +329,7 @@ flowchart TD
     T -- no --> M["Driver merges<br/>the commit it checked"]
     M --> E["Driver: evidence run after a close,<br/>pull main"]
     E --> N
-    H{{"Park: open an issue,<br/>the phone is notified,<br/>the driver waits"}} --> A(["Maintainer answers: merges,<br/>edits plan.md, or closes the issue"])
+    H{{"Park: open an issue,<br/>the phone is notified,<br/>the run ends"}} --> A(["Maintainer answers: merges,<br/>edits plan.md, or closes the issue"])
     A --> N
 ```
 
@@ -563,12 +563,12 @@ the switch log's `on` line names them, so the record shows what the merge stood 
 
 **Level 3 is built, not shown** (decided 2026-12-10). The chain and its count are tested on fakes
 (C17.11 to C17.14); in the Day 18 trial no step ran at level 3 and the driver chained no phase.
-No Day of this plan runs level 3: a run at level 3 would be the first, and a plan change names
-its Day ("Course correction after Phase 3").
+No Day of this plan runs level 3: a run at level 3 would be the first ("Course correction after
+Phase 3").
 
-**No session before Day 20.** No session starts on the trial's project, at any level, before
+**No driver run before Day 20.** The driver starts no session on the trial's project before
 Day 20 has closed: until then the host runs git on a checkout a session can write, and the level
-2 path check does not see every file of a pull request.
+2 path check does not see every file of a pull request. Manual mode is not touched.
 
 Level 1 runs one PR per tap, so it is a trial, not the goal. Level 2 is "write the plan, the
 agents work, stop only for the plan".
@@ -652,8 +652,8 @@ repository.
 8. **The level 2 merge**: the path check against the human-only list, then
    `gh pr merge --match-head-commit <sha>`, the commit the checks and the reviewer saw. From
    Day 20 the path check reads every file of the pull request and a rename's old path as well as
-   its new one, and parks when it cannot read them all: `gh pr view --json files` gives at most
-   100 files, and for a rename only the new path.
+   its new one: `gh pr view --json files` gives at most 100 files, and for a rename only the new
+   path.
 9. **Level 3**: the next phase starts when the plan-auditor names no plan change. At a phase's
    end the driver runs the plan-auditor in the container, on the phase that ended and the next,
    and parks with its report on the `parked` issue; at level 3 a report whose verdict line says
@@ -791,8 +791,8 @@ brings its "From the phone" column up to the command it adds.
   `Replaces: C01.3`.
 - Day 20: the host's git and the path check: every git command the host runs on the project's
   checkout has the checkout's hooks and `core.fsmonitor` off; the level 2 path check reads every
-  file of a pull request and a rename's old path, and parks when it cannot. No session starts on
-  the trial's project before this Day has closed (Levels).
+  file of a pull request and a rename's old path. The driver starts no session on the trial's
+  project before this Day has closed (Levels).
 - Day 21: watch and stop: the maintainer's own bot, its token on the host only; `/status` and
   `/stop`; each command mirrored to the run's issue and answered once acted on.
 - Day 22: start and steer: `/on`, the park's answers as buttons, `/merge`, `/note`. A `/merge`
@@ -933,7 +933,7 @@ chose:
 - **Level 3 is built and tested on fakes, not shown on a real run, and its Day is dropped**
   (H18.1). C17.11 to C17.14 show the chain; nothing else does. A rerun on bearing would need the
   level raised, 12 more unchanged merges at level 1 (the count is 3 of 15: bearing #183, merged
-  by hand during a halt, reset it), two phases at level 2 with no escape, then a phase to chain
+  by hand with the driver off, reset it), two phases at level 2 with no escape, then a phase to chain
   and one to chain into, on a plan with no Day left; bearing's Days 23, 25 and 26 each had an
   escape. N43 and P53 carry the change. H18.3's untested paths stay in "Unverified".
 - **A phase's end is carried by the new phase's first step of any kind** (H18.2): Day 19, with
@@ -946,9 +946,10 @@ chose:
   read from the code and not run. The host runs git on a checkout a session can write, with the
   checkout's hooks and `core.fsmonitor` live, at every level. The level 2 path check reads
   `gh pr view --json files`, which gives at most 100 files and a rename's new path only: on
-  this repository's #338 it would have read 100 of 132 files and no `scripts/` path, though 36
-  files moved out of `scripts/`. No session starts on the trial's project before Day 20 has
-  closed. What Day 20 leaves open is in "What this does not stop".
+  this repository's #338 it would have read 100 of 132 files and no `scripts/` path, though 62
+  files moved out of `scripts/`. The driver starts no session on the trial's project before Day
+  20 has closed. What a failed read of the files does is Day 20's spec to say. What Day 20
+  leaves open is in "What this does not stop".
 - **Phase 4 is Days 19 to 22:** the two Days above, then Telegram as Days 21 and 22.
 - **A Telegram `/merge` is the maintainer's merge in both counts** ("What to build", item 10),
   as the two counts already read a merge the driver did not make.
@@ -968,7 +969,9 @@ chose:
   mirrored, since no run's issue exists then; what listens for `/on` with no autostart (P49);
   which of `status`'s lines a `/status` sends; where the bot's token is kept out of every
   session's reach, and that another chat's command is ignored; whether a park's button also
-  starts `on`; whether `/merge` may merge a pull request that touches a human-only path.
+  starts `on`; whether `/merge` may merge a pull request that touches a human-only path. And
+  bearing has no Day left: the maintainer adds one for the Done-when's day, which runs at level
+  1 as things stand (the level in force is 1 and the count 3 of 15).
 - **The maintainer's, with no Day:** H15.4, H15.5, H16.2, H16.3, H17.5, H17.6, H18.4, and issue
   #325 (the improve loop's findings). The rest of what the five reports found is in this
   change's pull request, each with why it was not taken.
