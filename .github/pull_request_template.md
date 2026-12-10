@@ -14,8 +14,8 @@ Ability: [one of rehearse, stop, loop, park, recover, see, record]
 ## What I built
 
 <!-- One or two sentences. What does this change do? Then the rung of the size-of-change
-     ladder (specs/README.md): area branch (say "light" when it is), short spec, day spec,
-     spec change, plan change, track or close. An area PR opened while a Day is open says
+     ladder (specs/README.md): area branch (say "light" when it is), short spec or day spec,
+     and on a day spec which PR it is: spec change, plan change, track or close. An area PR opened while a Day is open says
      which of that Day's steps it unblocks. Over 400 changed lines: an `Oversized: <why>` line. -->
 
 Size of change:
@@ -28,16 +28,16 @@ Size of change:
      its own, `broken: <what> → <what it reported>`, or `broken: none → <why>`, with
      the `manifest: {...}` line tooling/breaks/break.py printed above it. On a day-NN/ branch,
      run the break with `break.py --record`, commit specs/breaks/day-NN.json, and paste
-     what `python tooling/breaks/break-lines.py` prints. A new test: say how seen-red.py
-     showed it red, and for which reason. A brief with cases changed: paste the lines
+     what `python tooling/breaks/break-lines.py` prints. A new test: paste the `seen red:`
+     line seen-red.py printed. A brief with cases changed: paste the lines
      `python tooling/agents/agent-cases.py <agent>` printed. -->
 
 ## Where to look
 
 <!-- The maintainer's merge is a go-ahead, not a line-by-line review: say what CI and
      the auditors did not check, and where a reader should look. Then one line per
-     finding taken, `Defect: <what> (found: track-reviewer | review | CI | driver reviewer)`,
-     and every departure: a criterion not met as written, a premise that looked wrong,
+     defect found, in the form and with the closed `found:` list of specs/README.md
+     ("Record every defect"), the same line the Day's Notes take; and every departure: a criterion not met as written, a premise that looked wrong,
      a mistake of your own. Write "None" for each list that is empty. -->
 
 ## Contract impact
