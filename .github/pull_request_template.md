@@ -2,7 +2,9 @@
 
 <!-- In plain words someone non-technical can follow: who needs this, what they
      want, and why it matters. No code names, file paths or jargon. Say the goal,
-     not how it was built. -->
+     not how it was built. A change nobody outside the repository sees says so
+     ("As the maintainer, ..."): never invent a user for it. Only the story and its
+     Ability: line go here; the dashboard shows this section's words as the story. -->
 
 
 As a [type of user],
@@ -11,34 +13,60 @@ so that [benefit or outcome].
 
 Ability: [one of rehearse, stop, loop, park, recover, see, record]
 
+## After this merges
+
+<!-- In the same plain words: what the maintainer can see or do, on the dashboard or
+     with the driver, that they could not before. Or "Nothing you can see changes yet:
+     this prepares <what>, which <Day NN or PR> shows." -->
+
 ## What I built
 
 <!-- One or two sentences. What does this change do? Then the rung of the size-of-change
      ladder (specs/README.md): area branch (say "light" when it is), short spec or day spec,
-     and on a day spec which PR it is: spec change, plan change, track or close. An area PR opened while a Day is open says
-     which of that Day's steps it unblocks. Over 400 changed lines: an `Oversized: <why>` line. -->
+     and on a day spec which PR it is: spec change, plan change, track or close. An area PR
+     opened while a Day is open says which of that Day's steps it unblocks. Over 400 changed
+     lines: an `Oversized: <why>` line. Spec: the spec this serves and the criterion IDs it
+     covers, or "None". Base: for a track, the `main` commit its branch started from. -->
 
 Size of change:
+
+Spec: · Criteria: · Base:
 
 ## Why this approach
 
 <!-- The diff already shows what changed. Explain why you did it this way, and
      what you considered instead. "An AI wrote it" is not an answer here, and it
-     will not be an answer in review either. Each break on purpose is one line of
-     its own, `broken: <what> → <what it reported>`, or `broken: none → <why>`, with
-     the `manifest: {...}` line tooling/breaks/break.py printed above it. On a day-NN/ branch,
-     run the break with `break.py --record`, commit specs/breaks/day-NN.json, and paste
-     what `python tooling/breaks/break-lines.py` prints. A new test: paste the `seen red:`
-     line seen-red.py printed. A brief with cases changed: paste the lines
-     `python tooling/agents/agent-cases.py <agent>` printed. -->
+     will not be an answer in review either. The evidence goes under "Evidence". -->
+
+## Evidence
+
+<!-- One line each, pasted from what the script printed, never written from memory.
+     - A new test: the `seen red:` line seen-red.py printed.
+     - Each break on purpose: the `manifest: {...}` line tooling/breaks/break.py printed,
+       then its `broken: <what> → <what it reported>`; or `broken: none → <why>`. On a
+       day-NN/ branch, run the break with `break.py --record`, commit
+       specs/breaks/day-NN.json, and paste what `python tooling/breaks/break-lines.py` prints.
+     - A brief with cases changed: the lines `python tooling/agents/agent-cases.py <agent>`
+       printed.
+     - A spec change: each spec-auditor finding, one line, with one ending: fixed, known
+       limit (why), maintainer action, or rejected (why).
+     - A close: what `close-views.py` printed, unchanged. -->
 
 ## Where to look
 
 <!-- The maintainer's merge is a go-ahead, not a line-by-line review: say what CI and
-     the auditors did not check, and where a reader should look. Then one line per
-     defect found, in the form and with the closed `found:` list of specs/README.md
-     ("Record every defect"), the same line the Day's Notes take; and every departure: a criterion not met as written, a premise that looked wrong,
-     a mistake of your own. Write "None" for each list that is empty. -->
+     the auditors did not check, and where a reader should look. Then every departure:
+     a criterion not met as written, a premise that looked wrong. Write "None" when
+     there is none. -->
+
+## Defects
+
+<!-- Every mistake found while making this PR, your own included, one line each, in the
+     form and with the closed `found:` and `at:` lists of specs/README.md ("Record every
+     defect"): the same line the Day's Notes take, so the close copies them from here.
+     The track-reviewer's findings you took are here, `found: track-reviewer`. -->
+
+None found
 
 ## Contract impact
 
@@ -59,15 +87,39 @@ None
 
 ## Self-check
 
-- [ ] `python tooling/gates/pre-push.py` passed on the committed branch (a light area PR:
-      the related tests, then `--skip-tests`; the full suite is CI's)
+<!-- Delete each group that does not apply to this PR; never tick a box that does not
+     apply. A ticked box is a claim the maintainer may check. -->
+
+Every PR:
+
+- [ ] "User story" and "After this merges" name no file and no code word
+- [ ] `python tooling/gates/pre-push.py` passed on the committed branch
 - [ ] No secrets, tokens, or connection strings in the diff
-- [ ] This pull request does one thing
-- [ ] Track PRs only: each new test was seen red on the code before the change with
-      `seen-red.py`, for the reason the spec gives
+- [ ] This pull request does one thing, under 400 changed lines or with an `Oversized:` line
 - [ ] Every number in this description was counted from the diff or a run, not copied
-- [ ] Spec changes only: every acceptance criterion is tagged `new` or `hold`, carries a
-      `Plan:` line, and each check has been seen to fail (see `specs/README.md`)
-- [ ] Spec changes only: every spec-auditor finding is listed, one line each, with one ending:
-      fixed, known limit (why), maintainer action, or rejected (why), and the fixes were
-      sent back to the spec-auditor with "recheck"
+- [ ] Every defect found is under "Defects", and every departure under "Where to look"
+
+Light area PRs only:
+
+- [ ] The related tests ran locally, then `pre-push.py --skip-tests`; the full suite is CI's
+- [ ] The track-reviewer read the diff before the breaks
+
+Tracks only:
+
+- [ ] `brief-check.py` passed on the brief, and the track-reviewer read the brief and the
+      diff; each finding is settled
+- [ ] Each new test was seen red on the code before the change with `seen-red.py`, for the
+      reason the spec gives, and its `seen red:` line is under "Evidence"
+
+Spec changes only:
+
+- [ ] Every acceptance criterion is tagged `new` or `hold`, carries a `Plan:` line, and
+      each check has been seen to fail (see `specs/README.md`)
+- [ ] Every spec-auditor finding is under "Evidence", and the fixes were sent back to the
+      spec-auditor with "recheck"
+
+Closes only:
+
+- [ ] Each criterion is ticked with its evidence, and every Defect line of every PR opened
+      this Day is in the spec's Notes
+- [ ] The break manifest is committed, and `close-evidence.py --rehearse` passed
