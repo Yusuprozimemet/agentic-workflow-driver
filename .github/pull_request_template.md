@@ -49,8 +49,7 @@ Spec: · Criteria: · Base:
      - A brief with cases changed: the lines `python tooling/agents/agent-cases.py <agent>`
        printed.
      - A spec change: each spec-auditor finding, one line, with one ending: fixed, known
-       limit (why), maintainer action, or rejected (why).
-     - A close: what `close-views.py` printed, unchanged. -->
+       limit (why), maintainer action, or rejected (why). -->
 
 ## Where to look
 
@@ -62,9 +61,11 @@ Spec: · Criteria: · Base:
 ## Defects
 
 <!-- Every mistake found while making this PR, your own included, one line each, in the
-     form and with the closed `found:` and `at:` lists of specs/README.md ("Record every
-     defect"): the same line the Day's Notes take, so the close copies them from here.
-     The track-reviewer's findings you took are here, `found: track-reviewer`. -->
+     form and with the closed lists of specs/README.md ("Record every defect"). The Day's
+     Notes are the one record: a Defect line goes there when it is found, and this section
+     shows the same line. The track-reviewer's findings you took are here,
+     `found: track-reviewer`. A close: replace this whole section, heading included, with
+     the "## Defects" block `close-views.py` printed, unchanged. -->
 
 None found
 
