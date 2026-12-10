@@ -193,7 +193,8 @@ refuses or parks when it is not there.
 
 | The driver relies on | Where the kit has it | On a project that differs |
 |---|---|---|
-| `python scripts/spec-drift.py --out <file> --cache <file>` writes JSON with `now.next_step`, `now.open_prs`, `order`, and each day's `day`, `phase` and `status` | `scripts/spec-drift.py` | `on` refuses and names the field |
+| `python scripts/spec-drift.py --out <file> --cache <file>` writes JSON with `now.next_step`, `now.open_prs`, `order`, and each day's `day`, `phase` and `status`; at levels 2 and 3 each day's defects too, each with its `found` and an escape with its `id` (Day 16) | `scripts/spec-drift.py` | `on` refuses and names the field; a missing defect field is named the same way |
+| the project's plan-auditor, whose report ends with one verdict line, `verdict: no plan change` or `verdict: plan change` (Day 17) | `.claude/agents/plan-auditor.md` | a report with any other last line reads as no verdict: the phase's end parks with the report and nothing chains |
 | the sentences `next_step()` returns | `next_step()` in the same script | a sentence the driver does not know is a park, never a guess |
 | the branch names `day-NN/spec-<slug>`, `day-NN/track-<x>-<slug>`, `day-NN/close-the-day` | `CLAUDE.md`, `scripts/pr-names.py` | the driver finds no PR and no unfinished branch for the step: a park |
 | a step is one pull request, and the session stops once it is open | `CLAUDE.md`, "A day, in order" | a session that goes on passes its budget or opens a second PR: a park |
@@ -234,7 +235,7 @@ stateDiagram-v2
     Manual --> Driver: on
     Driver --> Manual: off, after the current step
     Driver --> Parked: the driver parks
-    Parked --> Driver: maintainer closes the issue
+    Parked --> Driver: maintainer closes the issue, then on
     Parked --> Manual: off
     Driver --> Halted: halt, now
     Parked --> Halted: halt, now
@@ -247,6 +248,8 @@ stateDiagram-v2
 | Mode: off | `python run-steps.py off` | close the run's issue | the current step finishes its PR, then the driver exits; nothing new starts |
 | Emergency stop | `python run-steps.py halt` | open an issue whose title starts with `STOP` | everything stops now, see below |
 | Where am I | `python run-steps.py status`, or `status --watch` while a session runs | the run's issue, and its heartbeat comment | mode, level, the step in progress, its cost so far; while a session runs, how long it has run, its last event and how long ago (from Day 11, "Where am I, while a session runs") |
+| Level: raise | `python run-steps.py raise` | PC only (decided 2026-12-10) | after an escape lowered the level (Levels, "Back one level"), the level `driver.json` names is in force again, and the switch log records it |
+| Clear a halt | `python run-steps.py clear` | PC only (decided 2026-12-10) | the halt is lifted and the driver is back in manual mode, see below |
 
 **What a halt does**, in this order:
 
@@ -326,7 +329,7 @@ flowchart TD
     T -- no --> M["Driver merges<br/>the commit it checked"]
     M --> E["Driver: evidence run after a close,<br/>pull main"]
     E --> N
-    H{{"Park: open an issue,<br/>the phone is notified,<br/>the driver waits"}} --> A(["Maintainer answers: merges,<br/>edits plan.md, or closes the issue"])
+    H{{"Park: open an issue,<br/>the phone is notified,<br/>the run ends"}} --> A(["Maintainer answers: merges,<br/>edits plan.md, or closes the issue"])
     A --> N
 ```
 
@@ -423,7 +426,7 @@ before the PR opened may have left no line.
 | Decide each relabel disagreement, at a phase's last close | main session, maintainer reads it | step session; the report lists them | |
 | End of a phase: plan-auditor on both phases | session reports, maintainer says go | runs by itself; **parks with the report** until level 3 | |
 | A stopping point `plan.md` names | maintainer | **maintainer**, always | `spec-drift.py` holds the next step |
-| End of the last phase: the three auditors | session reports | run by themselves; **the maintainer reads them** | |
+| End of the last phase: the three auditors | session reports | **maintainer**: a step 6 run by hand, as in manual mode; the driver starts none of them (decided 2026-12-10) | |
 | "Stop and ask": a frozen file, a criterion that cannot be met | maintainer | **park** | "Frozen files stay unedited" |
 | An `Oversized:` line | maintainer accepts it | **park**: the agent would be waiving its own limit | driver reads the PR body |
 | A lesson for `CLAUDE.md` | session edits it | a `Hand-off` line to the maintainer in the Notes; **the maintainer lands it** | human-only file |
@@ -441,13 +444,17 @@ the same gate, with the reviewer's verdict in place of the go-ahead.
 ## When the driver parks
 
 A park opens an issue labelled `parked` with the reason and stops the run. GitHub's phone app
-shows it. The driver resumes when the maintainer's account closes the issue.
+shows it. Closing the issue from the maintainer's account answers the park; nothing restarts by
+itself, and the next `on` goes on from there.
 
 - The step session's last line is `PARK: <reason>`.
 - The pull request touches `plan.md` or a human-only file, or carries `Oversized:`.
 - A required check is still red, or the reviewer still has a blocker, after two fixes.
 - The evidence run after a close failed, is missing, or did not finish.
 - The next step is a stopping point, the end of a phase (levels 1 and 2), or "Every day is done."
+  A phase's end is carried by the new phase's first step of any kind: a track, a close or "write
+  its day spec" as much as its spec step (from Day 19). Until then only the spec step carries it,
+  and a spec merged ahead on its own `day-NN/spec-*` branch skips the park and the audit.
 - A step passed its budget, or the same step failed twice.
 - The session ended with neither a pull request nor `PARK:`: a crash, a question, a stop half-way.
   The driver looks for the PR on GitHub by the step's branch, not in the session's text, and never
@@ -554,6 +561,15 @@ the kit is made for the driver alone). A check the project does not have is waiv
 `waived_checks`, the maintainer's config beside `human_only`; `on` prints each waived check and
 the switch log's `on` line names them, so the record shows what the merge stood without.
 
+**Level 3 is built, not shown** (decided 2026-12-10). The chain and its count are tested on fakes
+(C17.11 to C17.14); in the Day 18 trial no step ran at level 3 and the driver chained no phase.
+No Day of this plan runs level 3: a run at level 3 would be the first ("Course correction after
+Phase 3").
+
+**No driver run before Day 20.** The driver starts no session on the trial's project before
+Day 20 has closed: until then the host runs git on a checkout a session can write, and the level
+2 path check does not see every file of a pull request. Manual mode is not touched.
+
 Level 1 runs one PR per tap, so it is a trial, not the goal. Level 2 is "write the plan, the
 agents work, stop only for the plan".
 
@@ -576,12 +592,15 @@ is built until the trial at level 1 has been read.
    check of "Where the driver lives" on the installed CLI, so an update that changes how settings
    merge fails a test and not a run.
 2. **`run-steps.py` and its switches**: `on`, `off`, `status`, `halt`, `clear`; `--dry-run`
-   prints the step and starts nothing; `--once` does one step. Its config names the project's
+   prints the step and starts nothing; `--once` does one step. From Day 16, `raise` as well
+   (Levels, "Back one level"). Its config names the project's
    path, the human-only paths, the budget per step and the steps per night. For each step it:
    - checks its own repository (clean, at the commit it started from) and the project's tree
      (clean, on `main`, `main` equal to `origin/main`; a clean tree elsewhere it brings there
      by a switch and a fast-forward, "Recovery"). The hooks and `spec-drift.py` run from
-     the tree the sessions edit, and a path check sees only a PR's diff;
+     the tree the sessions edit, and a path check sees only a PR's diff. From Day 20 every git
+     command the host runs on the project's checkout turns the checkout's hooks and
+     `core.fsmonitor` off, since a session can write its `.git`;
    - reads the project's `spec-drift.py --out` JSON, not only the sentence it prints: the next
      step, and each day's `phase`, since the sentence never names a phase's end or the audit
      that follows it;
@@ -631,14 +650,22 @@ repository.
    session does not fire. The reviewer's findings go in one comment on the pull request
    (decided 2026-11-15); a comment that fails does not stop the run.
 8. **The level 2 merge**: the path check against the human-only list, then
-   `gh pr merge --match-head-commit <sha>`, the commit the checks and the reviewer saw.
+   `gh pr merge --match-head-commit <sha>`, the commit the checks and the reviewer saw. From
+   Day 20 the path check reads every file of the pull request and a rename's old path as well as
+   its new one: `gh pr view --json files` gives at most 100 files, and for a rename only the new
+   path.
 9. **Level 3**: the next phase starts when the plan-auditor names no plan change. At a phase's
    end the driver runs the plan-auditor in the container, on the phase that ended and the next,
    and parks with its report on the `parked` issue; at level 3 a report whose verdict line says
    no plan change starts the next phase instead, if its specs have merged. A phase whose specs
-   are not written parks as today: writing specs stays with the maintainer.
+   are not written parks as today: writing specs stays with the maintainer. Built and tested on
+   fakes, not shown on a real run (Levels). From Day 19 a phase's end is seen at the new phase's
+   first step of any kind ("When the driver parks").
 10. **The Telegram remote** (Phase 4): commands from the maintainer's own bot, each mirrored to
-   the run's issue, so GitHub stays the record.
+   the run's issue, so GitHub stays the record. `raise` and `clear` stay at the PC. A `/merge`
+   is the maintainer's merge in both counts: it counts toward level 2's 15 as a tap in GitHub's
+   app does, it breaks level 3's "no merge by hand", and its run-log line never carries
+   `"by": "driver"`.
 
 **In the kit**, as ordinary `tooling/` pull requests. Each serves manual mode, and the driver
 runs without them:
@@ -658,7 +685,7 @@ runs without them:
 
 ## Phases
 
-Each phase is a series of <400-line PRs, so CI stays green. Days 1 to 14 have specs in
+Each phase is a series of <400-line PRs, so CI stays green. Days 1 to 18 have specs in
 [`specs/`](specs/). The days after them are titles: each gets its spec when its turn comes.
 
 ### Phase 0 — The dry run
@@ -749,17 +776,34 @@ merged, so no level 2 run stands on the old gate.
   container both gone).
 - **Done when:** the level 3 trial's day closed with its evidence replay green, and the record
   names every phase the driver started, every merge it made, every park and every refusal.
+- **Not met as written** ("Course correction after Phase 3"): Day 18 closed with its evidence
+  replay green and its record names every merge, park and refusal, but no step ran at level 3
+  and the driver chained no phase. The level 3 Day is dropped.
 
-### Phase 4 — The Telegram remote
-**Goal:** the maintainer steers the driver from the phone, not only stops it, and GitHub stays
-the record. "The switches" says what the phone does today; each Day's spec brings its "From the
-phone" column up to the command it adds.
-- Day 19: watch and stop: the maintainer's own bot, its token on the host only; `/status` and
+### Phase 4 — Two gates, then the Telegram remote
+**Goal:** first, two gaps the level 3 trial and the Phase 3 end audit showed are closed: a
+phase's end the driver cannot walk past, and a host and a path check that a hook or a rename
+does not get round. Then the maintainer steers the driver from the phone, not only stops it, and
+GitHub stays the record. "The switches" says what the phone does today; each Telegram Day's spec
+brings its "From the phone" column up to the command it adds.
+- Day 19: the phase's end at any step: the driver parks a phase's end, and runs its audit, at
+  the new phase's first step of any kind, not only its spec step (H18.2). Its spec carries
+  `Replaces: C01.3`.
+- Day 20: the host's git and the path check: every git command the host runs on the project's
+  checkout has the checkout's hooks and `core.fsmonitor` off; the level 2 path check reads every
+  file of a pull request and a rename's old path. The driver starts no session on the trial's
+  project before this Day has closed (Levels).
+- Day 21: watch and stop: the maintainer's own bot, its token on the host only; `/status` and
   `/stop`; each command mirrored to the run's issue and answered once acted on.
-- Day 20: start and steer: `/on`, the park's answers as buttons, `/merge`, `/note`. Whether a
-  `/merge` counts as the maintainer's merge in a level's count is settled at Day 18's stop.
-- **Done when:** a day of the trial's project runs with every command sent from Telegram and
-  each one on the run's issue.
+- Day 22: start and steer: `/on`, the park's answers as buttons, `/merge`, `/note`. A `/merge`
+  is the maintainer's merge in both counts ("What to build", item 10).
+- **Done when:** Days 19 and 20 closed with their evidence replays green, and a day of the
+  trial's project runs with every command sent from Telegram and each one on the run's issue.
+  `raise` and `clear` are not among them: they stay at the PC, and a day that needs one takes it
+  there.
+
+The freezes in force (C17.15, C18.1) cover files Days 19 and 20 change, `driver/steps.py` and
+`driver/github.py` among them: each spec says how its freeze moves.
 
 ## Stopping points
 
@@ -769,14 +813,15 @@ phone" column up to the command it adds.
 - **Day 14 (the level 2 trial's record) is a stopping point.** The same reading, before Phase 3.
   Lifted by "Course correction after Phase 2".
 - **Day 18 (the level 3 trial's record) is a stopping point.** The same reading, before Phase 4.
+  Lifted by "Course correction after Phase 3".
 
 **When `plan.md` may change** (decided 2026-11-16). A plan-change PR that adds or moves work
 opens only at a phase's end or a stopping point named here, beside the plan-auditor's reading.
 Between them, a plan-change PR only makes `plan.md` say what the merged code and specs already
 do: a stale line, a contradiction settled toward the tested behaviour, a decision already taken.
 It adds no Day and moves none. A decision that becomes lasting behaviour becomes a commitment in
-the next plan-change PR; detail may stay `Plan: none` with its reason. Waiting for Day 18's stop:
-whether a Telegram `/merge` counts in a level's count.
+the next plan-change PR; detail may stay `Plan: none` with its reason. Settled at Day 18's stop:
+a Telegram `/merge` is the maintainer's merge in both counts ("What to build", item 10).
 
 ## Course corrections
 
@@ -876,6 +921,65 @@ Day 8 trial's 3 do not count (Fable's audit of this PR, the maintainer's choice)
 merged, a spike ran real `claude -p` sessions in the container ("Where the driver lives", "Shown
 on 2026-11-11"); the push with the fine-grained token is still to be shown ("Unverified").
 
+## Course correction after Phase 3
+
+Step 6 ran on 2026-12-10 on `main` at `c04a16a9`: two plan-auditor runs (Phases 3 and 4; the
+whole plan), both ending `verdict: plan change`, and the three end-of-phase auditors, each from
+a fresh context (security-ops "Unsafe for more autonomy"; architecture and agentic-engineering
+"Promising"). Phase 3's Done-when was not met. The Day 18 trial on bearing (2026-12-08) ran one
+phase at level 2, an escape lowered the level to 1, and no step ran at level 3. The maintainer
+chose:
+
+- **Level 3 is built and tested on fakes, not shown on a real run, and its Day is dropped**
+  (H18.1). C17.11 to C17.14 show the chain; nothing else does. A rerun on bearing would need the
+  level raised, 12 more unchanged merges at level 1 (the count is 3 of 15: bearing #183, merged
+  by hand with the driver off, reset it), two phases at level 2 with no escape, then a phase to chain
+  and one to chain into, on a plan with no Day left; bearing's Days 23, 25 and 26 each had an
+  escape. N43 and P53 carry the change. H18.3's untested paths stay in "Unverified".
+- **A phase's end is carried by the new phase's first step of any kind** (H18.2): Day 19, with
+  `Replaces: C01.3`. Today only a Day's spec step carries it. In the trial the specs of
+  bearing's Days 25 and 26 had merged ahead on their own `day-NN/spec-*` branches (#161, #162),
+  so the ends of Phases 16 and 17 parked nothing and ran no audit, and those Days' closes filed
+  the missing audits as escapes (D25.1, D26.1). The code changes, not the set-up: at level 2 the
+  skip is a merge run across a phase boundary with no park.
+- **The host's git and the path check, Day 20.** Two findings of the end-of-phase auditors,
+  read from the code and not run. The host runs git on a checkout a session can write, with the
+  checkout's hooks and `core.fsmonitor` live, at every level. The level 2 path check reads
+  `gh pr view --json files`, which gives at most 100 files and a rename's new path only: on
+  this repository's #338 it would have read 100 of 132 files and no `scripts/` path, though 62
+  files moved out of `scripts/`. The driver starts no session on the trial's project before Day
+  20 has closed. What a failed read of the files does is Day 20's spec to say. What Day 20
+  leaves open is in "What this does not stop".
+- **Phase 4 is Days 19 to 22:** the two Days above, then Telegram as Days 21 and 22.
+- **A Telegram `/merge` is the maintainer's merge in both counts** ("What to build", item 10),
+  as the two counts already read a merge the driver did not make.
+- **The three end-of-phase auditors stay a step 6 run by hand.** "Run by themselves" is struck
+  from "Who does what" (P25): nothing in the driver starts them, and no Day builds it.
+- **`raise` and `clear` stay at the PC.** `raise` is in the switches table, and Phase 4's
+  Done-when allows both. A halt is sticky until `clear`, so a day that uses `/stop` goes on
+  from the PC.
+- **The trial's cost** (`docs/trial/day-18.md`): $21.21 over the 8 pull requests the run's
+  sessions made, $2.65 each beside the baseline's $1.86, and 471 replies, 58.9 each beside
+  34.4. The record's 29.4 divides by all 16 of bearing's merges of that day, 8 of them made by
+  hand outside the run. The trial raised both of P55's numbers.
+- **The post-merge evidence replay, counted again:** in Phase 3 the rehearsal found 1 defect
+  (Day 15) and the replay after the merge none (`phase-table.py --phase 3`); since Day 12, 4
+  against 0. Nothing was decided against it, so it stays.
+- **Left to the specs of Days 21 and 22:** where a command sent while the driver is off is
+  mirrored, since no run's issue exists then; what listens for `/on` with no autostart (P49);
+  which of `status`'s lines a `/status` sends; where the bot's token is kept out of every
+  session's reach, and that another chat's command is ignored; whether a park's button also
+  starts `on`; whether `/merge` may merge a pull request that touches a human-only path. And
+  bearing has no Day left: the maintainer adds one for the Done-when's day, which runs at level
+  1 as things stand (the level in force is 1 and the count 3 of 15).
+- **The maintainer's, with no Day:** H15.4, H15.5, H16.2, H16.3, H17.5, H17.6, H18.4, and issue
+  #325 (the improve loop's findings). The rest of what the five reports found is in this
+  change's pull request, each with why it was not taken.
+- **Stale lines corrected:** Days 1 to 18 with specs; the defect fields and the plan-auditor's
+  verdict line in "What the driver needs from the kit" (H16.1's second half); a park's answer
+  starts nothing by itself; "Unverified" from Day 18's record; the README's Findings gain
+  Day 18.
+
 ## Course correction after Phase 2
 
 Three plan-auditor runs on 2026-11-22 (`main` at `a2d2677`: Phase 2 as it ended, Phase 3, the
@@ -899,7 +1003,7 @@ Days. The maintainer chose the audits' recommendations:
 - **The post-merge evidence replay stays.** From Day 12 to Day 14 the rehearsal before a merge
   caught 3 defects and the replay after it none (`phase-table.py`). Three Days are few; on
   bearing the driver waits for that run, P54 counts a failed one as an escape, and bearing has
-  no rehearsal check. Day 18's stop counts again.
+  no rehearsal check. Day 18's stop counts again (counted: "Course correction after Phase 3").
 - **The open-work issues stay closed.** The maintainer closed #211, #212 and #213 (2026-11-16,
   2026-11-19) with 33 boxes unticked. What Phase 3 needs from them is in its Days: the gate
   (H14.3), `status`'s level and reviewer lines (H14.1, H14.2), back one level (P54), the
@@ -952,7 +1056,7 @@ The phases are broken into day specs in [`specs/`](specs/). Read
 2. Phase 1: Days 3-8. **Stop and evaluate.**
 3. Phase 2: Days 9-14. **Stop and evaluate.**
 4. Phase 3: Days 15-18. **Stop and evaluate.**
-5. Phase 4: Days 19-20.
+5. Phase 4: Days 19-22.
 
 ## Removing it
 
@@ -1024,6 +1128,12 @@ Decided 2026-11-22, "Course correction after Phase 2": Phase 3 is Days 15 to 18 
 Phase 4; level 3 needs two phases at level 2; level 2 reads the kit's checks by name, with
 `waived_checks`; the post-merge evidence replay stays; the open-work issues stay closed.
 
+Decided 2026-12-10, "Course correction after Phase 3": level 3 is built and not shown, and its
+Day is dropped; a phase's end at any step (Day 19) and the host's git and the path check (Day
+20) come before Telegram, now Days 21 and 22; a Telegram `/merge` is the maintainer's merge in
+both counts; the three end-of-phase auditors stay a run by hand; `raise` and `clear` stay at the
+PC.
+
 ## What this does not stop
 
 The step session, the driver and the maintainer share one GitHub account; from Day 10 the
@@ -1045,6 +1155,27 @@ repository, and the Claude Code token, which is long-lived and spends the mainta
 subscription; a session could send either out. It is no stronger than Docker Desktop's own
 isolation, and none at all with the Docker socket mounted or `--privileged`, which the driver
 never does.
+
+The Phase 3 end audit (2026-12-10) read more in the code that nothing here stops. None of it was
+run, and Day 20 closes only the first half of the third:
+
+- A session can merge its own pull request with a command the hook's pattern does not name: the
+  hook matches `gh pr merge`, not a call to GitHub's merge endpoint. The path check, the reviewer
+  and the level apply only to the driver's own merge.
+- A session can open and close issues with the token it holds, so a park's answer, a phase end's
+  and a `STOP` issue closed within the poll are the maintainer's only as far as the account is.
+- The host runs git on the checkout a session writes (Day 20 turns its hooks and
+  `core.fsmonitor` off), and it runs the project's own `scripts/spec-drift.py` from that tree
+  before and after each merge, which Day 20 does not change.
+- The reviewer reads a branch and a pull request written by the session it judges, shares the
+  container's Claude Code folder with it, and on the worst of three runs gave the right verdict
+  on 4 of its 10 known cases (`specs/agent-cases/reviewer.json`).
+- A required check runs its script from the pull request's own copy, so a pull request can
+  change the gate that judges it; only the path check, on the human-only list, stands against it.
+
+The second identity above, with a required approval, closes the first two. The security-ops
+auditor's verdict was "Unsafe for more autonomy": acceptable as it ran, at level 1 or a watched
+level 2, on a pilot repository with nothing to steal.
 
 ## Unverified
 
@@ -1082,3 +1213,14 @@ and opened their pull requests with the fine-grained token, whole steps, not one
 `token-usage.py` counts the container's transcripts (C14.2); and the image's Claude Code ran every
 session with `--output-format stream-json --verbose`, each ending in the `result` whose cost the
 run log holds.
+
+Shown by Day 18's record (`docs/trial/day-18.md`): a `STOP` issue ended a real container
+session, the session and its container both gone; an escape (bearing's D23.4) took the driver
+back one level, and it ran at level 1 from the next step; a phase-end audit ran in the container
+and the driver parked with its report; a spec audit that found nothing parked. Still not shown,
+from that record's "Unverified", and no Day of this plan runs them (H18.3):
+
+- Anything of level 3 on a real run: a chain, its comment, a chained step before the run's
+  issue exists, `--dry-run` with a chain record, `status`'s count of two phases without a repeat.
+- A halt during an audit; a `STOP` that stops an audit, and the kill off Windows.
+- Whether `status` shows a running audit under `in progress:`: no `status` output was saved.
