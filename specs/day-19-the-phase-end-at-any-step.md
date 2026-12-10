@@ -37,11 +37,14 @@ level 2 that is a merge run across a phase boundary with no park.
   gives every Day with a spec a phase and a place in `order`, so on a project the kit built this
   park comes only from a Day with no spec, whose step is "write its day spec" and parks anyway
   (C19.2). One test leaned on the old reading: `driver/tests/test_encoding.py`'s
-  `test_drift_output_not_utf8` (C04.2) dry-runs "Day 02 Track B: C02.4–C02.6" on a drift whose
+  `test_drift_output_not_utf8` (C04.1, `specs/day-04-one-step.md:190-197`) dry-runs "Day 02 Track B: C02.4–C02.6" on a drift whose
   `order` is `[1]` (`driver/tests/test_dry_run.py:48-54`'s `drift_of`), and with the change it
   prints "park: Day 02 or the day before it names no phase" and exits 1. Decided by the
-  maintainer on 2026-12-10: Track A gives that test's drift `order` `[1, 2]` and Day 2 in Phase 0,
-  in `test_encoding.py` only, and C04.2's behaviour is unchanged. The whole of `driver/tests/` run
+  maintainer on 2026-12-10: Track A gives the drift of `not_utf8_project()`
+  (`test_encoding.py:43-46`) `order` `[1, 2]` and Day 2 in Phase 0, overridden inside
+  `test_encoding.py`, since `drift_of` sits in the frozen `test_dry_run.py` (C19.6). It feeds
+  both of C04.1's tests, `test_drift_output_not_utf8` and `test_preflight_output_not_utf8`, and
+  C04.1's behaviour is unchanged. The whole of `driver/tests/` run
   with the guard dropped in a scratch tree on `ff390e2` failed in these two files only (Ran 524
   tests; `test_steps.py`'s subtest below and this test).
 - **The tests (Track A).** `driver/tests/test_steps.py`'s subtest in
@@ -81,7 +84,7 @@ level 2 that is a merge run across a phase boundary with no park.
 |---|---|---|
 | A | implementer | `driver/steps.py`'s guard, the five lines of `test_steps.py`, `test_encoding.py`'s drift, `driver/tests/test_phase_end_any_step.py`: C19.1 to C19.4 |
 
-C19.5 and C19.6 hold today's code and are proved and ticked in this spec-change PR, their
+C19.5, C19.6 and C19.7 hold today's code and are proved and ticked in this spec-change PR, their
 breaks recorded in `specs/breaks/day-19.json` with `break.py --record` (D15.33). C19.2 holds
 today's code too, but its test is new: Track A writes it, sees it green on `main`, and breaks it.
 Every `new` criterion names its break, and Track A records it with `break.py --record`. The new tests
@@ -105,12 +108,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Red today: `python -m unittest driver.tests.test_phase_end_any_step.PhaseEndAnyStepTest.test_every_step_of_the_first_day`
       fails, `AssertionError`: the track's and the close's ends are None.
       Test: `PhaseEndAnyStepTest.test_every_step_of_the_first_day`,
-      `PhaseEndAnyStepTest.test_no_phase_parks_any_step`,
-      `PhaseEndTest.test_first_step_of_a_new_phase_parks`,
-      `PhaseEndTest.test_same_phase_first_day_and_later_steps_do_not`,
-      `PhaseEndTest.test_missing_phase_parks`.
+      `PhaseEndAnyStepTest.test_no_phase_parks_any_step` (with Days 1, 2, 3 all in Phase 0, its
+      other half: Day 3's track and close give None). The halves of C01.3 that stay as they
+      are, on the spec step, are C19.7's.
       Replaces: C01.3 — was: only a Day's spec step gives a phase's end; "a track's step or the
-      close of a phase's first day give no phase's end".
+      close of a phase's first day give no phase's end". C19.7 holds the rest of C01.3.
       Its break, in Track A: in `driver/steps.py`, find `    if step.kind != "step":` and replace
       it with `    if step.kind != "step" or step.track is not None:` → the track's end is None.
       Plan: N46 "A phase's end is carried by the new phase's first step of any kind: a track or a close as much as its spec step"; P33 "The driver parks when the next step is a stopping point, the end of a phase"; P59 "each day's `phase`, since the sentence never names a phase's end"
@@ -165,7 +167,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `        answered = answered | runlog.chained(args.state)` and replace it with
       `        answered = answered` → in (c) the session is the audit's and the run parks.
       Plan: N46 "so a spec merged ahead on its own branch does not skip the park and the audit"; P25 "At the end of a phase the plan-auditor runs on both phases by itself, and the driver parks with the report until level 3"
-- [ ] C19.5 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
+- [x] C19.5 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
       `driver/box.py`, `driver/decide.py`, `driver/github.py`, `driver/home.py`,
       `driver/issues.py`, `driver/livecheck.py`, `driver/lock.py`, `driver/preflight.py`,
       `driver/review.py`, `driver/settings.py`, `driver/stream.py`, `driver/tree.py`,
@@ -179,8 +181,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Replaces: C17.15 — was: the same files and `driver/steps.py`, unchanged since `7cf5924`.
       Its break, in this spec-change PR: in `driver/__init__.py`, find `decides its next step`
       and replace it with `decides its step` → the diff prints the changed line.
-      Plan: N31 "The result event stays the record"
-- [ ] C19.6 **hold** — The forty-two files of C18.1 but `driver/steps.py`,
+      Plan: none — a freeze keeps other Days' criteria in force; it serves no commitment of its own
+      Evidence: Verify's first `git -c core.safecrlf=false diff --exit-code 7cf5924` line prints nothing, and its `HERE = ` line exits 0, on `main` at `ff390e2` (proved in this spec-change PR).
+      broken: a driver file outside the edited ones (C19.5) → +"""The driver: reads a project's state and decides its step (plan.md)."""
+- [x] C19.6 **hold** — The forty-two files of C18.1 but `driver/steps.py`,
       `driver/tests/test_steps.py` and `driver/tests/test_encoding.py` stay unchanged since
       `7cf5924`: `driver/decide.py`, `driver/home.py` and the thirty-seven test files under
       `driver/tests/` that Verify's second line names. Verify's second `git diff` prints nothing.
@@ -191,7 +195,25 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in this spec-change PR: in `driver/tests/test_on.py`, find
       `f"Next step: {DASHED}", f"Next step: {SECOND}"]),` and replace it with the same text and
       `#` → the diff prints the changed line.
-      Plan: N31 "The result event stays the record"
+      Plan: none — a freeze keeps other Days' criteria in force; it serves no commitment of its own
+      Evidence: Verify's second `git -c core.safecrlf=false diff --exit-code 7cf5924` line prints nothing on `main` at `ff390e2` (proved in this spec-change PR).
+      broken: a byte added to driver/tests/test_on.py (C19.6) → )
+- [x] C19.7 **hold** — The spec step's phase end, and the cases C01.3 held, are unchanged: the
+      spec step of the new phase's first Day gives "the end of Phase 0: Day 03 starts Phase 1"
+      in `order` 1, 2, 3 and 1, 3, 2; a Day in the same phase as the Day before it, and the first
+      Day of `order`, give None; a missing phase gives "Day 03 or the day before it names no
+      phase"; Phase 0 is a phase, not a missing one.
+      Test: `PhaseEndTest.test_first_step_of_a_new_phase_parks`,
+      `PhaseEndTest.test_same_phase_first_day_and_later_steps_do_not`,
+      `PhaseEndTest.test_missing_phase_parks` (Track A deletes the subtest at
+      `driver/tests/test_steps.py:126-130` and nothing else in them).
+      Its break, in this spec-change PR: in `driver/steps.py`, find
+      `if phase is None or before_phase is None:` and replace it with
+      `if not phase or not before_phase:` → the Phase 0 case parks "names no phase" (Day 1's
+      break of C01.3, at its new path).
+      Plan: P33 "The driver parks when the next step is a stopping point, the end of a phase"; P59 "each day's `phase`, since the sentence never names a phase's end"
+      Evidence: `python -m unittest` of the three `PhaseEndTest` tests passes on `main` at `ff390e2`, Ran 3 tests, OK (proved in this spec-change PR).
+      broken: phase_end treats Phase 0 as missing (C19.7) → AssertionError: 'Day 03 or the day before it names no phase' is not None
 
 ## Verify
 ```bash
@@ -208,8 +230,27 @@ python -m unittest driver.tests.test_steps driver.tests.test_phase_end_any_step 
   `PhaseChainTest` (C17.11) the writing half on a spec step. My choice, not asked: a chain
   driven end to end from a track's step would need `test_phase_chain.py`'s whole fixture for one
   more sentence.
-- **Assumed** — the kit's `spec-drift.py --out` gives every Day with a spec a `phase`, and a Day
-  with no spec none (`plan.md`, "When the driver parks"; the Phase 4 plan-auditor, 2026-12-10) |
-  not run on the kit here: the spec-auditor checks it on bearing's last `spec-drift.json`.
+- **Assumed** — the kit's `spec-drift.py --out` builds `days` from spec files only, and takes a
+  Day's `phase` from its spec's `**Phase:** N` line, else None: a Day with no spec is absent from
+  `days`, so `phases.get` gives None (read by the spec-auditor in bearing's
+  `scripts/spec-drift.py:1034-1055` at `c29e381`, not run). So "every Day with a spec has a
+  phase" holds only where each spec carries its `**Phase:**` line, as the kit's template does.
+- `on`'s audit at a track's step is read, not run: `driver/loop.py:636` keys on the park's
+  line, as `--once` does (`driver/once.py:476`); C19.4 runs `--once` only, and C17.4's
+  `PhaseAuditTest.test_audit_session_starts` runs `on` on a spec step.
+- **Departure** — no Track 0. C19.2's test is new and holds before and after the change, which
+  CLAUDE.md puts in a Track 0 that lands first. It is one pure function's test in the file
+  Track A creates; Track A runs it on `main` before the change (green, a hold) and records its
+  break on its own code. A pull request for that one test was judged more than it is worth; my
+  choice, not asked. C19.7's tests exist today and are proved in this spec-change PR.
+- **Defect** D19.1 — found: auditor · at: audit · cause: spec · made: Day 19 · catchable: self ·
+  C19.1 was `new` but named the three `PhaseEndTest` tests, green on `main`, which
+  `track-red.py` would fail at Track A; they are now C19.7, a hold (fixed in this spec-change PR).
+- **Defect** D19.2 — found: auditor · at: audit · cause: spec · made: Day 19 · catchable: self ·
+  `test_drift_output_not_utf8` was called C04.2's test; it is C04.1's, and its drift feeds C04.1's
+  other test too (fixed in this spec-change PR).
+- **Defect** D19.3 — found: auditor · at: audit · cause: spec · made: Day 19 · catchable: self ·
+  the Assumed line sent the check to bearing's `spec-drift.json`, which holds no Day without a
+  spec; it now cites the kit's source (fixed in this spec-change PR).
 - **Hand-off** H19.1 → the maintainer: a phase whose whole first Day merges with the driver off
   carries no end the driver can see (Out of scope); that set-up runs the plan-auditor by hand.
