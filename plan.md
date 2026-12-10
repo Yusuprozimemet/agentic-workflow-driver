@@ -452,9 +452,11 @@ itself, and the next `on` goes on from there.
 - A required check is still red, or the reviewer still has a blocker, after two fixes.
 - The evidence run after a close failed, is missing, or did not finish.
 - The next step is a stopping point, the end of a phase (levels 1 and 2), or "Every day is done."
-  A phase's end is carried by the new phase's first step of any kind: a track, a close or "write
-  its day spec" as much as its spec step (from Day 19). Until then only the spec step carries it,
-  and a spec merged ahead on its own `day-NN/spec-*` branch skips the park and the audit.
+  A phase's end is carried by the new phase's first step of any kind: a track or a close as much
+  as its spec step (from Day 19). "Write its day spec" carries none: the kit's JSON gives a Day
+  with no spec no phase, and that step parks for its spec anyway; once the spec merges, the next
+  step carries the end. Until Day 19 only the spec step carries it, and a spec merged ahead on
+  its own `day-NN/spec-*` branch skips the park and the audit.
 - A step passed its budget, or the same step failed twice.
 - The session ended with neither a pull request nor `PARK:`: a crash, a question, a stop half-way.
   The driver looks for the PR on GitHub by the step's branch, not in the session's text, and never
@@ -941,7 +943,11 @@ chose:
   bearing's Days 25 and 26 had merged ahead on their own `day-NN/spec-*` branches (#161, #162),
   so the ends of Phases 16 and 17 parked nothing and ran no audit, and those Days' closes filed
   the missing audits as escapes (D25.1, D26.1). The code changes, not the set-up: at level 2 the
-  skip is a merge run across a phase boundary with no park.
+  skip is a merge run across a phase boundary with no park. "Write its day spec" is not one of
+  those steps (struck at the Phase 4 audit): the kit's JSON names no phase for a Day with no
+  spec, so the driver would park "names no phase", not the phase's end; given a phase, level 3
+  would chain into a phase with no spec. A phase whose whole first Day merged with the driver
+  off still carries no end: the driver sees only the step after it (Day 19's Out of scope).
 - **The host's git and the path check, Day 20.** Two findings of the end-of-phase auditors,
   read from the code and not run. The host runs git on a checkout a session can write, with the
   checkout's hooks and `core.fsmonitor` live, at every level. The level 2 path check reads
