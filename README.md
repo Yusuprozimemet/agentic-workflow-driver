@@ -36,3 +36,9 @@ Each closing PR adds what its day found; the details are in
   request against the baseline's $1.86, the reviewer included, but over 2 pull requests, and the
   other one was merged by hand. Its gate read only that `main` requires some check, not which
   ones: the plan change after the stop makes it read the kit's checks by name.
+- **Day 18:** the level 3 trial did not reach level 3. On bearing the driver ran one phase at
+  level 2 and merged two pull requests on its own (#174, #175); then an escape took it back to
+  level 1, as built, and it chained no phase. Two phase ends ran no audit, because the next
+  Days' specs had merged ahead. The run cost $2.65 per merged pull request against the
+  baseline's $1.86, and 58.9 replies against 34.4, over the 8 pull requests its sessions made.
+  The plan change after the stop drops the level 3 Day and puts two gate Days before Telegram.
