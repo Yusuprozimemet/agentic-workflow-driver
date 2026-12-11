@@ -38,13 +38,13 @@ hundredth file, would merge with no park.
 - **`run-steps.py`'s `main()` sets them for as long as it runs (Track A).** Before it reads the
   project or starts any program, whatever the command, it puts `pairs()` of its own
   environment into `os.environ`, and it puts the environment back when it returns or raises
-  (C20.11). Every program the driver starts after that inherits them: the git commands it runs
+  (C20.10). Every program the driver starts after that inherits them: the git commands it runs
   itself (`run-steps.py:42-47` through `driver/preflight.py:36-40`; `driver/tree.py:23-29`;
   `driver/review.py:52-62`; `driver/issues.py:274-276` and `:306-308` through
   `driver/home.py:34-37`; `driver/once.py:386-391`), the git that `gh` runs in the project
   (`driver/github.py:43-45`) and the git that the project's `scripts/spec-drift.py` runs
   (`driver/preflight.py:52`). None of those files changes: `preflight.py`, `tree.py`,
-  `review.py`, `issues.py` and `home.py` stay frozen (C20.8, C20.9).
+  `review.py`, `issues.py` and `home.py` stay frozen (C20.8).
 - **A session keeps the environment the driver was started with (Track A).**
   `once.run_session` (`driver/once.py:280-282`) starts the session, or its container, with the
   environment as it was before `main()` added the pairs: a session's own git is the project's,
@@ -84,14 +84,14 @@ hundredth file, would merge with no park.
   the files call is one. Track B narrows that one filter to the two paths C15.9 names
   (`CLASSIC`, `RULES`, `test_level_2_start.py:25-26`) and changes nothing else in the file;
   C15.9's wording and its recorded break's report ("differs: 1, 2") stay. That break never
-  fails the test's first value, the calls; C20.10 holds that half, with a break of its own.
+  fails the test's first value, the calls; C20.9 holds that half, with a break of its own.
 - **Lines the tracks keep, each as many times as today.** Recorded breaks find them, and a
   find must occur exactly once in its file. Track B, in `driver/loop.py`:
   `        line = gated(paths, body, human_only, number)` (two of Day 06's, one of Day 13's);
   `return None, reason` (Day 06's, C06.7), so `read()` returns a failed read of the state or
   of the files through that one line; `            if head is not None:` (Day 08's), so the
   3000 park takes its keys in the block the gated park does; `    if in_force >= 2:`
-  (C20.10's). In `driver/github.py`: `state,mergeCommit,files,body,headRefOid` (Day 08's).
+  (two of Day 16's, and C20.9's). In `driver/github.py`: `state,mergeCommit,files,body,headRefOid` (Day 08's).
   Track A, in `driver/once.py`: `runlog.pid(` (Day 07's, Day 10's). In `run-steps.py`:
   `if args.project is None:` (Day 07's, Day 08's), `action = decide(drift, facts, answered)`,
   `if reason:` and
@@ -107,10 +107,11 @@ hundredth file, would merge with no park.
 - **The freeze, lifted for one file.** C19.5 freezes `driver/github.py`, and so does C19.6:
   the frozen-files check gives every freeze line of a spec's Verify to each ticked hold of
   that spec that names the line's commit (`tooling/gates/invariants.py:96-104`), and both
-  name `7cf5924`. C20.8 replaces C19.5, freezing everything it freezes but that file, and
-  C20.9 replaces C19.6 with the thirty-nine files it names, since `7cf5924` as before. Both
-  are proved and ticked in this spec-change PR, so the freeze on the rest holds while the
-  tracks run.
+  name `7cf5924`. C20.8 replaces both: it freezes everything C19.5 freezes but that file,
+  and the thirty-nine files C19.6 names, since `7cf5924` as before. It is proved and ticked
+  in this spec-change PR, so the freeze on the rest holds while the tracks run. It is one
+  criterion, not two: with two, 4 of 11 criteria said `Plan: none`, more than the third
+  `plan-links.py` allows a Day, and the check reads the two lists as one freeze anyway.
 
 **What else this makes true (said here, not hidden).**
 - Each read of the merge wait makes one more `gh` call, at level 1 as at level 2: one request
@@ -121,16 +122,20 @@ hundredth file, would merge with no park.
   (`driver/review.py:52-62`) and `live-check`'s run of the driver's tests. No test runs
   those: C20.1 runs the git of `read_facts` (`run-steps.py:42-47`) and of `driver/tree.py`.
 - A `GIT_CONFIG_COUNT` the maintainer's own shell holds is kept, with the driver's two pairs
-  after it; a session gets it back as it was. A driver started with the two pairs already
+  after it; a session gets it back as it was. A count git reads but that is not digits only
+  (` 1`, `+1`) is not kept for the driver's own git: its two pairs go to 0 and 1 (C20.2),
+  and the session still gets the maintainer's back. A driver started with the two pairs already
   last in its environment adds nothing, and its sessions hold them: that is the environment
   it was started with.
 - The whole of `driver/tests/` was run twice with both changes prototyped in a scratch clone
   of `59eb96d`. The first prototype did not put the environment back: Ran 529 tests, and one
   failed, `LevelStartTest.test_level_1_ignores_waived` (the bullet above). The second is
   this spec's design, that test's filter narrowed, `main()` putting the environment back,
-  100 rows to a request and one `return None, reason`: Ran 529 tests, OK (skipped=9), and
-  C20.10's break reports "differs: 0" on it as on `main` (2026-12-11). It has none of this
-  Day's new tests.
+  `?per_page=100` and one `return None, reason`: Ran 529 tests, OK (skipped=9), and
+  C20.9's break reports "differs: 0" on it as on `main` (2026-12-11). It has none of this
+  Day's new tests, and its `pairs()` is not C20.2's for a count that is no number: for
+  "-1" it gives the count "1" and a key at -1 (the spec-auditor's run), which C20.2's
+  case forbids.
 
 ## Out of scope
 - **Other keys of the checkout's `.git/config`.** The plan names hooks and `core.fsmonitor`.
@@ -165,10 +170,10 @@ hundredth file, would merge with no park.
 
 | Track | Owner | Work |
 |---|---|---|
-| A | implementer | `driver/hostgit.py`, `driver/nohooks/README.md`, `run-steps.py`'s `main()`, `once.run_session`'s environment, `driver/tests/test_host_git.py`: C20.1–C20.3, C20.11 |
+| A | implementer | `driver/hostgit.py`, `driver/nohooks/README.md`, `run-steps.py`'s `main()`, `once.run_session`'s environment, `driver/tests/test_host_git.py`: C20.1–C20.3, C20.10 |
 | B | implementer | `github.pr_files`, `wait_merge`'s read, the shared fake `gh`, the one filter of `test_level_2_start.py`, `driver/tests/test_path_check.py`: C20.4–C20.6 |
 
-C20.7, C20.8, C20.9 and C20.10 hold today's code and are proved and ticked in this spec-change
+C20.7, C20.8 and C20.9 hold today's code and are proved and ticked in this spec-change
 PR, their breaks recorded in `specs/breaks/day-20.json` with `break.py --record` (D15.33).
 C20.3 holds today's code too, but its test is new: Track A writes it, sees it green on `main`,
 and breaks it. Every `new` criterion names its break, and its track records it with
@@ -329,26 +334,21 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `driver/tests/test_status_trial.py`, `driver/tests/test_trial_record.py`,
       `driver/tests/test_trial_ten.py`, `docs/trial/day-08.md`, `docs/trial/day-10.md` and
       `docs/trial/run.jsonl`. `tooling/test_token_usage.py` keeps the lines it has at `7cf5924`,
-      all but its `HERE = ` line, wherever it lives, `tooling/` or `tooling/tests/`.
-      Test: Verify's first `git diff` and its `HERE = ` line.
-      Replaces: C19.5 — was: the same files and `driver/github.py`, unchanged since `7cf5924`.
-      Its break, in this spec-change PR: in `driver/__init__.py`, find `decides its next step`
-      and replace it with `decides its step` → the diff prints the changed line.
-      Plan: none — a freeze keeps other Days' criteria in force; it serves no commitment of its own
-      Evidence: Verify's first `git -c core.safecrlf=false diff --exit-code 7cf5924` line prints nothing, and its `HERE = ` line exits 0, on `main` at `59eb96d` (proved in this spec-change PR).
-      broken: a driver file outside the edited ones (C20.8) → +"""The driver: reads a project's state and decides its step (plan.md)."""
-- [x] C20.9 **hold** — The thirty-nine files C19.6 names stay unchanged since `7cf5924`:
-      `driver/decide.py`, `driver/home.py` and the thirty-seven test files under
-      `driver/tests/` that Verify's fourth line names. Verify's fourth line prints nothing.
-      Test: Verify's fourth line, a `git diff`.
+      all but its `HERE = ` line, wherever it lives, `tooling/` or `tooling/tests/`. So do the
+      thirty-nine files C19.6 names: `driver/decide.py`, `driver/home.py` and the thirty-seven
+      test files under `driver/tests/` that Verify's fourth line names.
+      Test: Verify's first and fourth lines, each a `git diff`, and its `HERE = ` line.
+      Replaces: C19.5 — was: the same first list of files and `driver/github.py`, unchanged since `7cf5924`.
       Replaces: C19.6 — was: the same thirty-nine files, held in Day 19's spec, where the frozen-files check gave it C19.5's line too, and with it `driver/github.py`.
-      Its break, in this spec-change PR: in `driver/tests/test_on.py`, find
-      `f"Next step: {DASHED}", f"Next step: {SECOND}"]),` and replace it with the same text and
-      `#` → the diff prints the changed line.
+      Its breaks, in this spec-change PR: in `driver/__init__.py`, find `decides its next step`
+      and replace it with `decides its step` → the first diff prints the changed line; in
+      `driver/tests/test_decide.py`, find `    unittest.main()`, its last line, and replace it
+      with the same text, two spaces and `#` → the fourth line's diff prints the changed line.
       Plan: none — a freeze keeps other Days' criteria in force; it serves no commitment of its own
-      Evidence: Verify's fourth line, `git -c core.safecrlf=false diff --exit-code 7cf5924` on the thirty-nine files, prints nothing on `main` at `59eb96d` (proved in this spec-change PR).
-      broken: a byte added to driver/tests/test_on.py (C20.9) → )
-- [x] C20.10 **hold** — At level 1, `on` reads neither the classic protection of `main` nor its
+      Evidence: Verify's first and fourth lines, `git -c core.safecrlf=false diff --exit-code 7cf5924` on each list, print nothing, and its `HERE = ` line exits 0, on `main` at `59eb96d` (proved in this spec-change PR).
+      broken: a driver file outside the edited ones (C20.8) → +"""The driver: reads a project's state and decides its step (plan.md)."""
+      broken: a byte added to driver/tests/test_decide.py (C20.8) → +    unittest.main()  #
+- [x] C20.9 **hold** — At level 1, `on` reads neither the classic protection of `main` nor its
       rulesets: the first value of C15.9's test, the `gh api` calls to
       `branches/main/protection` and `rules/branches/main`, is empty. Track B narrows that
       test's filter to those two calls and changes nothing else in it (In scope); this
@@ -360,8 +360,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       protection is read at every level, and the test's first value is no longer empty.
       Plan: none — level 1 is unchanged by this Day, as C15.9 says of Day 15; the hold keeps the test Track B edits failing for its first half
       Evidence: `python -m unittest driver.tests.test_level_2_start.LevelStartTest.test_level_1_ignores_waived` passes on `main` at `59eb96d`, Ran 1 test, OK (proved in this spec-change PR).
-      broken: level 1 reads the protection (C20.10) → AssertionError: differs: 0
-- [ ] C20.11 **new** — `main()` holds the two settings for as long as it runs and puts the
+      broken: level 1 reads the protection (C20.9) → AssertionError: differs: 0
+- [ ] C20.10 **new** — `main()` holds the two settings for as long as it runs and puts the
       environment back. `run-steps.py` is loaded in the test's process, as
       `driver/tests/test_dry_run.py:110-112` loads it; the `GIT_CONFIG_` keys of `os.environ`
       are `GIT_CONFIG_COUNT` "1", `GIT_CONFIG_KEY_0` "user.nickname" and `GIT_CONFIG_VALUE_0`
@@ -375,6 +375,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Red today: `python -m unittest driver.tests.test_host_git.HostGitTest.test_main_sets_and_puts_back`
       fails, `AssertionError`: in (a) the function saw the three keys `main()` was called
       with, the count "1". What follows `main()` in (a) and (b) is true today beside it.
+      The test does not import `driver.hostgit`, which would turn it red by
+      `ModuleNotFoundError`: it compares `<nohooks>` where a value ends in `/nohooks`.
       Test: `HostGitTest.test_main_sets_and_puts_back`.
       Its break, in Track A: `main()` does not put the environment back → after it, in (a) and
       in (b), the keys are the seven it held while it ran.
@@ -422,7 +424,10 @@ python -m unittest driver.tests.test_host_git driver.tests.test_path_check drive
   `changedFiles` 132, none under `scripts/`; `gh api "repos/{owner}/{repo}/pulls/338/files"
   --paginate` → one JSON list of 132 rows, 69 of them `renamed` with a `previous_filename`, 62
   of those under `scripts/`; with `?per_page=100` after `files`, the same 132 rows and 69 old
-  paths in one list (gh version 2.93.0, 2026-12-11).
+  paths in one list (gh version 2.93.0, 2026-12-11). `gh api --include` of that command,
+  counting its `HTTP/` lines → 2 requests for the 132 rows, and 2 without `?per_page=100`
+  as well: `gh` asks 100 rows under `--paginate` already, and the command says so itself
+  (the spec-auditor's run at the recheck, 2026-12-11).
 - **Assumed** — `gh api` exits non-zero when GitHub refuses the read:
   `gh api "repos/{owner}/{repo}/pulls/999999/files" --paginate` → exit 1,
   "gh: Not Found (HTTP 404)" (gh version 2.93.0, the spec-auditor's run, 2026-12-11).
@@ -458,14 +463,14 @@ python -m unittest driver.tests.test_host_git driver.tests.test_path_check drive
   pattern is one line in an area PR after this Day's close, if they want it.
 - **Defect** D20.1 — found: auditor · at: audit · cause: spec · made: Day 20 · catchable: self ·
   the draft said C19.6 could stay as it was; the frozen-files check gives C19.6 the line that
-  holds `driver/github.py`, so Track B's pull request would have failed it. C20.9 replaces
-  C19.6 (fixed in this spec-change PR).
+  holds `driver/github.py`, so Track B's pull request would have failed it. C20.8 replaces
+  C19.6 too (fixed in this spec-change PR).
 - **Defect** D20.2 — found: auditor · at: audit · cause: spec · made: Day 20 · catchable: self ·
   the Tracks table wrote its ranges with "to", which `track-red.py` does not read, so C20.2
   and C20.5 belonged to no track; the ranges now take a dash (fixed in this spec-change PR).
 - **Defect** D20.3 — found: auditor · at: audit · cause: spec · made: Day 20 · catchable: self ·
   C20.2 was `new` but its second test, that `main()` leaves the environment as it found it,
-  passes on `main`; C20.11 now has the setting seen while `main()` runs, which is red today
+  passes on `main`; C20.10 now has the setting seen while `main()` runs, which is red today
   (fixed in this spec-change PR).
 - **Defect** D20.4 — found: auditor · at: audit · cause: spec · made: Day 20 · catchable: self ·
   the lines the tracks must keep left out `return None, reason`, which the prototype's read
@@ -476,7 +481,7 @@ python -m unittest driver.tests.test_host_git driver.tests.test_path_check drive
   one on the recording machine and another in CI's replay; the tests compare `<nohooks>`
   (fixed in this spec-change PR).
 - **Defect** D20.6 — found: auditor · at: audit · cause: spec · made: Day 20 · catchable: self ·
-  the edit to C15.9's test sat under no criterion of this Day and had no break; C20.10 holds
+  the edit to C15.9's test sat under no criterion of this Day and had no break; C20.9 holds
   it (fixed in this spec-change PR).
 - **Defect** D20.7 — found: auditor · at: audit · cause: spec · made: Day 20 · catchable: self ·
   the whole-suite run was quoted for this spec's design, but the prototype it ran on never
@@ -489,3 +494,15 @@ python -m unittest driver.tests.test_host_git driver.tests.test_path_check drive
 - **Defect** D20.9 — found: auditor · at: audit · cause: spec · made: Day 20 · catchable: self ·
   C20.1 cited `test_tree.py:103-114` for the fakes, which are at `110-116` (fixed in this
   spec-change PR).
+- **Defect** D20.10 — found: auditor · at: audit · cause: spec · made: Day 20 · catchable: self ·
+  "Nothing tests those three" named three of the programs that inherit the settings
+  untested; a park's `git status`, the reviewer's reads and `live-check` do too (fixed in
+  this spec-change PR).
+- **Defect** D20.11 — found: auditor · at: recheck · cause: spec · made: Day 20 · catchable: self ·
+  the fix for C20.2's count rule, "not ASCII digits only counts as 0", contradicted "a
+  `GIT_CONFIG_COUNT` the maintainer's own shell holds is kept" for ` 1` and `+1`, which git
+  reads; the bullet now says such a count is not kept (fixed in this spec-change PR).
+- **Defect** D20.12 — found: spec-change PR · at: spec-change PR · cause: spec · made: Day 20 ·
+  catchable: self · the audit's fixes left 4 of 11 criteria at `Plan: none`, and
+  `plan-links.py`'s own test fails on that warning in `pre-push.py`; I had read the warning
+  and gone on. The two freezes are now one criterion, C20.8 (fixed in this spec-change PR).
