@@ -187,7 +187,7 @@ replay. The two tracks touch no file in common and may run in either order.
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
 
-- [ ] C20.1 **new** — The driver's git commands run no hook and no `core.fsmonitor` program of
+- [x] C20.1 **new** — The driver's git commands run no hook and no `core.fsmonitor` program of
       the project's checkout. The project is `test_tree.behind()`'s
       (`driver/tests/test_tree.py:62-70`: a clean project on `day-05/close-the-day`, its `main`
       one commit behind `origin/main`), with four executable `sh` programs planted in its
@@ -209,7 +209,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track A: `run-steps.py`'s `main()` no longer sets the pairs → the four names
       in (a), `fsmonitor` in (b).
       Plan: N47 "Every git command the host runs on the project's checkout turns the checkout's hooks and `core.fsmonitor` off"
-- [ ] C20.2 **new** — `hostgit.pairs` adds the two settings after what the environment holds,
+      Evidence: `HostGitTest.test_planted_programs_do_not_run` passes on `main` at `5e5aa8d` (#361); seen red at Track A's start with the spec's reason.
+      broken: main() no longer sets the pairs (C20.1) → AssertionError: Tuples differ: (True, 'fsmonitor post-checkout post-merge reference-transaction', 'fsmonitor') != (True, '', '')
+- [x] C20.2 **new** — `hostgit.pairs` adds the two settings after what the environment holds,
       once. `pairs({})` is `GIT_CONFIG_COUNT` "2", `GIT_CONFIG_KEY_0` "core.hooksPath",
       `GIT_CONFIG_VALUE_0` `hostgit.NO_HOOKS`, `GIT_CONFIG_KEY_1` "core.fsmonitor",
       `GIT_CONFIG_VALUE_1` "false", and no other key. With `GIT_CONFIG_COUNT` "1",
@@ -229,7 +231,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track A: `pairs()` numbers its keys from 0 whatever the count → with one
       pair held, `GIT_CONFIG_KEY_0` is "core.hooksPath" and the count is "2".
       Plan: N47 "turns the checkout's hooks and `core.fsmonitor` off, since a session can write its `.git`"
-- [ ] C20.3 **hold** — A session is started with the environment the driver was started with.
+      Evidence: `HostGitPairsTest.test_pairs_after_the_environments_own` passes on `main` at `5e5aa8d` (#361); seen red at Track A's start with the spec's reason.
+      broken: pairs() numbers its keys from 0 whatever the count (C20.2) → AssertionError: Tuples differ: ('2:0,1', '2:0,1', '2:0,1', ['2:0,1', '2:0,1', '2:0,1', '2:0,1'], True) != ('2:0,1', '3:1,2', '', ['2:0,1', '2:0,1', '2:0,1', '2:0,1'], True)
+- [x] C20.3 **hold** — A session is started with the environment the driver was started with.
       `run-steps.py --once` on a clean project, with a fake `claude` that writes the
       `GIT_CONFIG_` keys of its own environment to a file: started with no such key, the session
       has none; started with `GIT_CONFIG_COUNT` "1", `GIT_CONFIG_KEY_0` "user.nickname" and
@@ -243,7 +247,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       environment as it is → the session's count is "2", and "3" with the maintainer's pair;
       the folder's path, which under the break the session holds, is compared as `<nohooks>`.
       Plan: none — it keeps a session's own git as the project set it up; no commitment of plan.md names a session's environment
-- [ ] C20.4 **new** — `github.pr_files(project, gh, 7)` reads every file and each rename's old
+      Evidence: `HostGitTest.test_session_keeps_its_environment` passes on `main` at `5e5aa8d` (#361); seen green on `main` before the change (a hold), and broken in Track A.
+      broken: a session starts with the driver's environment as it is (C20.3) → AssertionError: Tuples differ: ('other, count 2', 'other, count 3') != ('none', 'nickname')
+- [x] C20.4 **new** — `github.pr_files(project, gh, 7)` reads every file and each rename's old
       path. It runs one command,
       `gh api "repos/{owner}/{repo}/pulls/7/files?per_page=100" --paginate`, and returns
       `(paths, reason, capped)`:
@@ -264,7 +270,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track B: `pr_files` leaves `previous_filename` out → (b) gives
       `["tooling/x.py", "a.md"]`.
       Plan: N48 "reads every file of the pull request and a rename's old path as well as its new one"
-- [ ] C20.5 **new** — The path check parks on a rename's old path and on a file past the
+      Evidence: `PrFilesTest.test_every_file_and_old_paths` passes on `main` at `5e5aa8d` (#362); seen red at Track B's start with the spec's reason.
+      broken: pr_files leaves previous_filename out (C20.4) → AssertionError: differs: 1
+- [x] C20.5 **new** — The path check parks on a rename's old path and on a file past the
       hundredth. At level 2 with 15 merges in a row and a clean review of the head, as C13.9's
       test sets it (`driver/tests/test_level_2_merge.py:221-246`), with its two views, the open
       pull request #12 and then the same one closed, which ends a wait the path check let
@@ -286,7 +294,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track B: `wait_merge`'s read gives `gated()` the view's files again → in
       (a), (b) and (c) `gh pr merge` is asked and the wait ends on the closed view.
       Plan: N48 "The level 2 path check reads every file of the pull request and a rename's old path"; P30 "The driver parks when the pull request touches plan.md or a human-only file"
-- [ ] C20.6 **new** — A read of the files that fails, or cannot be whole, merges nothing. Set
+      Evidence: `PathCheckTest.test_old_path_and_file_101_park` passes on `main` at `5e5aa8d` (#362); seen red at Track B's start with the spec's reason.
+      broken: the read gives gated() a pr view's files again (C20.5) → AssertionError: differs: 0, 1, 2
+- [x] C20.6 **new** — A read of the files that fails, or cannot be whole, merges nothing. Set
       up as C20.5, with `--wait-minutes 0`:
       (a) the files call exits 1 at every read: the wait ends
       "cannot read the project: gh api pulls/12/files exited 1", code 2;
@@ -310,6 +320,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track B: `wait_merge`'s read goes on when `pr_files` gives a reason, with
       no paths → in (a) and (b) `gh pr merge` is asked.
       Plan: N48 "The level 2 path check reads every file of the pull request"; P64 "The level 2 merge is the path check against the human-only list, then `gh pr merge --match-head-commit <sha>`"
+      Evidence: `PathCheckTest.test_failed_read_merges_nothing` passes on `main` at `5e5aa8d` (#362); seen red at Track B's start with the spec's reason.
+      broken: the read goes on when pr_files gives a reason (C20.6) → AssertionError: differs: 0, 1
 - [x] C20.7 **hold** — The path check's lines and their order are unchanged for a pull request
       whose paths the view gives: `plan.md` first, then a human-only path, then `Oversized:`,
       each a park with the pull request and its head and no merge; a pull request that passes
@@ -361,7 +373,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Plan: none — level 1 is unchanged by this Day, as C15.9 says of Day 15; the hold keeps the test Track B edits failing for its first half
       Evidence: `python -m unittest driver.tests.test_level_2_start.LevelStartTest.test_level_1_ignores_waived` passes on `main` at `59eb96d`, Ran 1 test, OK (proved in this spec-change PR).
       broken: level 1 reads the protection (C20.9) → AssertionError: differs: 0
-- [ ] C20.10 **new** — `main()` holds the two settings for as long as it runs and puts the
+- [x] C20.10 **new** — `main()` holds the two settings for as long as it runs and puts the
       environment back. `run-steps.py` is loaded in the test's process, as
       `driver/tests/test_dry_run.py:110-112` loads it; the `GIT_CONFIG_` keys of `os.environ`
       are `GIT_CONFIG_COUNT` "1", `GIT_CONFIG_KEY_0` "user.nickname" and `GIT_CONFIG_VALUE_0`
@@ -381,6 +393,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track A: `main()` does not put the environment back → after it, in (a) and
       in (b), the keys are the seven it held while it ran.
       Plan: N47 "Every git command the host runs on the project's checkout turns the checkout's hooks and `core.fsmonitor` off"
+      Evidence: `HostGitTest.test_main_sets_and_puts_back` passes on `main` at `5e5aa8d` (#361); seen red at Track A's start with the spec's reason.
+      broken: main() does not put the environment back (C20.10) → AssertionError: Tuples differ: ('count 3', 0, 'count 3', 'RuntimeError', 'count 3') != ('count 3', 0, 'count 1', 'RuntimeError', 'count 1')
 
 ## Verify
 ```bash
@@ -506,3 +520,15 @@ python -m unittest driver.tests.test_host_git driver.tests.test_path_check drive
   catchable: self · the audit's fixes left 4 of 11 criteria at `Plan: none`, and
   `plan-links.py`'s own test fails on that warning in `pre-push.py`; I had read the warning
   and gone on. The two freezes are now one criterion, C20.8 (fixed in this spec-change PR).
+- **Defect** D20.13 — found: track-reviewer · at: Track A brief · cause: process · made: Day 20 · catchable: track-reviewer · the brief's C20.2 test imported `from driver import hostgit`, which on `main` raises `ImportError`, not the spec's `ModuleNotFoundError`, so its seen-red run would have failed its own expect (fixed in the brief).
+- **Defect** D20.14 — found: track-reviewer · at: Track A brief · cause: process · made: Day 20 · catchable: track-reviewer · the brief imported `make_project`, `drift_of` and `DASHED`, which no test used, and ruff's F401 fails on them (fixed in the brief).
+- **Defect** D20.15 — found: Track A · at: Track A build · cause: process · made: Day 20 · catchable: track-reviewer · the brief's assertions compared tuples longer than unittest prints whole, which `seen-red.py` refuses (`[47 chars]`); the implementer compared named values instead.
+- **Defect** D20.16 — found: self · at: Track A diff · cause: process · made: Day 20 · catchable: self · same-as: D18.40 · I recorded the breaks before the track-reviewer's read of the diff, the reverse of CLAUDE.md's order.
+- **Defect** D20.17 — found: track-reviewer · at: Track A diff · cause: process · made: Day 20 · catchable: self · the PR body's draft said 388 changed lines; with the break manifest the diff has 394.
+- **Defect** D20.18 — found: track-reviewer · at: Track B brief · cause: process · made: Day 20 · catchable: self · the brief's run list named four globs as every test file that uses the shared fake with a merge wait, leaving out `test_on.py`, `test_phase_chain.py` (which sets `comment_code` partway through a run), `test_runlog_report.py` and the box tests; the brief ran all of `driver/tests/` instead (fixed in the brief).
+- **Defect** D20.19 — found: track-reviewer · at: Track B brief · cause: process · made: Day 20 · catchable: self · the brief worded C20.5's break as "a read of `pr_state`'s paths" as if it gave the same view's files; it takes the fake's next view, and the break's `what` now says a pr view is read again (fixed in the brief).
+- **Defect** D20.20 — found: track-reviewer · at: Track B brief · cause: process · made: Day 20 · catchable: self · the brief's file list did not allow the `comment_code` condition its section 4 edits, and named `test_merge_wait.py` and `test_gated_merge.py` as frozen by Verify, where C12.20 freezes them (fixed in the brief).
+- **Defect** D20.21 — found: self · at: Track B diff · cause: process · made: Day 20 · catchable: self · same-as: D20.16 · I recorded the breaks before the track-reviewer's read of the diff, the reverse of CLAUDE.md's order, one track after recording the same mistake.
+- **Defect** D20.22 — found: track-reviewer · at: Track B diff · cause: process · made: Day 20 · catchable: self · the PR body's draft said C20.9's test passed unedited, which this diff edits, and that the recorded breaks kept their reports, where the count checked their finds only (fixed in the body).
+- **Departure** — H20.1, decided at the close: the maintainer left H20.1 and H20.2 to my recommendation. No driver run starts on the trial's project at this close, although N52's stop says it lifts here: the host's `git status` still runs a program a session can name (the `clean` filter of H20.1). Phase 4's "Done when" needs a day of the trial's project run from Telegram, so Day 21's spec is where the maintainer settles whether a Day reads the project from a `.git` no session writes first, and `plan.md`'s "closes only the first half of the third" is reworded by a plan-change PR then. A departure from `plan.md`'s N52, recorded here.
+- **Hand-off** H20.3 → a light area PR after this close merges (H20.2, decided at the close on my recommendation): the pattern for the park "has 3000 files or more" goes into `tooling/counts/driver-runs.py`.
