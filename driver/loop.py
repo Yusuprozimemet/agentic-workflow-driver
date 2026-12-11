@@ -343,13 +343,18 @@ def wait_merge(
     heads, keys, asked = [], {}, []
 
     def read():
-        state, _, paths, body, reason, head = github.pr_state(project, args.gh, number)
+        # The paths come from pr_files, every file and a rename's old path; pr_state's are not read.
+        state, _, _, body, reason, head = github.pr_state(project, args.gh, number)
+        if reason is None:
+            paths, reason, capped = github.pr_files(project, args.gh, number)
         if reason:
             return None, reason
         # The head of the first successful read is kept: a commit pushed after the green changes it.
         if not heads:
             heads.append(head)
         line = gated(paths, body, human_only, number)
+        if line is None and capped:
+            line = f"park: #{number} has {github.FILES_MOST} files or more: the path check cannot read them all"
         if line:
             keys.update(pr=number)
             if head is not None:

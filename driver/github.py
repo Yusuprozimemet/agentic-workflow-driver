@@ -211,6 +211,38 @@ def pr_state(project, gh, number):
     )
 
 
+# The most files GitHub lists for one pull request: a list this long may not hold them all.
+FILES_MOST = 3000
+
+
+def _file_row(row):
+    # A row of the files list: an object with a string filename, and a string previous_filename when it has one.
+    if not isinstance(row, dict) or not isinstance(row.get("filename"), str):
+        return False
+    return "previous_filename" not in row or isinstance(row["previous_filename"], str)
+
+
+def pr_files(project, gh, number):
+    # Every file of the pull request, 100 to a request, and a rename's old path after its new one, for
+    # the path check (N48). Returns (paths, reason, capped): reason says why the list could not be
+    # read; capped is True when it has FILES_MOST rows or more.
+    code, rows = _gh(
+        project,
+        gh,
+        ["api", f"repos/{{owner}}/{{repo}}/pulls/{number}/files?per_page=100", "--paginate"],
+    )
+    if code != 0:
+        return [], f"gh api pulls/{number}/files exited {code}", False
+    if rows is None or not all(_file_row(row) for row in rows):
+        return [], f"gh api pulls/{number}/files gave no list of files", False
+    paths = []
+    for row in rows:
+        paths.append(row["filename"])
+        if "previous_filename" in row:
+            paths.append(row["previous_filename"])
+    return paths, None, len(rows) >= FILES_MOST
+
+
 def protection(project, gh, waived=()):
     # Returns None when main requires a pull request and its checks from a source with no
     # bypass, and the reason otherwise. A bypass lets an actor merge past the rule, so a source

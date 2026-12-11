@@ -36,7 +36,9 @@ JOB = "https://github.com/me/project/actions/runs/11/job/22"
 # as it fails `issue comment`. An `api` call with no `--input` answers from `api`, a map from
 # the path to `{"code": n, "out": ..., "err": ...}`, and exits 0 with no output for a path
 # it does not hold. An `api` call with `--input` exits 0 once its stdin is recorded, as a PATCH
-# of a comment does. `pr merge` exits `merge_code` (0 when not given).
+# of a comment does. `pr merge` exits `merge_code` (0 when not given). The files call of a pull
+# request (`pulls/<n>/files?per_page=100`) that `api` does not hold lists, exit 0, the files of the
+# last `pr view` answer (`[]` before one), as GitHub gives them; `comment_code` does not fail it.
 FAKE = """import json
 import sys
 import time
@@ -64,6 +66,8 @@ def step(name):
     for issue in spec["issues"]:
         if issue["number"] in answer.get("closes", ()):
             issue["state"] = "closed"
+    if name == "views":
+        spec["last_view"] = answer
     (folder / "fake.json").write_bytes(json.dumps(spec).encode("utf-8"))
     reply(answer)
 
@@ -77,8 +81,14 @@ if args[0] == "issue" and spec.get("sleep_on") == args[1]:
     time.sleep(spec.get("sleep", 0))
 if spec["code"] != 0:
     sys.exit(spec["code"])
+files_call = (
+    args[0] == "api"
+    and len(args) > 1
+    and args[1].startswith("repos/{owner}/{repo}/pulls/")
+    and args[1].endswith("/files?per_page=100")
+)
 if spec.get("comment_code", 0) != 0 and (
-    args[:2] in (["issue", "comment"], ["pr", "comment"]) or args[0] == "api"
+    args[:2] in (["issue", "comment"], ["pr", "comment"]) or (args[0] == "api" and not files_call)
 ):
     sys.exit(spec["comment_code"])
 if args[0] in ("issue", "label") and spec.get("issue_code", 0) != 0:
@@ -148,6 +158,11 @@ if args[:2] == ["run", "view"]:
     step("logs")
 if args[0] == "api" and "--input" not in args and args[1] in spec.get("api", {}):
     reply(spec["api"][args[1]])
+if files_call:
+    out = spec.get("last_view", {}).get("out")
+    files = (out.get("files") or []) if isinstance(out, dict) else []
+    print(json.dumps([{"filename": f["path"]} for f in files]))
+    sys.exit(0)
 if args[0] == "api":
     sys.exit(0)
 if args[:2] == ["pr", "comment"]:
