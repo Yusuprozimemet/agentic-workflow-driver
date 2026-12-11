@@ -371,7 +371,11 @@ class LevelStartTest(ReviewCase, unittest.TestCase):
         with mock.patch("uuid.uuid4", side_effect=uuids().__next__):
             _, out, _ = self.run_steps("on")
         found = (
-            [call for call in self.gh_of() if call[:1] == ["api"] and "--method" not in call],
+            [
+                call
+                for call in self.gh_of()
+                if call[:1] == ["api"] and call[1:2] in ([CLASSIC], [RULES])
+            ],
             [line for line in out.splitlines() if line.startswith("level 2: waived")],
             self.first_switch(),
         )
