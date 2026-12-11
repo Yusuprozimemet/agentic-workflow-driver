@@ -671,10 +671,11 @@ repository.
    is the maintainer's merge in both counts: it counts toward level 2's 15 as a tap in GitHub's
    app does, it breaks level 3's "no merge by hand", and its run-log line never carries
    `"by": "driver"`. `/stop` halts as a `STOP` issue does: everything stops now, and only `clear`
-   at the PC lifts it. The running driver reads the bot at its poll, as it reads the `STOP`
-   issue; a command sent before the run started is dropped, and nothing answers while the driver
-   is off. The bot's token and the maintainer's chat id sit on the host in a file the container
-   never mounts: not the driver's `.env`, which `--env-file` hands to the container.
+   at the PC lifts it. Until Day 23 adds a listener for `/on`, the running driver reads the bot
+   at its poll, as it reads the `STOP` issue; a command sent before the run started is dropped,
+   and nothing answers while the driver is off. The bot's token and the maintainer's chat id sit
+   on the host, never in the secrets file (`container_secrets`), whose contents `--env-file`
+   puts in the container's environment, and never in a folder the container mounts.
 
 **In the kit**, as ordinary `tooling/` pull requests. Each serves manual mode, and the driver
 runs without them:
@@ -820,8 +821,10 @@ brings its "From the phone" column up to the command it adds.
   `raise` and `clear` are not among them: they stay at the PC, and a day that needs one takes it
   there.
 
-The freezes in force (C17.15, C18.1) cover files Days 19 to 21 change, `driver/steps.py` and
-`driver/github.py` among them: each spec says how its freeze moves.
+The freeze in force, C20.8 (which replaced C19.5 and C19.6, themselves the successors of C17.15
+and C18.1), holds files Day 21 will change, `driver/tree.py`, `driver/review.py`,
+`driver/preflight.py`, `driver/box.py` and `driver/home.py` among them: each spec says how its
+freeze moves.
 
 ## Stopping points
 
@@ -869,8 +872,15 @@ The maintainer chose, when asked at the start of Day 21's spec (2026-12-12):
   answers while the driver is off, so Day 23's `/on` will need a listener of its own; the bot
   does not exist yet and is made in Day 22's Track 0.
 
-Found while asking, not decided by anyone: the driver hands its `.env` to the container
-(`--env-file`, `driver/box.py:23`), so the bot's token cannot go there; item 10 now says so.
+Found while asking, not decided by anyone: the driver passes the secrets file named in
+`driver.json` (`container_secrets`) with `--env-file` (`driver/box.py:23`, `driver/once.py:686`),
+so its contents are in the container's environment and the bot's token cannot go there; item 10
+now says so.
+
+Left open, the maintainer's: the host also runs the project's own `scripts/spec-drift.py` from
+the tree a session writes (`driver/preflight.py:43-52`), which Day 21 as written does not change.
+Whether that too is closed before the bot's token lands on the host is to be settled before
+Day 21's spec.
 
 This change adds a Day and moves two, between stops: a departure from "When `plan.md` may change"
 (Stopping points), which allows that only at a phase's end or a named stopping point. The
@@ -1188,8 +1198,8 @@ PC.
 
 Decided 2026-12-12, on Day 20's hand-off H20.1 ("Course corrections", 2026-12-12): the host's own
 `.git` is Day 21 and Telegram is Days 22 and 23; no driver run before Day 21 closes; `/stop`
-halts as a `STOP` issue does; the running driver reads the bot at its poll and nothing else
-listens; the bot is made in Day 22's Track 0.
+halts as a `STOP` issue does; until Day 23's listener for `/on`, the running driver reads the
+bot at its poll and nothing else listens; the bot is made in Day 22's Track 0.
 
 ## What this does not stop
 
