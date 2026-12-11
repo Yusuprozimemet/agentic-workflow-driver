@@ -568,9 +568,10 @@ the switch log's `on` line names them, so the record shows what the merge stood 
 No Day of this plan runs level 3: a run at level 3 would be the first ("Course correction after
 Phase 3").
 
-**No driver run before Day 20.** The driver starts no session on the trial's project before
-Day 20 has closed: until then the host runs git on a checkout a session can write, and the level
-2 path check does not see every file of a pull request. Manual mode is not touched.
+**No driver run before Day 21.** The driver starts no session on the trial's project before
+Day 21 has closed: until then the host runs git on a checkout a session can write, and a key of
+its `.git/config` can name a program the host's git runs (H20.1; until Day 20, the level 2 path
+check did not see every file of a pull request either). Manual mode is not touched.
 
 Level 1 runs one PR per tap, so it is a trial, not the goal. Level 2 is "write the plan, the
 agents work, stop only for the plan".
@@ -602,7 +603,9 @@ is built until the trial at level 1 has been read.
      by a switch and a fast-forward, "Recovery"). The hooks and `spec-drift.py` run from
      the tree the sessions edit, and a path check sees only a PR's diff. From Day 20 every git
      command the host runs on the project's checkout turns the checkout's hooks and
-     `core.fsmonitor` off, since a session can write its `.git`;
+     `core.fsmonitor` off, since a session can write its `.git`. From Day 21 the host runs no
+     git command against a `.git` a session can write, so no key of it runs a program on the
+     host;
    - reads the project's `spec-drift.py --out` JSON, not only the sentence it prints: the next
      step, and each day's `phase`, since the sentence never names a phase's end or the audit
      that follows it;
@@ -667,7 +670,11 @@ repository.
    the run's issue, so GitHub stays the record. `raise` and `clear` stay at the PC. A `/merge`
    is the maintainer's merge in both counts: it counts toward level 2's 15 as a tap in GitHub's
    app does, it breaks level 3's "no merge by hand", and its run-log line never carries
-   `"by": "driver"`.
+   `"by": "driver"`. `/stop` halts as a `STOP` issue does: everything stops now, and only `clear`
+   at the PC lifts it. The running driver reads the bot at its poll, as it reads the `STOP`
+   issue; a command sent before the run started is dropped, and nothing answers while the driver
+   is off. The bot's token and the maintainer's chat id sit on the host in a file the container
+   never mounts: not the driver's `.env`, which `--env-file` hands to the container.
 
 **In the kit**, as ordinary `tooling/` pull requests. Each serves manual mode, and the driver
 runs without them:
@@ -784,8 +791,8 @@ merged, so no level 2 run stands on the old gate.
 
 ### Phase 4 — Two gates, then the Telegram remote
 **Goal:** first, two gaps the level 3 trial and the Phase 3 end audit showed are closed: a
-phase's end the driver cannot walk past, and a host and a path check that a hook or a rename
-does not get round. Then the maintainer steers the driver from the phone, not only stops it, and
+phase's end the driver cannot walk past, and a host and a path check that a hook, a key of the
+checkout's `.git/config` or a rename does not get round. Then the maintainer steers the driver from the phone, not only stops it, and
 GitHub stays the record. "The switches" says what the phone does today; each Telegram Day's spec
 brings its "From the phone" column up to the command it adds.
 - Day 19: the phase's end at any step: the driver parks a phase's end, and runs its audit, at
@@ -793,18 +800,27 @@ brings its "From the phone" column up to the command it adds.
   `Replaces: C01.3`.
 - Day 20: the host's git and the path check: every git command the host runs on the project's
   checkout has the checkout's hooks and `core.fsmonitor` off; the level 2 path check reads every
-  file of a pull request and a rename's old path. The driver starts no session on the trial's
-  project before this Day has closed (Levels).
-- Day 21: watch and stop: the maintainer's own bot, its token on the host only; `/status` and
-  `/stop`; each command mirrored to the run's issue and answered once acted on.
-- Day 22: start and steer: `/on`, the park's answers as buttons, `/merge`, `/note`. A `/merge`
+  file of a pull request and a rename's old path. A `clean` filter in the checkout's
+  `.git/config` still ran on the host's `git status` (H20.1), so the gate is finished on Day 21.
+- Day 21: the host's own `.git` (H20.1): the host runs no git command against a `.git` a
+  session can write, so no hook and no key of the checkout's `.git/config` (a filter, a
+  `textconv`, `core.fsmonitor`, `core.sshCommand` and the rest) runs a program on the host. Its
+  test plants each such key in a checkout and sees none of them run in any git command the host
+  makes. Its spec chooses how (the host's own clone, fetched from GitHub; or the host's git run in
+  the session's container) and how the Day 20 freezes move. The driver starts no session on the
+  trial's project before this Day has closed (Levels).
+- Day 22: watch and stop: the maintainer's own bot, its token on the host only; `/status` and
+  `/stop`; each command mirrored to the run's issue and answered once acted on. `/stop` halts
+  as a `STOP` issue does ("What to build", item 10). The bot is made in the Day's Track 0, a
+  live check.
+- Day 23: start and steer: `/on`, the park's answers as buttons, `/merge`, `/note`. A `/merge`
   is the maintainer's merge in both counts ("What to build", item 10).
-- **Done when:** Days 19 and 20 closed with their evidence replays green, and a day of the
+- **Done when:** Days 19 to 21 closed with their evidence replays green, and a day of the
   trial's project runs with every command sent from Telegram and each one on the run's issue.
   `raise` and `clear` are not among them: they stay at the PC, and a day that needs one takes it
   there.
 
-The freezes in force (C17.15, C18.1) cover files Days 19 and 20 change, `driver/steps.py` and
+The freezes in force (C17.15, C18.1) cover files Days 19 to 21 change, `driver/steps.py` and
 `driver/github.py` among them: each spec says how its freeze moves.
 
 ## Stopping points
@@ -830,6 +846,36 @@ a Telegram `/merge` is the maintainer's merge in both counts ("What to build", i
 <!-- Added by plan-change PRs, newest first: what a stopping point or audit found, and what the
 maintainer chose. Empty at the start. A stop's decisions go under their own heading,
 "## Course correction after Phase N", N the stop item's phase: that heading lifts the stop. -->
+
+### 2026-12-12: the host's own `.git` before Telegram
+
+Day 20 turned the checkout's hooks and `core.fsmonitor` off for every git command the host runs.
+Its spec then saw, in a scratch clone with `filter.x.clean` in `.git/config` and
+`*.txt filter=x` in `.gitattributes`, the host's `git status --porcelain` run the filter's program
+with both off (git 2.54.0.windows.1, 2026-12-11; `specs/day-20-the-hosts-git-and-the-path-check.md`,
+"Assumed"). A session in the container can write the checkout's `.git`, so it can still have the
+host run a program of its choosing, outside the container, on the machine where Day 22 puts the
+bot's token. Day 20's close (#363) left it to Day 21's spec, kept N52's stop on driver runs in
+force as a recorded departure, and named this sentence's wording as the maintainer's.
+
+The maintainer chose, when asked at the start of Day 21's spec (2026-12-12):
+
+- **The gap is closed before Telegram.** Day 21 is the host's own `.git` (N53); Telegram moves to
+  Days 22 and 23, and N45, N49 and N50 move with it. The other choices offered were a Day 21 that
+  only narrowed the gap beside Telegram, and accepting it as a risk on a pilot repository.
+- **N52 now runs to Day 21's close.**
+- **For the Telegram Days, decided early:** `/stop` halts as a `STOP` issue does (N54); the
+  running driver reads the bot at its poll, a command older than the run is dropped, and nothing
+  answers while the driver is off, so Day 23's `/on` will need a listener of its own; the bot
+  does not exist yet and is made in Day 22's Track 0.
+
+Found while asking, not decided by anyone: the driver hands its `.env` to the container
+(`--env-file`, `driver/box.py:23`), so the bot's token cannot go there; item 10 now says so.
+
+This change adds a Day and moves two, between stops: a departure from "When `plan.md` may change"
+(Stopping points), which allows that only at a phase's end or a named stopping point. The
+maintainer chose it, as Day 20's close expected: waiting for Phase 4's end would have left
+Telegram's Days built with no driver run allowed to try them.
 
 ### 2026-12-02: this repository's folders, one area each
 
@@ -1062,7 +1108,7 @@ The phases are broken into day specs in [`specs/`](specs/). Read
 2. Phase 1: Days 3-8. **Stop and evaluate.**
 3. Phase 2: Days 9-14. **Stop and evaluate.**
 4. Phase 3: Days 15-18. **Stop and evaluate.**
-5. Phase 4: Days 19-22.
+5. Phase 4: Days 19-23.
 
 ## Removing it
 
@@ -1140,6 +1186,11 @@ Day is dropped; a phase's end at any step (Day 19) and the host's git and the pa
 both counts; the three end-of-phase auditors stay a run by hand; `raise` and `clear` stay at the
 PC.
 
+Decided 2026-12-12, on Day 20's hand-off H20.1 ("Course corrections", 2026-12-12): the host's own
+`.git` is Day 21 and Telegram is Days 22 and 23; no driver run before Day 21 closes; `/stop`
+halts as a `STOP` issue does; the running driver reads the bot at its poll and nothing else
+listens; the bot is made in Day 22's Track 0.
+
 ## What this does not stop
 
 The step session, the driver and the maintainer share one GitHub account; from Day 10 the
@@ -1163,7 +1214,7 @@ isolation, and none at all with the Docker socket mounted or `--privileged`, whi
 never does.
 
 The Phase 3 end audit (2026-12-10) read more in the code that nothing here stops. None of it was
-run, and Day 20 closes only the first half of the third:
+run, except the first half of the third, which Day 20 narrowed and Day 21 is to close (H20.1):
 
 - A session can merge its own pull request with a command the hook's pattern does not name: the
   hook matches `gh pr merge`, not a call to GitHub's merge endpoint. The path check, the reviewer
@@ -1171,8 +1222,9 @@ run, and Day 20 closes only the first half of the third:
 - A session can open and close issues with the token it holds, so a park's answer, a phase end's
   and a `STOP` issue closed within the poll are the maintainer's only as far as the account is.
 - The host runs git on the checkout a session writes (Day 20 turns its hooks and
-  `core.fsmonitor` off), and it runs the project's own `scripts/spec-drift.py` from that tree
-  before and after each merge, which Day 20 does not change.
+  `core.fsmonitor` off; a `clean` filter in its `.git/config` still ran on the host's
+  `git status`, which Day 21 is to end), and it runs the project's own `scripts/spec-drift.py`
+  from that tree before and after each merge, which neither Day changes.
 - The reviewer reads a branch and a pull request written by the session it judges, shares the
   container's Claude Code folder with it, and on the worst of three runs gave the right verdict
   on 4 of its 10 known cases (`specs/agent-cases/reviewer.json`).
