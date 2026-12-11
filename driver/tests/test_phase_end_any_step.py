@@ -91,6 +91,7 @@ class PhaseEndAnyStepTest(unittest.TestCase):
             ([1, 2, 3], {1: 0, 2: 0, 3: None}),
             ([1, 2, 3], {1: 0, 2: 0, 3: MISSING}),
             ([1, 2, 3], {1: 0, 2: None, 3: 1}),
+            ([1, 2, 3], {1: 0, 2: MISSING, 3: 1}),
             ([1, 2], {1: 0, 2: 0, 3: 1}),
             # Phase 0 is a phase: Days all in Phase 0 give no end, not a missing phase.
             ([1, 2, 3], {1: 0, 2: 0, 3: 0}),
@@ -99,7 +100,7 @@ class PhaseEndAnyStepTest(unittest.TestCase):
             "".join(self.end(s, order, phases) for order, phases in cases)
             for s in (TRACK_B, CLOSE_3)
         ]
-        self.assertEqual(" ".join(got), "NNNN. NNNN.")
+        self.assertEqual(" ".join(got), "NNNNN. NNNNN.")
 
     def test_parks_and_waits_carry_none(self):
         sentences = [
