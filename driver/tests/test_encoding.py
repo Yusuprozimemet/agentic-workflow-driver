@@ -42,6 +42,9 @@ class EncodingTest(unittest.TestCase):
 
     def not_utf8_project(self):
         drift = drift_of("Day 02 Track B: C02.4–C02.6")
+        # Day 02 needs a place in the order and a phase, or its track parks for a missing phase.
+        drift["order"] = [1, 2]
+        drift["days"] = [*drift["days"], {"day": 2, "phase": 0, "status": "active"}]
         script = NOT_UTF8_SCRIPT.format(drift=json.dumps(drift))
         return make_project(self.temp_dir(), script=script)
 

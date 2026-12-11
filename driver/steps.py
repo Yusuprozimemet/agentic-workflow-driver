@@ -85,9 +85,9 @@ def classify(sentence: str) -> Step:
 
 
 def phase_end(step: Step, order: list, days: list[dict]) -> str | None:
-    """A park reason when the spec step opens a new phase, else None. Only a day's spec step can
-    open a phase: a track's step and a close never do."""
-    if step.kind != "step" or step.track is not None or not step.prefix.endswith("/spec"):
+    """A park reason when the step opens a new phase, else None. A phase's end is carried by every
+    step of the new phase's first Day: its spec step, a track's step and its close alike."""
+    if step.kind != "step":
         return None
     if order and step.day == order[0]:
         return None

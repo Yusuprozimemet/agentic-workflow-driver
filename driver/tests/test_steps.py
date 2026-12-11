@@ -123,11 +123,6 @@ class PhaseEndTest(unittest.TestCase):
         self.assertIsNone(
             self.steps.phase_end(self.spec_step(1), [1, 2, 3], days_of({1: 0, 2: 1, 3: 1}))
         )
-        phases = days_of({1: 0, 2: 0, 3: 1})
-        for sentence in ["Day 03 Track B: x", "Day 03: the closing PR"]:
-            with self.subTest(sentence=sentence):
-                step = self.steps.classify(sentence)
-                self.assertIsNone(self.steps.phase_end(step, [1, 2, 3], phases))
 
     def test_missing_phase_parks(self):
         no_phase = "Day 03 or the day before it names no phase"
