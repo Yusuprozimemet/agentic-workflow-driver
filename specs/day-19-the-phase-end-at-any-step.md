@@ -95,7 +95,7 @@ no uuid, temporary path or long body.
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
 
-- [ ] C19.1 **new** — `steps.phase_end` gives a phase's end at every step of the new phase's
+- [x] C19.1 **new** — `steps.phase_end` gives a phase's end at every step of the new phase's
       first Day. With `order` 1, 2, 3 and Days 1, 2, 3 in Phases 0, 0, 1, each of
       `Day 03: read the spec against the code, then the spec-change PR`, `Day 03 Track B: x`,
       `Day 03 Track A1: x` and `Day 03: the closing PR` gives "the end of Phase 0: Day 03 starts
@@ -116,7 +116,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track A: in `driver/steps.py`, find `    if step.kind != "step":` and replace
       it with `    if step.kind != "step" or step.track is not None:` → the track's end is None.
       Plan: N46 "A phase's end is carried by the new phase's first step of any kind: a track or a close as much as its spec step"; P33 "The driver parks when the next step is a stopping point, the end of a phase"; P59 "each day's `phase`, since the sentence never names a phase's end"
-- [ ] C19.2 **hold** — The steps that park, or wait, for a reason of their own carry no phase's
+      Evidence: `PhaseEndAnyStepTest.test_every_step_of_the_first_day` and `PhaseEndAnyStepTest.test_no_phase_parks_any_step` pass on `main` at `a0ee0fb` (#358); seen red at Track A's start with the spec's reason.
+      broken: a track's step carries no phase's end again (C19.1) → AssertionError: 'E..E .E.. .....' != 'EEEE EE.. .....'
+- [x] C19.2 **hold** — The steps that park, or wait, for a reason of their own carry no phase's
       end: with `order` 1, 2, 3 and Days 1, 2, 3 in Phases 0, 0, 1, `steps.phase_end` gives None
       for `Day 03: write its day spec (plan.md lists it, specs/ has none)`,
       `Day 03 is done: stop and evaluate before going on (plan.md)`, `Every day is done.`,
@@ -130,7 +132,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       replace it with `    if step.kind == "wait" or step.day is None:` → "write its day spec"
       and the stopping point give the phase's end.
       Plan: N46 "A phase's end is carried by the new phase's first step of any kind"
-- [ ] C19.3 **new** — `decide()` reads a track's or a close's phase end as it reads a spec
+      Evidence: `PhaseEndAnyStepTest.test_parks_and_waits_carry_none` passes on `main` at `a0ee0fb` (#358), and passed on `main` before Track A's change (a hold).
+      broken: the stopping point and write-its-spec carry a phase's end (C19.2) → AssertionError: 'pE pE p. pE w.' != 'p. p. p. p. w.'
+- [x] C19.3 **new** — `decide()` reads a track's or a close's phase end as it reads a spec
       step's. With the drift of C19.1 (`order` 1, 2, 3; Phases 0, 0, 1), a clean project on
       `main` equal to `origin/main` and no open pull request, for each of `Day 03 Track B: x` and
       `Day 03: the closing PR`: with no `answered`, the line is
@@ -146,7 +150,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `    if reason and f"park: {reason}" not in answered:` and replace it with
       `    if reason:` → the answered track parks.
       Plan: N46 "so a spec merged ahead on its own branch does not skip the park and the audit"
-- [ ] C19.4 **new** — `run-steps.py --once` at a phase's end on a track's step runs the audit
+      Evidence: `PhaseEndAnyStepTest.test_decide_reads_any_step` passes on `main` at `a0ee0fb` (#358); seen red at Track A's start with the spec's reason.
+      broken: decide parks an answered phase end (C19.3) → AssertionError: 'eeee eeee' != 'esbe esbe'
+- [x] C19.4 **new** — `run-steps.py --once` at a phase's end on a track's step runs the audit
       once, then parks; answered, it starts the track. The project is `phase_drift()`
       (`driver/tests/test_once_parks.py:49`) with its next step `Day 03 Track A: x`, the
       plan-auditor's brief committed and pushed, and a fake `claude` replying
@@ -167,6 +173,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `        answered = answered | runlog.chained(args.state)` and replace it with
       `        answered = answered` → in (c) the session is the audit's and the run parks.
       Plan: N46 "so a spec merged ahead on its own branch does not skip the park and the audit"; P25 "At the end of a phase the plan-auditor runs on both phases by itself, and the driver parks with the report until level 3"
+      Evidence: `PhaseEndAnyStepOnceTest.test_track_step_audits_then_parks` passes on `main` at `a0ee0fb` (#358); seen red at Track A's start with the spec's reason.
+      broken: --once ignores the chain record at a track's step (C19.4) → AssertionError: Tuples differ: ((1, True, True, True, 1, 1), (1, False, False, 0), (1, True, True, 1)) != ((1, True, True, True, 1, 1), (1, False, False, 0), (1, False, False, 0))
 - [x] C19.5 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
       `driver/box.py`, `driver/decide.py`, `driver/github.py`, `driver/home.py`,
       `driver/issues.py`, `driver/livecheck.py`, `driver/lock.py`, `driver/preflight.py`,
@@ -252,5 +260,8 @@ python -m unittest driver.tests.test_steps driver.tests.test_phase_end_any_step 
 - **Defect** D19.3 — found: auditor · at: audit · cause: spec · made: Day 19 · catchable: self ·
   the Assumed line sent the check to bearing's `spec-drift.json`, which holds no Day without a
   spec; it now cites the kit's source (fixed in this spec-change PR).
+- **Defect** D19.4 — found: track-reviewer · at: Track A brief · cause: process · made: Day 19 · catchable: track-reviewer · C19.4 (a)'s expected tuple compared the last stdout line itself, which on `main` holds a session uuid, against the brief's own rule of no uuid in a compared value; it now compares a bool (fixed in the brief before the implementer started).
+- **Defect** D19.5 — found: track-reviewer · at: Track A diff · cause: process · made: Day 19 · catchable: track-reviewer · the brief's no-phase cases left out the Day before it with no `phase` key, which C19.1 names; the test now covers it (fixed in #358).
+- **Defect** D19.6 — found: track-reviewer · at: Track A diff · cause: process · made: Day 19 · catchable: self · the PR body's draft explained the tests' one-letter codes but did not list them as a departure from the brief and the spec's "tuple or dict"; now under "Where to look" (fixed in #358).
 - **Hand-off** H19.1 → the maintainer: a phase whose whole first Day merges with the driver off
   carries no end the driver can see (Out of scope); that set-up runs the plan-auditor by hand.
