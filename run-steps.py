@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from driver import issues, livecheck, loop, once, runlog, status, switches
+from driver import hostgit, issues, livecheck, loop, once, runlog, status, switches
 from driver.config import load as load_config
 from driver.decide import Facts, decide
 from driver.preflight import cli_lines, git, kit_lines
@@ -59,7 +59,7 @@ def read_facts(project):
     )
 
 
-def main(argv=None) -> int:
+def run_command(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Run the kit's day loop on a project.")
     parser.add_argument(
         "command",
@@ -208,6 +208,14 @@ def main(argv=None) -> int:
         action = decide(drift, facts, answered)
     print(action.line)
     return 1 if action.kind == "park" else 0
+
+
+def main(argv=None) -> int:
+    # Every program the driver starts, whatever the command, runs its git with the project's hooks
+    # and core.fsmonitor off, and the environment is put back when main() returns or raises
+    # (C20.1, C20.10). A session gets the environment main() was started with (C20.3).
+    with hostgit.held():
+        return run_command(argv)
 
 
 if __name__ == "__main__":

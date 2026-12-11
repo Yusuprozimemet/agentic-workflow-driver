@@ -31,7 +31,19 @@ import uuid
 from collections import namedtuple
 from pathlib import Path
 
-from driver import box, github, issues, livecheck, lock, runlog, status, stream, switchlog, tree
+from driver import (
+    box,
+    github,
+    hostgit,
+    issues,
+    livecheck,
+    lock,
+    runlog,
+    status,
+    stream,
+    switchlog,
+    tree,
+)
 from driver import home as driver_home
 from driver import settings as driver_settings
 from driver.config import load as load_config
@@ -278,7 +290,11 @@ def run_session(command, prompt, args, project, number, record):
     # the prompt goes on stdin once, after the reader has started. Each --poll seconds the project's
     # issues are read while the session runs, and the bound is checked at each poll.
     proc = subprocess.Popen(
-        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=os.path.realpath(project)
+        command,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        cwd=os.path.realpath(project),
+        env=hostgit.session_env(),
     )
     runlog.pid(
         args.state,
