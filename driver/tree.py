@@ -5,14 +5,18 @@ origin/main. It runs no other git command that changes the project. Standard lib
 import os
 import subprocess
 
+from driver import boxgit
 from driver.decide import _is_branch_of
 
 
-def to_main(project, facts, step, git=("git",)):
+def to_main(project, facts, step, git=None):
     # Returns (moved, line): moved is True when it ran git commands, so the caller reads the facts
     # again; line is a park line, or None. A dirty tree, a detached HEAD and a branch of the step
     # are left to decide(), which parks on them: a reset, stash or clean would lose work (rule 7
-    # and "Recovery" in plan.md), and the step's own branch is the step's to take.
+    # and "Recovery" in plan.md), and the step's own branch is the step's to take. No git given is
+    # boxgit's: the session's image when the driver is boxed, the host's git when not.
+    if git is None:
+        git = boxgit.prefix(project)
     if facts.dirty or facts.branch is None or facts.origin_main is None:
         return False, None
     names = (*facts.branches, *facts.remote_branches)

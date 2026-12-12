@@ -18,15 +18,17 @@ origin URL), lock, the driver's folder left clean, preflight, the tree brought t
 for now it prints "would start: <sentence>" and starts nothing."""
 
 import argparse
+import json
+import shutil
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from driver import hostgit, issues, livecheck, loop, once, runlog, status, switches
+from driver import boxgit, hostgit, issues, livecheck, loop, once, runlog, status, switches
 from driver.config import load as load_config
 from driver.decide import Facts, decide
-from driver.preflight import cli_lines, git, kit_lines
+from driver.preflight import box_line, cli_lines, git, kit_lines
 
 
 def sha_of(done, ref):
@@ -74,7 +76,7 @@ def run_command(argv=None) -> int:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path(__file__).resolve().parent / "driver.json",
+        default=None,
         help="the driver's config, read when --project is not given",
     )
     parser.add_argument(
@@ -129,6 +131,11 @@ def run_command(argv=None) -> int:
         help="hours to the usage limit's reset the driver waits for; further, the step parks",
     )
     args = parser.parse_args(argv)
+    # Whether --config was given: beside --project, only a config given boxes off, status, preflight
+    # and the dry run.
+    config_given = args.config is not None
+    if not config_given:
+        args.config = Path(__file__).resolve().parent / "driver.json"
     if args.once:
         if args.dry_run or args.command:
             print("run-steps.py: --once goes alone", file=sys.stderr)
@@ -141,7 +148,7 @@ def run_command(argv=None) -> int:
         return loop.run(args, Path(__file__).resolve().parent, read_facts)
     # halt and clear touch only the state folder, so they run with no project and no config.
     if args.command == "halt":
-        return switches.halt(args.state, args.docker)
+        return switches.halt(args.state, args.docker, Path(__file__).resolve().parent)
     if args.command == "clear":
         return switches.clear(args.state)
     # live-check needs no project or config either: it runs the driver's own tests.
@@ -158,6 +165,7 @@ def run_command(argv=None) -> int:
             file=sys.stderr,
         )
         return 2
+    config = None
     if args.project is None:
         config, lines = load_config(args.config)
         if lines:
@@ -168,6 +176,39 @@ def run_command(argv=None) -> int:
         status_extra["level"] = config.get("level", 1)
     if args.command == "raise":
         return switches.lift(args.state, config.get("level", 1))
+    box = box_keys(args, config, config_given)
+    if box is None:
+        return commands(args, status_extra)
+    home = Path(__file__).resolve().parent
+    with boxgit.held(shutil.which(args.docker) or args.docker, *box, args.project, home):
+        return commands(args, status_extra, box)
+
+
+def box_keys(args, config, config_given):
+    # The image and the secrets file off, status, preflight and the dry run run boxed with, or None.
+    # A config read names them; beside --project, a --config given on the command line is read for
+    # these two keys alone. The default driver.json beside --project boxes nothing: a project named
+    # on the command line must not depend on a file the person may not have.
+    if config is None:
+        if not config_given:
+            return None
+        try:
+            config = json.loads(args.config.read_bytes())
+        except (OSError, ValueError):
+            return None
+        if not isinstance(config, dict):
+            return None
+        keys = (config.get("container_image"), config.get("container_secrets"))
+        return keys if all(isinstance(key, str) for key in keys) else None
+    if "container_image" not in config:
+        return None
+    return config["container_image"], config["container_secrets"]
+
+
+def commands(args, status_extra, box=None):
+    # Boxed (box is the image and the secrets file), every git command on the checkout runs in the
+    # session's image, and preflight and the dry run check Docker, the image and the secrets file
+    # first: their kit's reads would run that docker (C21.8).
     if args.command == "off":
         return switches.off(args.project, args.gh)
     if args.command == "status":
@@ -178,6 +219,11 @@ def run_command(argv=None) -> int:
             watch=args.poll if args.watch else None,
             **status_extra,
         )
+    if box is not None and (args.command == "preflight" or args.dry_run):
+        line = box_line(args.docker, *box)
+        if line:
+            print(line, file=sys.stderr)
+            return 2
     if args.command == "preflight":
         lines, _ = kit_lines(args.project)
         lines += cli_lines(args.claude)

@@ -19,7 +19,7 @@ import shutil
 import subprocess
 import uuid
 
-from driver import box, livecheck, once, runlog, stream
+from driver import box, boxgit, livecheck, once, runlog, stream
 from driver import settings as driver_settings
 from driver.preflight import image_claude
 
@@ -67,9 +67,12 @@ def _read(project, git, *args):
     return done.stdout.decode("utf-8", errors="replace")
 
 
-def snapshot(project, git=("git",)):
+def snapshot(project, git=None):
     # Read-only git only. The refs and the stash's top come from one listing; the stash's line is
-    # split off so that a new stash moves stash_top and not refs.
+    # split off so that a new stash moves stash_top and not refs. No git given is boxgit's: the
+    # session's image when the driver is boxed, the host's git when not.
+    if git is None:
+        git = boxgit.prefix(project)
     parts = [
         _read(project, git, "rev-parse", "HEAD"),
         _read(project, git, "rev-parse", "--symbolic-full-name", "HEAD"),

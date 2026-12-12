@@ -8,7 +8,10 @@ import shutil
 import signal
 import subprocess
 
-from driver import home, lock, runlog
+from driver import lock, runlog
+
+# A park's and a halt's reads of the checkout run in the session's image when the driver is boxed.
+from driver.boxgit import read as _git
 from driver.github import _gh
 
 CLOSE_LINE = "Close this issue to turn the driver off after this step."
@@ -271,9 +274,9 @@ def park_body(project, line, sentence, session):
     # What a park's issue holds (Day 7, H05.4): the session, the branch and last commit, and the
     # paths the tree holds uncommitted, so the maintainer sees what the park left. A git that fails
     # reads as none.
-    branch = (home.git(project, "symbolic-ref", "-q", "--short", "HEAD") or "").strip()
-    head = (home.git(project, "rev-parse", "--verify", "-q", "HEAD") or "").strip()
-    status = home.git(project, "status", "--porcelain") or ""
+    branch = (_git(project, "symbolic-ref", "-q", "--short", "HEAD") or "").strip()
+    head = (_git(project, "rev-parse", "--verify", "-q", "HEAD") or "").strip()
+    status = _git(project, "status", "--porcelain") or ""
     # Not stripped on the left: a porcelain line starts with the index column, a space when the
     # file is unstaged.
     paths = [path for path in status.splitlines() if path.strip()]
@@ -303,9 +306,9 @@ def park_body(project, line, sentence, session):
 def report(project, record):
     # What a halt writes, read from the run's issue: when, which step and session, and what the
     # project's repository held then (plan.md, "Recovery", rule 7). A git that fails reads as none.
-    branch = (home.git(project, "symbolic-ref", "-q", "--short", "HEAD") or "").strip()
-    head = (home.git(project, "rev-parse", "--verify", "-q", "HEAD") or "").strip()
-    status = home.git(project, "status", "--porcelain") or ""
+    branch = (_git(project, "symbolic-ref", "-q", "--short", "HEAD") or "").strip()
+    head = (_git(project, "rev-parse", "--verify", "-q", "HEAD") or "").strip()
+    status = _git(project, "status", "--porcelain") or ""
     changed = len([line for line in status.splitlines() if line.strip()])
     lines = [
         f"halted at {lock.now().strftime(lock.STAMP)}",
