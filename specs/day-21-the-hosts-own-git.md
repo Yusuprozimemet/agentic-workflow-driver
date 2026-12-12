@@ -1,9 +1,9 @@
 # Day 21 — The host's own git
 
-**Phase:** 4 · **Depends on:** Day 20 · **Expected PRs:** 4 (the spec change, Track A, Track B, the close)
+**Phase:** 4 · **Depends on:** Day 20 · **Expected PRs:** 5 (the spec change, Track A1, Track A2, Track B, the close)
 
 ## Goal
-With the sessions in the container, the host starts no program in the project's checkout: every
+With the sessions in the container, the host starts no program the project's checkout can name: every
 git command the driver runs on it, and the project's `scripts/spec-drift.py`, run in a container
 of the session's image, and `gh` runs from the driver's own folder, so no hook and no key of the
 checkout's `.git/config` runs a program on the host (N53; H20.1; `plan.md`, "What to build",
@@ -31,67 +31,104 @@ it anyway, with the session's own mounts or fewer, and the code already takes th
 an argument in `driver/tree.py:11` and `driver/review.py:70`.
 
 ## In scope
-- **`driver/boxgit.py`, new (Track A).** Where the driver's commands on the checkout run.
-  - `held(docker, image, secrets)`: a context manager; while it is in force the driver is boxed.
-    Outside it, everything below is as today: `prefix(project)` is `("git",)`, and nothing runs
-    in a container.
+- **`driver/boxgit.py`, new (Track A1).** Where the driver's commands on the checkout run.
+  - `held(docker, image, secrets, project, home)`: a context manager; while it is in force the
+    driver is boxed. It starts no program itself. `home` is the driver's own folder, where `gh`
+    runs (Track B). Outside it, everything below is as today: `prefix(project)` is `("git",)`,
+    and nothing runs in a container.
   - `prefix(project)`: boxed, the tuple `(docker, "run", "--rm", "--env-file", secrets, "-e",
     "GIT_TERMINAL_PROMPT=0", "--mount", "type=bind,source=<real project>,target=/work", "-w",
     "/work", image, "git")`, `<real project>` being `os.path.realpath(project)`, as
-    `box.command` resolves it (`driver/box.py:18-19`). One mount, the project: none of the
+    `box.command` resolves it (`driver/box.py:26`). One mount, the project: none of the
     driver's folders, its state or its hooks (C21.2).
   - `read(project, *args)`: the output of `[*prefix(project), *args]` run with `cwd=project`, or
     None when it cannot be started or exits non-zero, as `home.git` reads (`driver/home.py:34-42`).
-- **Boxed, every git command on the checkout goes through `boxgit` (Track A).** The six reads of
+- **Boxed, every git command on the checkout goes through `boxgit` (Track A2).** The six reads of
   `read_facts` (`run-steps.py:40-47`, through `driver/preflight.py:36-40`); `github_line`'s read
-  of the origin (`driver/preflight.py:86-99`, through the same `git`); `tree.to_main`'s fetch,
-  switch and merge (`driver/tree.py:11-33`); `review.snapshot`'s reads (`driver/review.py:52-84`),
-  for the reviewer (`driver/loop.py:184`, `:191`) and the phase-end audit (`driver/audit.py:148`,
-  `:160`); a park's reads (`driver/issues.py:274-276`, `:306-308`, today through `home.git`); and
-  `own_repository`'s read of the project's origin (`driver/once.py:416-423`, through
-  `remote_url`, `:398-413`), whose read of the driver's own origin stays the host's. The
-  `git=("git",)` defaults of `tree.to_main`, `review.snapshot` and `loop.wait_merge`
-  (`driver/loop.py:334`) become `git=None`, read as `boxgit.prefix(project)`.
-- **Where the driver is boxed (Track A).** `once.run` holds `boxgit.held` from the moment it has
+  of the origin (`driver/preflight.py:86-99`) and `remote_line`'s two reads
+  (`driver/preflight.py:101-110`), through the same `git`; `tree.to_main`'s fetch, switch and
+  merge (`driver/tree.py:11-33`); `review.snapshot`'s reads (`driver/review.py:52-84`), for the
+  reviewer (`driver/loop.py:184`, `:191`) and the phase-end audit (`driver/audit.py:148`,
+  `:160`); a park's reads (`driver/issues.py:274-276`) and a halt's report's (`:306-308`), both
+  today through `home.git`; and `own_repository`'s read of the project's origin
+  (`driver/once.py:416-423`, through `remote_url`, `:398-413`), whose read of the driver's own
+  origin stays the host's. The `git=("git",)` defaults of `tree.to_main`, `review.snapshot` and
+  `loop.wait_merge` (`driver/loop.py:334`) become `git=None`, read as `boxgit.prefix(project)`.
+  Boxed, `preflight.git` answers a `docker` that cannot be started as an exit 127 with no
+  output, as `_gh` answers a `gh` that cannot be, where today it raises.
+- **Where the driver is boxed (Track A2).** `once.run` holds `boxgit.held` from the moment it has
   read a config with `container_image`, before `own_repository` (`driver/once.py:440-460`), until
-  it returns; `on` runs through it (`driver/loop.py:507`). `run-steps.py --dry-run` and
-  `run-steps.py preflight`, which read no config today (`run-steps.py:181-209`), read `--config`'s
-  file: when it is there and names `container_image`, they hold `boxgit.held` with its keys and
-  `--docker`; when it is missing, unreadable or names none, they run as today.
+  it returns; `on` runs through it (`driver/loop.py:507`). `--dry-run`, `preflight`, `status`
+  and `off` read the config today only when `--project` is not given (`run-steps.py:160-166`);
+  they hold `boxgit.held`, with the config's keys, `--docker` and the driver's folder as `home`,
+  when the config they read names `container_image`, and also when `--config` is given on the
+  command line beside `--project`, its file then read for the two container keys alone
+  (missing, unreadable or naming none: as today). With `--project` and no `--config` given they
+  run as today, whatever the default `driver.json` holds: on the maintainer's PC that file is
+  untracked and names `container_image`, and the frozen tests that run these commands with
+  `--project` (`test_dry_run`, `test_preflight`, `test_config.py:57`, `:67`,
+  `test_encoding.py:53`, `:66`, `:82`) must not be boxed by it. `halt` reads no config
+  (`run-steps.py:142-145`): boxed, `once.open_record` (`driver/once.py:655-675`) writes the
+  config's `container_image` and `container_secrets` into `run.json` beside today's keys, and
+  the halt's report (`driver/switches.py:133-154`) holds `boxgit.held` with them, its `--docker`
+  and the driver's folder around `issues.report` and `issues.close`; a `run.json` without them
+  is reported as today (C21.9).
+- **The container checks come first (Track A2).** Boxed, `once.preflight`
+  (`driver/once.py:375-391`) runs `box_line` and the image's CLI check before `kit_lines`, and
+  when one fails it refuses with that line alone and runs no `spec-drift.py`. Boxed,
+  `--dry-run` and `preflight` run `box_line` first too, and when it fails print its line alone
+  and exit 2: a boxed dry run with Docker down prints "cannot start: Docker does not run:
+  <docker's last error line>". Today `kit_lines` runs first; boxed, its `remote_line` would run
+  the `docker` that `box_line` has not yet checked, and `BoxPreflightTest.test_docker_down` and
+  `test_docker_not_found` (`driver/tests/test_box_preflight.py:81-110`) expect `box_line`'s line
+  alone and, for a `--docker` that names no program, no call at all (C21.8).
 - **`spec-drift.py` in the box (Track B).** Boxed, `run_drift` (`driver/preflight.py:43-63`) runs
   `docker run --rm --env-file <secrets> --mount <project at /work> --mount
   type=bind,source=<the temporary folder>,target=/out -w /work <image> python
-  scripts/spec-drift.py --out /out/spec-drift.json --cache /out/cache.json`, and reads the JSON
-  from the temporary folder as it reads it today; its lines for a non-zero exit and for no JSON
-  are today's. Not boxed, it runs as today (C21.4).
-- **The container checks come first (Track B).** Boxed, `once.preflight`
-  (`driver/once.py:375-391`) runs `box_line` and the image's CLI check before `kit_lines`, and
-  when one fails it refuses with that line alone and runs no `spec-drift.py`. Today `kit_lines`
-  runs first; boxed and with Docker down, it would add a line of its own to the one
-  `BoxPreflightTest.test_docker_down` expects (`driver/tests/test_box_preflight.py:81-95`).
+  scripts/spec-drift.py --out /out/spec-drift.json --cache /out/cache.json`, the temporary
+  folder given by its `os.path.realpath` (an 8.3 short name on Windows otherwise), and reads the
+  JSON from the temporary folder as it reads it today; its lines for a non-zero exit and for no
+  JSON are today's. Not boxed, it runs as today (C21.4).
 - **`gh` off the checkout (Track B).** Boxed, `github._gh` and `issues._write` start `gh` with
-  `cwd` the driver's own folder (the `home` `once.run` is given) and `GH_REPO` in its
-  environment, in place of `cwd=project`. `GH_REPO` is `boxgit.repo(url)` of the project's origin
-  URL as `git ls-remote --get-url origin` prints it in the box, read once when `held` starts:
-  the URL with a trailing `/` and then a trailing `.git` taken off, split at every `/` and `:`,
+  `cwd` the `home` `held` was given and `GH_REPO` in its environment, in place of
+  `cwd=project`: for a step, a dry run, `status`, `off` and a halt's report alike. `GH_REPO` is
+  `boxgit.repo(url)` of the project's origin URL as `git ls-remote --get-url origin` prints it
+  in the box, read at the first `gh` call while `held` is in force and kept until it returns: the
+  URL with a trailing `/` and then a trailing `.git` taken off, split at every `/`, `\` and `:`,
   its last two non-empty parts joined by `/` (C21.6). A URL with fewer than two parts, or none,
   gives None, and then no `gh` runs: `_gh` and `_write` return 127, as for a `gh` that cannot be
-  started, with the reason "the project's origin names no repository" (C21.6). Not boxed, `gh`
-  runs as today.
-- **The shared fake `docker` runs what the box would run (Track A).** `driver/tests/fake_docker.py`
-  answers a `run` that no `tail` it was given matches, and whose command after the image starts
-  with `git` or `python`, by running that command itself: `git` as the host's `git`, `python` as
-  `sys.executable`; in the `source` of the mount whose target is `/work`; each argument that
+  started, and their callers report it as they report that (`gh pr view exited 127`,
+  `driver/github.py:203-204`): `_gh` returns a code and the parsed output, no reason (C21.6).
+  Not boxed, `gh` runs as today.
+- **The shared fake `docker` runs what the box would run (Track A1).** `driver/tests/fake_docker.py`
+  answers a `run` that no `tail` it was given matches, and whose command after the image is
+  `git ...` or `python scripts/spec-drift.py ...`, by running that command itself: `git` as the
+  host's `git`, `python` as `sys.executable`; any other command (the probe, `box.PROBE`, a
+  session) is answered by its tails as today; in the `source` of the mount whose target is `/work`; each argument that
   starts with a mount's target taking that mount's source in its place; with its own
   environment less every `GIT_CONFIG_` key (a real container is given none of the host's),
   plus `DRIVER_IN_BOX=1` and each `-e` pair. It writes these runs to `box.jsonl`, not to
   `calls.jsonl`, so `docker_calls` (`fake_docker.py`, its last functions) and the frozen tests
   that read it see the calls they see today. The image is the first argument after `run` that
   is no option and no option's value (`--rm`, `-i` take none; `--env-file`, `-e`, `--mount`,
-  `-w`, `--name` take one).
-- **The tests.** New files: `driver/tests/test_box_git.py` (Track A) and
-  `driver/tests/test_box_drift.py` (Track B). The planted checkout is `test_tree.behind()`'s
-  (`driver/tests/test_tree.py:62-70`), with seven programs planted, each appending its name and
+  `-w`, `--name` take one). On Windows the fake starts through a `docker.cmd`, which drops `^`
+  and cuts an argument at `&`, `|`, `<` or `>`: no boxed command holds one today (`read_facts`,
+  `driver/tree.py`, `driver/review.py`, `driver/issues.py`), and a later one that does is not
+  run as given by the fake.
+- **The tests.** New files: `driver/tests/test_box_git.py` (Tracks A1 and A2) and
+  `driver/tests/test_box_drift.py` (Track B). A test that runs `run-steps.py` runs it in-process,
+  as `BoxPreflightTest.run_steps` does (`driver/tests/test_box_preflight.py:52-63`), with
+  `uuid.uuid4` patched so that the fake `docker` answers the session's run by its tail
+  `["--session-id", U]` (`driver/tests/test_box_session.py:136-137`). The planted checkout is
+  `test_tree.behind()`'s (`driver/tests/test_tree.py:62-70`), its origin
+  `<the case's temporary folder>/remote.git` (`driver/tests/test_dry_run.py:63`, `:78`); its
+  `scripts/spec-drift.py` runs no git and writes no line of its own, but in C21.4 and C21.8,
+  where it also appends `spec-drift box` or `spec-drift host`. Git runs a `clean` filter only on
+  a file whose stat no longer matches the index or that is racily clean: without help the
+  filter ran on 1 boxed run in 20, 3 host runs in 20 and 1 dry run in 5 (spec-auditor,
+  2026-12-12). So before each run of the driver and each direct call, the test writes one
+  tracked file back with its own bytes and sets its mtime (`os.utime`) one second later than
+  `.git/index`'s. The checkout has seven programs planted, each appending its name and
   then `box` when `DRIVER_IN_BOX` is set, `host` when not, to one file outside the project: the
   hooks `post-checkout`, `post-merge` and `reference-transaction`; `core.fsmonitor`; a `clean`
   filter, `filter.x.clean` in `.git/config` with `* filter=x` in `.git/info/attributes`, so the
@@ -107,7 +144,12 @@ an argument in `driver/tree.py:11` and `driver/review.py:70`.
 - Boxed, each git command on the checkout is one `docker run`: `read_facts` is six, a step reads
   them at least twice, and the merge wait once more after a merge (`driver/loop.py:387-390`).
   How long one takes on the maintainer's PC is a Track 0 count (Notes).
-- Boxed, `--dry-run` and `preflight` need Docker running.
+- Boxed, `--dry-run`, `preflight`, `status` and `off` need Docker running. With Docker down, a
+  halt's report reads no branch, commit or path (`detached HEAD`, `none`, as for a git that
+  fails today) and still closes the run's issue.
+- `own_repository` compares the project's origin, read in the box, with the driver's, read on
+  the host: a host `url.<base>.insteadOf` would rewrite only the second, and two clones of one
+  repository would then read as two. Track 0 checks the PC has none (Notes).
 - Boxed, the container's git sees the checkout with the image's system settings
   (`core.autocrlf true`, `core.filemode false`, `safe.directory /work`,
   `driver/docker/Dockerfile`), the session's, where the host's git used the host's. A clean
@@ -121,7 +163,12 @@ an argument in `driver/tree.py:11` and `driver/review.py:70`.
 ## Out of scope
 - The driver without the container keys: a session then runs on the host and can start any
   program there, so its git stays the host's, as today. Level 2 already refuses to start without
-  them (`driver/loop.py:528-530`).
+  them (`driver/loop.py:528-530`). N53 names no such exception: this is a departure from its
+  wording, accepted by the maintainer (2026-12-12) and recorded in Notes and the pull request;
+  the plan's sentence gets "with the sessions in the container" at the next plan change.
+- `spec-drift.py` in the box on Linux: there the temporary folder is `0700` and the image's
+  user may not write it; the driver runs boxed on the maintainer's PC, Windows, where Track 0
+  checks the write (Notes). CI runs the fake `docker` only.
 - A second clone kept by the host, fetched from GitHub: the maintainer chose the box.
 - Reading the repository's name from somewhere a session cannot write (a key of `driver.json`):
   not asked for; a hand-off if the close finds it wanted.
@@ -134,17 +181,18 @@ an argument in `driver/tree.py:11` and `driver/review.py:70`.
 | Track | Owner | Work |
 |---|---|---|
 | 0 | main session | the live check on the maintainer's PC, Docker running: Notes, "Track 0" |
-| A | implementer | `driver/boxgit.py`; the git of `run-steps.py`, `preflight.py`, `tree.py`, `review.py`, `issues.py`, `once.py`, `loop.py`; the fake `docker`; `driver/tests/test_box_git.py`: C21.1–C21.3 |
-| B | implementer | `run_drift` in the box, the check order in `once.preflight`, `gh` off the checkout, `boxgit.repo`; `driver/tests/test_box_drift.py`: C21.4–C21.6, C21.8 |
+| A1 | implementer | `driver/boxgit.py` (`held`, `prefix`, `read`); the fake `docker`; `driver/tests/test_box_git.py`: C21.2 |
+| A2 | implementer | the git of `run-steps.py`, `preflight.py`, `tree.py`, `review.py`, `issues.py`, `once.py`, `loop.py`, `switches.py`; where the driver is boxed; the check order; `driver/tests/test_box_git.py`: C21.1, C21.3, C21.8–C21.9 |
+| B | implementer | `run_drift` in the box, `gh` off the checkout, `boxgit.repo`; `driver/tests/test_box_drift.py`: C21.4–C21.6 |
 
-Track 0 is not a pull request: it runs before Track A and its results go in Track A's pull
-request and the close. C21.7 holds today's code and is proved and ticked in this spec-change PR,
+Track 0 is not a pull request: it runs before Track A1 and its results go in Track A1's pull
+request and the close. Track A is split in two to keep each pull request under 400 changed
+lines; A2 runs after A1 merged, B after A2. C21.7 holds today's code and is proved and ticked in this spec-change PR,
 its breaks recorded in `specs/breaks/day-21.json` with `break.py --record` (D15.33). Every `new`
 criterion names its break, and its track records it with `break.py --record`. The new tests
 compare through one `assertEqual` on a tuple of fixed values: a path in a value is replaced by
 `<project>`, `<secrets>` or `<home>` before it compares, since it is one path on the machine that
-records a break and another in CI's replay. Track B runs after Track A: it uses `boxgit` and the
-fake `docker`.
+records a break and another in CI's replay.
 
 ## Acceptance criteria
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
@@ -153,31 +201,33 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
 - [ ] C21.1 **new** — Boxed, no git command of a step runs a program of the checkout on the
       host. The planted checkout (In scope, "The tests"), with the container keys in
       `driver.json` and the fake `docker`, as `BoxSessionTest.box` sets them up
-      (`driver/tests/test_box_session.py:55-72`); the fake `claude` and `gh` of
-      `TreeTest.test_brought_to_main` (`driver/tests/test_tree.py:110-116`).
+      (`driver/tests/test_box_session.py:55-72`), the session's run answered by its tail; the
+      fake `claude` and `gh` of `TreeTest.test_brought_to_main`
+      (`driver/tests/test_tree.py:110-116`); run in-process (In scope, "The tests").
       (a) `run-steps.py --once`: exit 0, stdout's last line is the pull request's `OPENED` line,
       the project is on `main` and its `main` is `origin/main`, no program wrote `host`, and
       `post-checkout`, `post-merge`, `clean` and `fsmonitor` each wrote `box`.
-      (b) `run-steps.py --dry-run --project <a second such checkout> --config <that driver.json>`:
-      stdout's last line is "park: the project is on day-05/close-the-day, not on main", exit 1,
-      no program wrote `host`, and `clean` and `fsmonitor` wrote `box`.
-      Red today: `python -m unittest driver.tests.test_box_git.BoxGitTest.test_planted_keys_run_in_the_box`
+      (b) `run-steps.py --dry-run --project <a second such checkout> --config <that driver.json>
+      --docker <the fake>`: stdout's last line is "park: the project is on day-05/close-the-day,
+      not on main", exit 1, no program wrote `host`, and `clean` and `fsmonitor` wrote `box`.
+      Red today (at Track A2's start, A1 merged): `python -m unittest driver.tests.test_box_git.BoxGitTest.test_planted_keys_run_in_the_box`
       fails, `AssertionError`: in (a) and (b) the names written are `clean host` (the host's
       `git status`), and none wrote `box`.
       Test: `BoxGitTest.test_planted_keys_run_in_the_box`.
-      Its break, in Track A: `boxgit.prefix` returns `("git",)` when boxed → (a) and (b) as Red
+      Its break, in Track A2: `boxgit.prefix` returns `("git",)` when boxed → (a) and (b) as Red
       today.
       Plan: N53 "the host runs no git command against a `.git` a session can write, so no hook and no key of the checkout's `.git/config` runs a program on the host"
 
 - [ ] C21.2 **new** — `boxgit.prefix` names the session's image and mounts the project alone.
-      `boxgit.prefix(project)` with `held("docker", "img:1", <secrets>)` is
-      `("docker", "run", "--rm", "--env-file", "<secrets>", "-e", "GIT_TERMINAL_PROMPT=0",
-      "--mount", "type=bind,source=<project>,target=/work", "-w", "/work", "img:1", "git")`,
-      and `("git",)` once `held` has returned, and when it raised.
+      `boxgit.prefix(project)` inside `held(<the fake docker>, "img:1", <secrets>, <project>,
+      <home>)` is `("<docker>", "run", "--rm", "--env-file", "<secrets>", "-e",
+      "GIT_TERMINAL_PROMPT=0", "--mount", "type=bind,source=<project>,target=/work", "-w",
+      "/work", "img:1", "git")`, and `("git",)` once `held` has returned, and when it raised;
+      `held` itself starts no program (the fake `docker` records no call and no run).
       Red today: `python -m unittest driver.tests.test_box_git.BoxGitTest.test_prefix` errors,
       `ModuleNotFoundError: No module named 'driver.boxgit'`.
       Test: `BoxGitTest.test_prefix`.
-      Its break, in Track A: `held` leaves the box set when it returns → the tuple after it
+      Its break, in Track A1: `held` leaves the box set when it returns → the tuple after it
       differs.
       Plan: N53 "the host runs no git command against a `.git` a session can write"
 
@@ -185,37 +235,41 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       box. On the planted checkout made dirty (one untracked file `x.txt`), boxed:
       `issues.park_body(project, "park: x", "s", None)` holds the branch, the head and
       `?? x.txt` as today's body does, and `review.snapshot(project)` reads the same `head`,
-      `refs`, `stash_top` and `status` as `review.snapshot(project, ("git",))`; no program wrote
-      `host`, and `clean` wrote `box`.
-      Red today: `python -m unittest driver.tests.test_box_git.BoxGitTest.test_park_and_snapshot_in_the_box`
-      errors, `ModuleNotFoundError: No module named 'driver.boxgit'`.
+      `refs`, `stash_top` and `status` as `review.snapshot(project, ("git",))` read on the same
+      checkout, made dirty, before the seven programs were planted (taken after, it would run
+      them on the host); no program wrote `host`, and `clean` wrote `box`.
+      Red today (at Track A2's start, A1 merged): `python -m unittest driver.tests.test_box_git.BoxGitTest.test_park_and_snapshot_in_the_box`
+      fails, `AssertionError`: `clean host` and `fsmonitor host` are written (the host's git,
+      with no `hostgit` in force in the test's process) and none wrote `box`.
       Test: `BoxGitTest.test_park_and_snapshot_in_the_box`.
-      Its break, in Track A: `issues.py`'s reads go back to `home.git` → `clean host` is
+      Its break, in Track A2: `issues.py`'s reads go back to `home.git` → `clean host` is
       written.
       Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
 
 - [ ] C21.4 **new** — Boxed, the project's `spec-drift.py` runs in the box. The planted
       checkout's `scripts/spec-drift.py` also appends `spec-drift box` or `spec-drift host`.
       Boxed, `preflight.run_drift(project)` returns the drift it writes and no reason; the fake
-      `docker`'s `box.jsonl` holds one run whose command after the image is `python
+      `docker`'s `box.jsonl` holds one `python` run, whose command after the image is `python
       scripts/spec-drift.py --out /out/spec-drift.json --cache /out/cache.json`, with the project
       mounted at `/work` and one more mount at `/out`; `spec-drift box` is written and no
       `host`. A `spec-drift.py` that exits 3 in the box gives "cannot read the project:
       scripts/spec-drift.py exited 3", and one that writes no JSON gives "cannot read the
       project: scripts/spec-drift.py wrote no JSON", today's lines.
-      Red today: `python -m unittest driver.tests.test_box_drift.BoxDriftTest.test_spec_drift_in_the_box`
-      fails, `AssertionError`: `spec-drift host` and `clean host` are written and `box.jsonl`
-      holds no run.
+      Red today (at Track B's start, Track A2 merged): `python -m unittest driver.tests.test_box_drift.BoxDriftTest.test_spec_drift_in_the_box`
+      fails, `AssertionError`: `spec-drift host` is written and `box.jsonl` holds no `python`
+      run.
       Test: `BoxDriftTest.test_spec_drift_in_the_box`.
       Its break, in Track B: `run_drift` runs the host's Python again when boxed → `spec-drift
       host` is written.
       Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
 
 - [ ] C21.5 **new** — Boxed, `gh` runs from the driver's own folder with `GH_REPO`, never in the
-      checkout. In C21.1 (a)'s run, with a fake `gh` that also records its `cwd` and `GH_REPO`:
-      every `gh` call's `cwd` is `<home>`, each `GH_REPO` is the last two parts of the planted
-      checkout's origin path, and the run's lines are C21.1 (a)'s.
-      Red today: `python -m unittest driver.tests.test_box_drift.BoxDriftTest.test_gh_runs_from_home`
+      checkout. With a fake `gh` that also records its `cwd` and `GH_REPO`, in C21.1 (a)'s run,
+      in `run-steps.py status --config <its driver.json>` and `off --config <its driver.json>`
+      on the same checkout, and in C21.9's halt: every `gh` call's `cwd` is `<home>`, each
+      `GH_REPO` is `<root>/remote`, `<root>` standing for the name of the case's temporary
+      folder, the origin's parent (In scope, "The tests"), and the run's lines are C21.1 (a)'s.
+      Red today (at Track B's start, Track A2 merged): `python -m unittest driver.tests.test_box_drift.BoxDriftTest.test_gh_runs_from_home`
       fails, `AssertionError`: every call's `cwd` is `<project>` and no call has `GH_REPO`.
       Test: `BoxDriftTest.test_gh_runs_from_home`.
       Its break, in Track B: `_gh` keeps `cwd=project` when boxed → the `cwd`s are `<project>`.
@@ -224,9 +278,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
 - [ ] C21.6 **new** — `boxgit.repo` reads a repository's name from an origin URL, and no name
       runs no `gh`. `repo` gives `O/R` for `https://github.com/O/R.git`,
       `https://github.com/O/R/`, `git@github.com:O/R.git` and `ssh://git@github.com/O/R`;
-      `x/remote` for `C:/tmp/x/remote.git`; None for `""`, `origin` and `R.git`. Boxed with an
-      origin it gives None for, `github.pr_state(project, gh, 7)` returns a reason holding "the
-      project's origin names no repository" and the fake `gh` records no call.
+      `x/remote` for `C:/tmp/x/remote.git` and for `C:\tmp\x\remote.git`; None for `""`,
+      `origin` and `R.git`. Boxed with an origin it gives None for,
+      `github.pr_state(project, gh, 7)` returns the reason "gh pr view exited 127" and the fake
+      `gh` records no call.
       Red today: `python -m unittest driver.tests.test_box_drift.BoxDriftTest.test_repo_from_origin`
       (at Track B's start, Track A merged) errors,
       `AttributeError: module 'driver.boxgit' has no attribute 'repo'`.
@@ -253,18 +308,34 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Plan: none — a freeze keeps other Days' criteria in force; it serves no commitment of its own
 
 - [ ] C21.8 **new** — Boxed, the container's checks come before `spec-drift.py`. On the planted
-      checkout of C21.4, with the container keys and a fake `docker` whose `version` fails as
-      `BoxPreflightTest.test_docker_down`'s does, `--once` gives `(stderr's lines, exit code,
-      spec-drift's lines written, python runs in box.jsonl)` =
+      checkout, its `spec-drift.py` as C21.4's, with the container keys and a fake `docker` whose
+      `version` fails as `BoxPreflightTest.test_docker_down`'s does, `--once` gives
+      `(stderr's lines, exit code, spec-drift's lines written, python runs in box.jsonl)` =
       `(["cannot start: Docker does not run: Cannot connect to the Docker daemon"], 2, "", 0)`:
       `spec-drift.py` is not run at all.
-      Red today (at Track B's start, Track A merged): `python -m unittest driver.tests.test_box_drift.BoxDriftTest.test_box_checked_first`
+      Red today (at Track A2's start, A1 merged): `python -m unittest driver.tests.test_box_git.BoxGitTest.test_box_checked_first`
       fails, `AssertionError`: spec-drift's lines are `spec-drift host`, since `kit_lines` runs
-      first and `run_drift` is the host's.
-      Test: `BoxDriftTest.test_box_checked_first`.
-      Its break, in Track B: `once.preflight` runs `kit_lines` first again, `run_drift` boxed →
-      spec-drift's lines are `spec-drift box` and `box.jsonl` holds one `python` run.
-      Plan: N53 "the host runs no git command against a `.git` a session can write"
+      first.
+      Test: `BoxGitTest.test_box_checked_first`.
+      Its break, in Track A2: `once.preflight` runs `kit_lines` first again → spec-drift's lines
+      are `spec-drift host`.
+      Plan: none — the order keeps, boxed, C10.8's one line for a Docker that does not run; it serves no commitment of its own
+
+- [ ] C21.9 **new** — Boxed, a halt's report reads the checkout in the box. The planted checkout,
+      a stand-in driver holding the lock as `HaltReportTest.halt` sets it up
+      (`driver/tests/test_halt_report.py:67-100`), its `run.json` naming the planted checkout,
+      the fake `gh`, issue 4, and the container keys `"container_image": "img:1"` and
+      `"container_secrets": <secrets>`; `run-steps.py halt --state <state> --docker <the fake>`:
+      stdout holds "halt: reported on #4", the comment closing #4 holds `branch:
+      day-05/close-the-day`, no program wrote `host`, and `clean` wrote `box`. And boxed,
+      `once.open_record` writes those two keys, as the config names them, into `run.json`.
+      Red today (at Track A2's start, A1 merged): `python -m unittest driver.tests.test_box_git.BoxGitTest.test_halt_reports_from_the_box`
+      fails, `AssertionError`: `clean host` is written, none wrote `box`, and `open_record`'s
+      `run.json` has neither key.
+      Test: `BoxGitTest.test_halt_reports_from_the_box`.
+      Its break, in Track A2: the halt's report leaves out the container keys of `run.json` →
+      `clean host` is written.
+      Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
 
 ## Verify
 ```bash
@@ -272,7 +343,7 @@ git -c core.safecrlf=false diff --exit-code 7cf5924 -- driver/__init__.py driver
 python -c "import subprocess,sys,os; p=[f for f in ('tooling/test_token_usage.py','tooling/tests/test_token_usage.py') if os.path.exists(f)]; k=lambda s:[l.rstrip('\r') for l in s.splitlines() if not l.startswith('HERE = ')]; old=subprocess.check_output(['git','show','7cf5924:tooling/test_token_usage.py'],text=True,encoding='utf-8'); sys.exit(0 if len(p)==1 and k(old)==k(open(p[0],encoding='utf-8').read()) else 1)"
 git -c core.safecrlf=false diff --exit-code 59eb96d -- driver/tests/test_level_2_merge.py
 git -c core.safecrlf=false diff --exit-code 7cf5924 -- driver/tests/test_once_outcome.py driver/tests/test_once_run.py driver/tests/test_runlog.py driver/tests/test_runlog_end.py driver/tests/test_once_halt.py driver/tests/test_halt_race.py driver/tests/test_once_stop.py driver/tests/test_session_bound.py driver/tests/test_box_command.py driver/tests/test_status.py driver/tests/test_status_trial.py driver/tests/test_level_2_sentence.py driver/tests/test_on.py driver/tests/test_contract.py driver/tests/test_decide.py driver/tests/test_dry_run.py driver/tests/test_tree.py driver/tests/test_config.py driver/tests/test_halt.py driver/tests/test_halt_report.py driver/tests/test_home.py driver/tests/test_hooks.py driver/tests/test_off.py driver/tests/test_once_park_issues.py driver/tests/test_once_parks.py driver/tests/test_preflight.py driver/tests/test_recovery_table.py driver/tests/test_lock_takeover.py driver/decide.py driver/home.py driver/tests/test_failures.py driver/tests/test_runlog_fix.py driver/tests/test_wait.py driver/tests/test_kit_copy.py driver/tests/test_lock.py driver/tests/test_live_cli.py driver/tests/test_live_once.py driver/tests/test_usage_limit.py driver/tests/test_issues.py
-python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.tests.test_host_git driver.tests.test_box_preflight driver.tests.test_box_session driver.tests.test_tree driver.tests.test_dry_run
+python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.tests.test_host_git driver.tests.test_box_preflight driver.tests.test_box_session driver.tests.test_tree driver.tests.test_dry_run driver.tests.test_halt driver.tests.test_halt_report driver.tests.test_off driver.tests.test_status driver.tests.test_config driver.tests.test_preflight driver.tests.test_encoding
 ```
 
 ## Notes
@@ -281,14 +352,35 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
   added later is boxed without being told; the repository's name for `gh` comes from the same
   origin `gh` read before, in the box; the fake `docker` runs the boxed commands for real, so
   the frozen container tests read real facts and their `docker_calls` do not change.
-- **Track 0** — before Track A, on the maintainer's PC with Docker running (it was not running
+- **Track 0** — before Track A1, on the maintainer's PC with Docker running (it was not running
   when this spec was written: `docker version` → "failed to connect to the docker API"), the
-  main session runs, on bearing's checkout, clean and on `main`: each of `read_facts`'s six git
-  commands through `boxgit.prefix`'s tuple, written out by hand, against the host's `git`, the
-  outputs to agree; `python scripts/spec-drift.py --out /out/spec-drift.json` in the image with
-  the secrets file, its parsed JSON to equal the host's but for its time fields; and the time of
-  ten boxed `git status --porcelain` runs. The results go in Track A's pull request as Assumed
-  lines; a disagreement stops the Day for the maintainer.
+  main session runs, on bearing's checkout, clean and on `main`:
+  1. each of `read_facts`'s six git commands through `boxgit.prefix`'s tuple, written out by
+     hand, against the host's `git`, the outputs to agree;
+  2. `python scripts/spec-drift.py --out /out/spec-drift.json` in the image with the secrets
+     file and a host temporary folder, realpath'd, mounted at `/out`: the file is written there
+     by the image's user, and its parsed JSON equals the host's but for its time fields;
+  3. the time of ten boxed `git status --porcelain` runs;
+  4. the variables a container is given: with `DRIVER_PROBE=1` set on the host,
+     `docker run --rm --env-file <secrets> -e GIT_TERMINAL_PROMPT=0 <image> sh -c "env | cut -d= -f1 | sort"`
+     prints names only (no secret's value reaches the output), and `DRIVER_PROBE` is not among
+     them;
+  5. `gh pr merge` from a folder that is no checkout: from an empty folder,
+     `GIT_TRACE=<file> GH_REPO=Yusuprozimemet/bearing gh pr merge <n> --merge
+     --match-head-commit 0000000000000000000000000000000000000000`, on an open pull request
+     of bearing if one is open (else a closed one, and the Assumed line says so): the merge is
+     refused for the head, nothing merges, and `<file>` holds no git line;
+  6. `git config --global --get-regexp "^url\."` prints nothing (What else, `own_repository`).
+
+  The results go in Track A1's pull request as Assumed lines; a disagreement stops the Day for
+  the maintainer.
+- **Departure** — the Out of scope's first item, the driver without the container keys keeping
+  the host's git, is not in N53's wording, which names no exception. The maintainer accepted it
+  on 2026-12-12 (spec-auditor's finding 15); the plan's sentence gets "with the sessions in
+  the container" at the next plan change.
+- **Hand-off** H20.3 (`tooling/counts/driver-runs.py`'s pattern for "park: #n has 3000 files or
+  more: ", a light area PR) is not done: it waits for this Day's close, as an area PR while the
+  Day is open may only unblock its next step.
 - **Assumed** — `gh` started in a checkout runs git there, and with `GH_REPO` from a folder that
   is no checkout it runs none: `GIT_TRACE=<file> gh pr view 364 --json number` in this
   repository → `git remote -v` and `git config --get-regexp '^remote\..*\.gh-resolved$'`; the
@@ -302,10 +394,76 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
   `gh` as git's credential helper: `driver/docker/Dockerfile` (read, not run; Track 0 runs it).
   Whether the kit's `spec-drift.py` needs a package the image lacks is not known: Track 0.
 - **Assumed** — `docker run` passes the container no variable of the host's environment but
-  those `--env-file` and `-e` name: not run here (Docker down); Track 0.
+  those `--env-file` and `-e` name: not run here (Docker down); Track 0, item 4.
+- **Assumed** — the image's user writes a host temporary folder mounted at `/out` on the
+  maintainer's PC: not run here (Docker down); Track 0, item 2, before Track B. On Linux it may
+  not (Out of scope).
+- **Assumed** — `gh` with `GH_REPO` runs no git from the driver's own checkout either, and
+  `gh api`, `run list` and `issue list` with `GH_REPO=Yusuprozimemet/bearing` work from a folder
+  that is no checkout with no git trace line; without `GH_REPO`, from such a folder, `gh` says
+  "failed to run git" (spec-auditor, 2026-12-12). It also saw `post-checkout` run on a switch,
+  `post-merge` on a fast-forward merge and `core.fsmonitor` on `git status`.
 - `GH_REPO` from the origin: a session that rewrites the checkout's `origin` points the driver's
   `gh` at another repository, as it pointed `gh`'s own reading of `.git/config` before this Day.
   Not made worse, not closed: Out of scope.
 - `plan.md`, "What to build", item 2, still says "The hooks and `spec-drift.py` run from the tree
   the sessions edit". With the container keys that is true of the tree, not of the host, after
   Track B; the sentence is the maintainer's to change at the next plan change.
+- **Defect** D21.1 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  the draft boxed only a step, a dry run and `preflight`; `halt`, `status` and `off` still ran
+  git and `gh` in the checkout, the halt's report through `issues.report`. They are boxed, the
+  halt from `run.json`'s container keys, and C21.9 holds it (fixed in this spec-change PR).
+- **Defect** D21.2 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  the draft said `--dry-run` and `preflight` read no config; they read it without `--project`,
+  and boxing them from the default `driver.json`, untracked on the PC and naming the image,
+  would have broken frozen tests. They are boxed only where a config is read today or
+  `--config` is given (fixed in this spec-change PR).
+- **Defect** D21.3 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  C21.1 (b) gave the dry run no `--docker`, so it would have run the PC's Docker, not the fake
+  (fixed in this spec-change PR).
+- **Defect** D21.4 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  the planted `clean` filter runs only on a file git hashes again, which it missed on 1 boxed
+  run in 20, 3 host runs in 20 and 1 dry run in 5; the tests now touch a tracked file past the
+  index's mtime before each run (fixed in this spec-change PR).
+- **Defect** D21.5 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  C21.3's reference, `review.snapshot` with the host's git on the planted checkout, would itself
+  have run the planted programs on the host; it is taken before they are planted (fixed in
+  this spec-change PR).
+- **Defect** D21.6 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  Track A boxed `remote_line` while the container checks still came after it, in Track B, so
+  `test_docker_not_found` would have raised `FileNotFoundError`; the order moves into Track
+  A2, C21.8 with it (fixed in this spec-change PR).
+- **Defect** D21.7 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  `boxgit.repo` split at `/` and `:` only, so a Windows origin path gave a name holding the
+  drive and a temporary folder's name; it splits at `\` too, and C21.6 has the case (fixed in
+  this spec-change PR).
+- **Defect** D21.8 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  `held` took no project and no home, yet had to read the origin and give `gh` its folder; it
+  takes both, and the origin is read at the first `gh` call (fixed in this spec-change PR).
+- **Defect** D21.9 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  the reason "the project's origin names no repository" had no way to reach `pr_state`, which
+  builds its own from the exit code; C21.6 expects "gh pr view exited 127" (fixed in this
+  spec-change PR).
+- **Defect** D21.10 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  C21.4 expected `clean host` from a `spec-drift.py` that runs no git, and "one run" in
+  `box.jsonl`, which the boxed reads also fill; it expects one `python` run (fixed in this
+  spec-change PR).
+- **Defect** D21.11 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  C21.1 did not say how the fake `docker` answers the session's run, whose tail holds a uuid;
+  the tests run in-process with `uuid.uuid4` patched (fixed in this spec-change PR).
+- **Defect** D21.12 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  the `/out` mount's source was not resolved, an 8.3 short name on Windows, and whether the
+  image's user can write it was unasked; it is realpath'd and Track 0 checks the write (fixed
+  in this spec-change PR).
+- **Defect** D21.13 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  Track 0 left out the check its own Assumed line on passed variables named, and `gh pr merge`
+  from a folder that is no checkout, a level-2 write; both are items of its list (fixed in
+  this spec-change PR).
+- **Defect** D21.14 — found: auditor · at: audit · cause: spec · made: Day 21 · catchable: self ·
+  C21.8's `Plan:` line named N53, but the order it holds keeps C10.8's one line; it is
+  `Plan: none` (fixed in this spec-change PR).
+- The auditor's six notes are taken too: the Goal says "no program the checkout can name"
+  (docker itself starts with `cwd=project`); the fake runs only `git` and `spec-drift.py`, and
+  `docker.cmd`'s lost characters are said; Track A is split in two; H20.3 is named; the
+  citations of `box.py` and `remote_line` are corrected; `own_repository`'s two reads are said,
+  with a Track 0 check.
