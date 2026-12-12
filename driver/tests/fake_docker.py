@@ -16,16 +16,72 @@ from pathlib import Path
 # A run may hold `until_kill`, a container name: after its files the fake waits until docker is
 # asked `kill <name>`, then writes {"ended": "itself"} to ended.jsonl beside it; it gives up after
 # 30 s, with exit 1 and no line. Any other first argument exits 99.
+# A `run` that matches no tail and whose command after the image is `git ...` or `python
+# scripts/spec-drift.py ...` is a boxed run: the fake records it in box.jsonl, not calls.jsonl, and
+# runs it for real on the host, each mount's target read as its source, with -e's pairs and without
+# the host's GIT_CONFIG_ keys. On Windows the fake starts through docker.cmd, which drops `^` and
+# cuts an argument at `&`, `|`, `<` or `>`, so a boxed command holding one is not run as given.
 FAKE = """import json
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 folder = Path(__file__).resolve().parent
 args = sys.argv[1:]
+spec = json.loads((folder / "fake.json").read_text(encoding="utf-8"))
+
+
+def parsed(rest):
+    # The image, the command after it, the mounts as (target, source) and the -e pairs of a run.
+    mounts, pairs, index = [], {}, 0
+    while index < len(rest):
+        arg = rest[index]
+        if arg in ("--env-file", "-e", "--mount", "-w", "--name"):
+            value = rest[index + 1] if index + 1 < len(rest) else ""
+            if arg == "--mount":
+                keys = dict(part.split("=", 1) for part in value.split(",") if "=" in part)
+                mounts.append((keys.get("target", ""), keys.get("source", "")))
+            elif arg == "-e":
+                name, _, text = value.partition("=")
+                pairs[name] = text
+            index += 2
+        elif arg.startswith("-"):
+            index += 1
+        else:
+            return arg, rest[index + 1 :], mounts, pairs
+    return None, [], mounts, pairs
+
+
+if args[:1] == ["run"]:
+    matched = next((run for run in spec["run"] if args[-len(run["tail"]) :] == run["tail"]), None)
+    image, command, mounts, pairs = parsed(args[1:])
+    if matched is None and (
+        command[:1] == ["git"] or command[:2] == ["python", "scripts/spec-drift.py"]
+    ):
+        with (folder / "box.jsonl").open("ab") as box:
+            box.write(json.dumps({"args": args}).encode("utf-8") + b"\\n")
+        # A target matches itself or a path under it, not a longer name: /work is not /workspace.
+        mounts.sort(key=lambda mount: len(mount[0]), reverse=True)
+        argv = ["git" if command[0] == "git" else sys.executable]
+        for arg in command[1:]:
+            for target, source in mounts:
+                if arg == target or arg.startswith(target + "/"):
+                    arg = source + arg[len(target) :]
+                    break
+            argv.append(arg)
+        cwd = next((source for target, source in mounts if target == "/work"), str(folder))
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_CONFIG_")}
+        env["DRIVER_IN_BOX"] = "1"
+        env.update(pairs)
+        try:
+            done = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, check=False)
+        except OSError:
+            sys.exit(127)
+        sys.exit(done.returncode)
 with (folder / "calls.jsonl").open("ab") as calls:
     calls.write(json.dumps({"args": args}).encode("utf-8") + b"\\n")
-spec = json.loads((folder / "fake.json").read_text(encoding="utf-8"))
 if args[:1] == ["version"]:
     answer = spec["version"]
 elif args[:2] == ["image", "inspect"]:
@@ -94,6 +150,15 @@ def fake_docker(folder, version=None, image=None, inspect=None, kill=None, run=N
 def docker_calls(folder):
     # The argument lists the fake recorded, in order; none when it never ran.
     path = Path(folder) / "calls.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line)["args"] for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def docker_box_runs(folder):
+    # The argument lists of the runs the fake ran for real (boxed git and spec-drift.py), in order;
+    # none when it ran none.
+    path = Path(folder) / "box.jsonl"
     if not path.exists():
         return []
     return [json.loads(line)["args"] for line in path.read_text(encoding="utf-8").splitlines()]

@@ -570,6 +570,42 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
 - **Defect** D21.19 — found: self · at: spec-change PR · cause: process · made: Day 21 · catchable: auditor ·
   Track 0's item 6 named a command the maintainer's guard refuses, any text naming `git config
   --global`; it ran as `git config --show-scope --get-regexp`, every scope (Notes, "Track 0").
+- **Defect** D21.20 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief's C21.2 test compared `after` and `raised` raw in one tuple, so with the break in its
+  failure line held an absolute path and unittest's `[N chars]`, which `break.py` refuses as
+  unstable (fixed in the brief: five short fixed values).
+- **Defect** D21.21 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief said the break removes `current = outer` without naming its replacement; removed, it
+  leaves `finally:` empty, an `IndentationError`, not the spec's "the tuple after it differs"
+  (fixed in the brief: `pass`).
+- **Defect** D21.22 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief's runs of the tests that use the fake `docker` named the seven `test_box_*` files and
+  missed six more that run it through `test_box_session` or read `docker_calls` (fixed in the
+  brief).
+- **Defect** D21.23 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief passed the fake `docker`'s folder as a `str`, which `fake_docker` joins with `/` and
+  so needs as a `Path` (fixed in the brief).
+- **Defect** D21.24 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief's helper `plain(value, paths)` was called with one argument and `paths` was never
+  defined (fixed in the brief).
+- **Defect** D21.25 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief narrowed the fake's mount rule (a target, or a target and `/`) from the spec's
+  "starts with a mount's target" without recording it (recorded: Departure below).
+- **Defect** D21.26 — found: self · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
+  Track A1's break on purpose was run and recorded before the track-reviewer read the diff, where
+  CLAUDE.md puts the read before the breaks; the read followed it, on the same commit.
+- **Defect** D21.27 — found: track-reviewer · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
+  the PR body said 13 test files use the fake `docker`; 11 do, 13 were run (fixed in the body).
+- **Defect** D21.28 — found: track-reviewer · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
+  the PR body did not say that no test of this PR calls `boxgit.read` (fixed in the body: first
+  tested by C21.3, Track A2).
+- **Defect** D21.29 — found: track-reviewer · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
+  the PR body claimed `held` puts back an outer box; the test sees only none before it, and
+  `current = None` in place of `current = outer` passes (fixed in the body: the claim narrowed).
+- **Departure** — the fake `docker` maps an argument to a mount's source when it equals the
+  mount's target or starts with the target and `/`, not when it merely starts with the target as
+  In scope words it: `/work` must not catch `/workspace`. C21.4's `--out /out/spec-drift.json`
+  maps under both (Track A1).
 - **Departure** — a second spec-change PR, not in the header's count until it: Track 0's two
   disagreements stopped the Day, and the maintainer said to fix both (2026-12-12). It also
   opened and closed bearing #189 for item 5, at the maintainer's word.
