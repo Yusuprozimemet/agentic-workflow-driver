@@ -374,15 +374,18 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
 - [ ] C21.10 **new** — The session's image holds `numpy`, which the kit's `spec-drift.py`
       imports, so C21.4's boxed run can start it. A new test beside C10.5's and C10.6's, which
       stay unedited and green: `driver/docker/Dockerfile` holds `pip install --no-cache-dir
-      numpy` on a line after the line `USER node` (itself after `python3 -m venv /opt/venv`), and
-      `docs/container.md` holds `numpy`; the Dockerfile's needle is checked first.
+      numpy` (checked first); split into lines, it has a line `USER node` (`assertIn`, message
+      `driver/docker/Dockerfile has no line 'USER node'`), and the indexes run: the line holding
+      `python3 -m venv /opt/venv` < `USER node` < the `numpy` line (message `the numpy line is
+      not after USER node`); and `docs/container.md` holds `numpy`.
       Red today (at Track B's start): `python -m unittest driver.tests.test_image_files.ImageFilesTest.test_numpy_for_spec_drift`
       fails, `AssertionError`: `driver/docker/Dockerfile does not hold 'pip install --no-cache-dir numpy'`.
       Test: `ImageFilesTest.test_numpy_for_spec_drift`.
       Its break, in Track B: in `driver/docker/Dockerfile`, find `--no-cache-dir numpy` and
       replace it with `--no-cache-dir nump` → the same `AssertionError`. A second, in Track B:
-      in `driver/docker/Dockerfile`, find `USER node`, replace it with `USER root` → the
-      `AssertionError` says the `numpy` line is not after `USER node`.
+      in `driver/docker/Dockerfile`, find `USER node`, replace it with `USER root` →
+      `AssertionError: ... driver/docker/Dockerfile has no line 'USER node'`. The order itself
+      is not broken on purpose: a find across two lines is fragile on a CRLF tree.
       Live, at the close, on the image the maintainer rebuilt under the same tag: Track 0's
       item 2 again, the file written at `/out` and its JSON the host's but for
       `meta.provenance.numpy`, `meta.provenance.python` and `now.generated`.
@@ -571,7 +574,7 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
   disagreements stopped the Day, and the maintainer said to fix both (2026-12-12). It also
   opened and closed bearing #189 for item 5, at the maintainer's word.
   D21.17 to D21.19 are tagged `found: self`: Track 0 is the main session's own run, and
-  `Track <X>` on the `found:` list names a lettered track (`spec_drift_metrics.py` reads
+  `Track <X>` on the `found:` list names a lettered track (`dashboard/build/pipeline/counts/spec_drift_metrics.py` reads
   `track [a-z]\d*`), so `Track 0` would count as off the list.
 - The recheck's three notes are taken: C21.8 has a dry-run case and names what stays untested;
   C21.9 says where `open_record` reads the two keys; C21.6's Red line names Track A2.
