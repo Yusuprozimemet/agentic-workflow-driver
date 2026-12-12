@@ -331,7 +331,7 @@ def level_2_merge(args, project, number, level2, asked, now):
 
 
 def wait_merge(
-    args, project, number, record, human_only, read_facts, git=("git",), level2=None, in_force=None
+    args, project, number, record, human_only, read_facts, git=None, level2=None, in_force=None
 ):
     # After wait_pr's green: the path check, the maintainer's merge (no bound on it), main pulled,
     # and the evidence run on the new origin/main head. Returns (line, code, keys); (None, 0, {})

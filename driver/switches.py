@@ -6,19 +6,21 @@ run's issue from <state>/run.json. clear removes the halt file and a stale lock,
 driver lives. raise lifts a lowered level back to driver.json's. off closes the project's open
 "Driver run" issues, so the run ends after its current step. Each prints its lines and returns its exit code; none starts anything."""
 
+import contextlib
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
 
-from driver import issues, lock, once, runlog, switchlog
+from driver import boxgit, issues, lock, once, runlog, switchlog
 
 TREE = "halt: set; killed pid {} and the processes it started"
 REPORT_KEYS = ("project", "gh", "issue", "step", "session")
 
 
-def halt(state, docker="docker"):
+def halt(state, docker="docker", home=None):
     os.makedirs(state, exist_ok=True)
     with open(os.path.join(state, "halt"), "wb") as f:
         f.write(f"halted at {lock.now().strftime(lock.STAMP)}".encode())
@@ -36,12 +38,12 @@ def halt(state, docker="docker"):
             found = True
             code = kill(held[0])
             if code == 0:
-                _report(state)
+                _report(state, docker, home)
                 reported = True
     # Alive after the lock's kill means it was outside that tree; one the kill ended is not read.
     tried = session is not None and runlog.live_session(state)[:2] == (session, pid)
     if tried and kill_session(session, pid) and not reported:
-        _report(state)
+        _report(state, docker, home)
     # A container outlives the docker client that ran it, so the one the log names is killed too.
     container_session, name = runlog.live_container(state)
     if name and _kill_container(docker, container_session, name):
@@ -130,9 +132,10 @@ def _kill_container(docker, session, name):
     return False
 
 
-def _report(state):
+def _report(state, docker, home):
     # The run's issue gets what the halt found, so the person reads it on the phone. A run.json that
-    # cannot be read is said so; the halt stands either way.
+    # cannot be read is said so; the halt stands either way. A run that was boxed wrote its image
+    # and secrets into run.json, and the report then reads the checkout in that image (C21.9).
     path = os.path.join(state, "run.json")
     if not os.path.exists(path):
         return
@@ -145,9 +148,22 @@ def _report(state):
         print(f"halt: no report: {path} cannot be read")
         return
     number = record["issue"]
-    reason = issues.close(
-        record["project"], record["gh"], number, issues.report(record["project"], record)
-    )
+    boxed = "container_image" in record and "container_secrets" in record
+    if boxed:
+        # The driver's own folder, where gh runs once boxed: the one holding run-steps.py.
+        where = boxgit.held(
+            shutil.which(docker) or docker,
+            record["container_image"],
+            record["container_secrets"],
+            record["project"],
+            home or os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        )
+    else:
+        where = contextlib.nullcontext()
+    with where:
+        reason = issues.close(
+            record["project"], record["gh"], number, issues.report(record["project"], record)
+        )
     if reason is None:
         print(f"halt: reported on #{number}")
     else:

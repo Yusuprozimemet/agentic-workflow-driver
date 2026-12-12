@@ -12,6 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from driver import boxgit
+
 # How every command runs: its output read as UTF-8 text; each caller checks its exit code.
 READ = {"capture_output": True, "text": True, "encoding": "utf-8"}
 # The CLI's output is not ours to trust as UTF-8, so a bad byte is replaced rather than fatal.
@@ -35,9 +37,17 @@ FLAGS = (
 
 def git(project, *args):
     # Only the reads the dry run needs; the tests fail on any other subcommand. A login prompt
-    # would wait for a person, so git is told to fail instead.
+    # would wait for a person, so git is told to fail instead. Boxed, git runs in the session's
+    # image (boxgit), and a docker that cannot be started reads as exit 127 with no output, as _gh
+    # reads a gh that cannot be; on the host such a git still raises.
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    return subprocess.run(["git", *args], check=False, cwd=project, env=env, **READ)
+    command = [*boxgit.prefix(project), *args]
+    try:
+        return subprocess.run(command, check=False, cwd=project, env=env, **READ)
+    except OSError:
+        if boxgit.current is None:
+            raise
+        return subprocess.CompletedProcess(command, 127, "", "")
 
 
 def run_drift(project):

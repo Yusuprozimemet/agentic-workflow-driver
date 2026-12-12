@@ -18,6 +18,7 @@ ends the step with a halt line before its outcome is read, and with no end line.
 stdout is read line by line on a reader thread, and each line's time and kind are appended to
 `<state>/sessions/<session>.events.jsonl`."""
 
+import contextlib
 import glob
 import json
 import os
@@ -33,6 +34,7 @@ from pathlib import Path
 
 from driver import (
     box,
+    boxgit,
     github,
     hostgit,
     issues,
@@ -374,17 +376,20 @@ def say(line, code):
 
 def preflight(args, project, config):
     # The kit and the CLI are checked before the project's issues are read.
-    lines, drift = kit_lines(project)
     if "container_image" in config:
         # The keys come as a pair (driver.config.load), and only the first of Docker, the image and
         # the secrets file that fails is printed; the image's Claude Code is checked in place of
-        # the PC's.
+        # the PC's. Boxed, the kit's reads run in that container, so it is checked first, and a
+        # failure refuses alone, before any spec-drift.py runs (C21.8).
         image = config["container_image"]
         line = box_line(args.docker, image, config["container_secrets"])
-        lines += (
+        first = (
             [line] if line else cli_lines("the image's claude", image_claude(args.docker, image))
         )
-    else:
+        if first:
+            return None, refuse(first)
+    lines, drift = kit_lines(project)
+    if "container_image" not in config:
         lines += cli_lines(args.claude)
     if lines:
         return None, refuse(lines)
@@ -407,19 +412,28 @@ def remote_url(folder):
         )
     except OSError:
         return None
-    text = done.stdout.decode("utf-8", errors="replace").strip()
-    if done.returncode != 0 or text in ("", "origin"):
+    if done.returncode != 0:
+        return None
+    return url_of(done.stdout.decode("utf-8", errors="replace"))
+
+
+def url_of(text):
+    # The URL git printed, or None: a read that failed, nothing, or the word "origin" is no URL.
+    text = (text or "").strip()
+    if text in ("", "origin"):
         return None
     return text
 
 
 def own_repository(home, project):
     # True when the project is the driver's own folder, or when both folders share an origin URL.
+    # The project's origin is read where its git runs, in the box when the driver is boxed; the
+    # driver's own folder is no session's, so its origin is read on the host.
     if os.path.normcase(str(Path(project).resolve())) == os.path.normcase(
         str(Path(home).resolve())
     ):
         return True
-    url = remote_url(project)
+    url = url_of(boxgit.read(project, "ls-remote", "--get-url", "origin"))
     return url is not None and url == remote_url(home)
 
 
@@ -441,6 +455,24 @@ def run(args, home, read_facts, body=None):
     args.stale_minutes = config.get("stale_minutes", 10)
     # The config is read even when --project is given: later tracks need its budget_usd.
     project = args.project if args.project is not None else config["project"]
+    # With the container keys every git command on the checkout runs in the session's image from
+    # here until the run returns, so no hook or key a session planted runs on the host (C21.1).
+    if "container_image" in config:
+        where = boxgit.held(
+            shutil.which(args.docker) or args.docker,
+            config["container_image"],
+            config["container_secrets"],
+            project,
+            home,
+        )
+    else:
+        where = contextlib.nullcontext()
+    with where:
+        return locked(args, home, project, read_facts, config, body)
+
+
+def locked(args, home, project, read_facts, config, body):
+    # The driver's own repository, then the lock, held while the checks and the body run.
     # Before the lock, so that a refused start takes none and leaves no state folder behind.
     if own_repository(home, project):
         return refuse([f"cannot start: `{project}` is the driver's own repository"])
@@ -667,6 +699,11 @@ def open_record(args, project, sentence, session, open_list):
         "step": sentence,
         "session": session,
     }
+    # Boxed, the halt's report reads the checkout in the same image; a halt reads no config, so the
+    # keys go into the record (C21.9).
+    if boxgit.current is not None:
+        record["container_image"] = boxgit.current.image
+        record["container_secrets"] = boxgit.current.secrets
     # Written as bytes, as the rest of the state is. The session may halt the driver, and the
     # halt's report reads the run's issue from here; the file goes once the step's outcome is out.
     run_path = os.path.join(args.state, "run.json")
