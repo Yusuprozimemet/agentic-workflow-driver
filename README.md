@@ -1,5 +1,10 @@
 # agentic-workflow-driver
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/agentic-workflow-driver-logo-on-dark.svg">
+  <img alt="agentic-workflow-driver" src="docs/images/agentic-workflow-driver-logo-on-light.svg" width="661">
+</picture>
+
 A driver for projects set up from the
 [agentic workflow kit](https://github.com/Yusuprozimemet/agentic-workflow-kit): `run-steps.py`
 runs a project's day loop, one `claude -p` session per step, and parks for the maintainer when a
@@ -10,6 +15,27 @@ now, and the [dashboard](https://yusuprozimemet.github.io/agentic-workflow-drive
 next. [plan.md](plan.md) is the goal; the day specs in [specs/](specs/) are the
 steps; [CLAUDE.md](CLAUDE.md) is the working order. This repository is itself run by hand, one day
 spec at a time, as the kit describes ([docs/kit.md](docs/kit.md)); the driver never drives it.
+
+```mermaid
+flowchart LR
+    M["Maintainer<br/>plan.md, gates, parks"]
+    D["Driver<br/>starts steps, merges, parks"]
+    S["Step session<br/>one step, one PR"]
+    V["Reviewer session<br/>fresh context, read-only"]
+    CI["CI on GitHub<br/>required checks"]
+
+    M -- "plan.md, on / off / halt" --> D
+    D -- "next step, new session" --> S
+    S -- "pull request" --> CI
+    D -- "pull request to read" --> V
+    CI -- "green or red" --> D
+    V -- "blocker or none" --> D
+    D -- "parks, status, report" --> M
+```
+
+The rest of the driver, finished and still to build, is drawn in
+[docs/in-pictures.md](docs/in-pictures.md): its system design, architecture, data flow, state
+machines and the maintainer's journey.
 
 - Set up from the kit at `393dda6` (2026-11-06).
 - Kit commits the driver's contract test has passed on: `393dda6` (Day 1, #3).
