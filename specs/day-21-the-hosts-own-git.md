@@ -594,6 +594,14 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
 - **Defect** D21.26 — found: self · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
   Track A1's break on purpose was run and recorded before the track-reviewer read the diff, where
   CLAUDE.md puts the read before the breaks; the read followed it, on the same commit.
+- **Defect** D21.27 — found: track-reviewer · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
+  the PR body said 13 test files use the fake `docker`; 11 do, 13 were run (fixed in the body).
+- **Defect** D21.28 — found: track-reviewer · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
+  the PR body did not say that no test of this PR calls `boxgit.read` (fixed in the body: first
+  tested by C21.3, Track A2).
+- **Defect** D21.29 — found: track-reviewer · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
+  the PR body claimed `held` puts back an outer box; the test sees only none before it, and
+  `current = None` in place of `current = outer` passes (fixed in the body: the claim narrowed).
 - **Departure** — the fake `docker` maps an argument to a mount's source when it equals the
   mount's target or starts with the target and `/`, not when it merely starts with the target as
   In scope words it: `/work` must not catch `/workspace`. C21.4's `--out /out/spec-drift.json`
