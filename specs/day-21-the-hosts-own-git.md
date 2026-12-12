@@ -1,6 +1,6 @@
 # Day 21 — The host's own git
 
-**Phase:** 4 · **Depends on:** Day 20 · **Expected PRs:** 5 (the spec change, Track A1, Track A2, Track B, the close)
+**Phase:** 4 · **Depends on:** Day 20 · **Expected PRs:** 6 (the spec change, a second for Track 0's results, Track A1, Track A2, Track B, the close)
 
 ## Goal
 With the sessions in the container, the host starts no program the project's checkout can name: every
@@ -19,7 +19,9 @@ every step, and two more programs that run git there:
 - `gh`, started in the checkout (`driver/github.py:43-45`, `driver/issues.py:80-82`), runs
   `git remote -v` and `git config --get-regexp '^remote\..*\.gh-resolved$'` in it before every
   call; run from a folder that is not a checkout with `GH_REPO` set, it runs no git at all
-  (Assumed, in Notes). Its `pr merge`, at level 2, is one of those calls (`driver/github.py:350`).
+  (Assumed, in Notes), but for `pr merge`, at level 2 (`driver/github.py:350`), which runs
+  `git rev-parse --verify refs/heads/<head>` in its folder, a read that runs no hook and no
+  program a key names (Track 0, item 5).
 - the project's own `scripts/spec-drift.py`, run by the host's Python in the checkout
   (`driver/preflight.py:43-52`), runs git and `gh` there in turn, and is a file of the tree a
   session writes. The maintainer chose to close it on this Day (2026-12-12, asked at this spec's
@@ -89,6 +91,19 @@ an argument in `driver/tree.py:11` and `driver/review.py:70`.
   folder given by its `os.path.realpath` (an 8.3 short name on Windows otherwise), and reads the
   JSON from the temporary folder as it reads it today; its lines for a non-zero exit and for no
   JSON are today's. Not boxed, it runs as today (C21.4).
+- **`numpy` in the session's image (Track B).** The kit's `scripts/spec-drift.py` imports
+  `numpy` (bearing's `scripts/spec-drift.py:53`), and the image has none: in Track 0 the boxed
+  run exited 1 in about a second, `ModuleNotFoundError: No module named 'numpy'`, and wrote no
+  file. `driver/docker/Dockerfile` installs it into `/opt/venv` with `RUN pip install
+  --no-cache-dir numpy` after `USER node`, its last line today, so the venv stays `node`'s and a
+  session's own `pip install` can still replace it, as on Track 0's scratch image (built `FROM`
+  the session's image, whose user is `node`). `docs/container.md` says, in one sentence, that
+  the image holds it for the kit's `spec-drift.py`: a sentence with no `-v `, no `--volume`, no
+  `source=`, no link, and neither of the two finds `specs/breaks/day-10.json` makes in the page,
+  so C10.5's and C10.6's tests (`test_dockerfile_and_doc`, `test_doc_mounts_the_six`) stay green
+  and unedited. The version is not pinned, as Claude Code's is the only pin the
+  image has. The maintainer rebuilds the image under the same tag before the close (C21.10;
+  Notes, "Track 0").
 - **`gh` off the checkout (Track B).** Boxed, `github._gh` and `issues._write` start `gh` with
   `cwd` the `home` `held` was given and `GH_REPO` in its environment, in place of
   `cwd=project`: for a step, a dry run, `status`, `off` and a halt's report alike. `GH_REPO` is
@@ -143,7 +158,9 @@ an argument in `driver/tree.py:11` and `driver/review.py:70`.
 **What else this makes true (said here, not hidden).**
 - Boxed, each git command on the checkout is one `docker run`: `read_facts` is six, a step reads
   them at least twice, and the merge wait once more after a merge (`driver/loop.py:387-390`).
-  How long one takes on the maintainer's PC is a Track 0 count (Notes).
+  How long one takes on the maintainer's PC is a Track 0 count: about 1.4 s (Notes), so a
+  boxed `read_facts` is about 8 s. Boxed, `spec-drift.py` on bearing took 309 s where the host
+  took 62 s (Track 0, item 2), once per step's preflight.
 - Boxed, `--dry-run`, `preflight`, `status` and `off` need Docker running. With Docker down, a
   halt's report reads no branch, commit or path (`detached HEAD`, `none`, as for a git that
   fails today) and still closes the run's issue.
@@ -183,7 +200,7 @@ an argument in `driver/tree.py:11` and `driver/review.py:70`.
 | 0 | main session | the live check on the maintainer's PC, Docker running: Notes, "Track 0" |
 | A1 | implementer | `driver/boxgit.py` (`held`, `prefix`, `read`); the fake `docker`; `driver/tests/test_box_git.py`: C21.2 |
 | A2 | implementer | the git of `run-steps.py`, `preflight.py`, `tree.py`, `review.py`, `issues.py`, `once.py`, `loop.py`, `switches.py`; where the driver is boxed; the check order; `driver/tests/test_box_git.py`: C21.1, C21.3, C21.8–C21.9 |
-| B | implementer | `run_drift` in the box, `gh` off the checkout, `boxgit.repo`; `driver/tests/test_box_drift.py`: C21.4–C21.6 |
+| B | implementer | `run_drift` in the box, `gh` off the checkout, `boxgit.repo`, `numpy` in the image; `driver/tests/test_box_drift.py`: C21.4–C21.6; `driver/tests/test_image_files.py`: C21.10 |
 
 Track 0 is not a pull request: it runs before Track A1 and its results go in Track A1's pull
 request and the close. Track A is split in two to keep each pull request under 400 changed
@@ -295,7 +312,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
 - [x] C21.7 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
       `driver/box.py`, `driver/decide.py`, `driver/home.py`, `driver/livecheck.py`,
       `driver/lock.py`, `driver/settings.py`, `driver/stream.py`, `driver/hooks`,
-      `driver/docker`, `driver/tests/test_once.py`, `driver/tests/test_box_session.py`,
+      `driver/tests/test_once.py`, `driver/tests/test_box_session.py`,
       `driver/tests/test_status.py`, `driver/tests/test_status_trial.py`,
       `driver/tests/test_trial_record.py`, `driver/tests/test_trial_ten.py`,
       `docs/trial/day-08.md`, `docs/trial/day-10.md` and `docs/trial/run.jsonl`.
@@ -303,8 +320,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       line, wherever it lives, `tooling/` or `tooling/tests/`. So do the thirty-nine files C20.8
       names in Verify's fourth line, and `driver/tests/test_level_2_merge.py` since `59eb96d`.
       Test: Verify's first, third and fourth lines, each a `git diff`, and its second line.
-      Replaces: C20.8 — was: the same files, and `driver/issues.py`, `driver/preflight.py`, `driver/review.py` and `driver/tree.py`, unchanged since `7cf5924`.
-      Its breaks, in this spec-change PR: in `driver/__init__.py`, find `decides its next step`
+      Replaces: C20.8 — was: the same files, and `driver/docker`, `driver/issues.py`, `driver/preflight.py`, `driver/review.py` and `driver/tree.py`, unchanged since `7cf5924`.
+      `driver/docker` left the list in the second spec-change PR, after Track 0: Track B adds
+      `numpy` to its one file, the Dockerfile (C21.10).
+      Its breaks, in the first spec-change PR (the first re-recorded in the second, for the
+      narrowed list): in `driver/__init__.py`, find `decides its next step`
       and replace it with `decides its step` → the first diff prints the changed line; in
       `driver/tests/test_decide.py`, find `    unittest.main()`, its last line, and replace it
       with the same text, two spaces and `#` → the fourth line's diff prints the changed line.
@@ -351,13 +371,33 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `clean host` is written.
       Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
 
+- [ ] C21.10 **new** — The session's image holds `numpy`, which the kit's `spec-drift.py`
+      imports, so C21.4's boxed run can start it. A new test beside C10.5's and C10.6's, which
+      stay unedited and green: `driver/docker/Dockerfile` holds `pip install --no-cache-dir
+      numpy` (checked first); split into lines, it has a line `USER node` (`assertIn`, message
+      `driver/docker/Dockerfile has no line 'USER node'`), and the indexes run: the line holding
+      `python3 -m venv /opt/venv` < `USER node` < the `numpy` line (message `the numpy line is
+      not after USER node`); and `docs/container.md` holds `numpy`.
+      Red today (at Track B's start): `python -m unittest driver.tests.test_image_files.ImageFilesTest.test_numpy_for_spec_drift`
+      fails, `AssertionError`: `driver/docker/Dockerfile does not hold 'pip install --no-cache-dir numpy'`.
+      Test: `ImageFilesTest.test_numpy_for_spec_drift`.
+      Its break, in Track B: in `driver/docker/Dockerfile`, find `--no-cache-dir numpy` and
+      replace it with `--no-cache-dir nump` → the same `AssertionError`. A second, in Track B:
+      in `driver/docker/Dockerfile`, find `USER node`, replace it with `USER root` →
+      `AssertionError: ... driver/docker/Dockerfile has no line 'USER node'`. The order itself
+      is not broken on purpose: a find across two lines is fragile on a CRLF tree.
+      Live, at the close, on the image the maintainer rebuilt under the same tag: Track 0's
+      item 2 again, the file written at `/out` and its JSON the host's but for
+      `meta.provenance.numpy`, `meta.provenance.python` and `now.generated`.
+      Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
+
 ## Verify
 ```bash
-git -c core.safecrlf=false diff --exit-code 7cf5924 -- driver/__init__.py driver/box.py driver/decide.py driver/home.py driver/livecheck.py driver/lock.py driver/settings.py driver/stream.py driver/hooks driver/docker driver/tests/test_once.py driver/tests/test_box_session.py driver/tests/test_status.py driver/tests/test_status_trial.py driver/tests/test_trial_record.py driver/tests/test_trial_ten.py docs/trial/day-08.md docs/trial/day-10.md docs/trial/run.jsonl
+git -c core.safecrlf=false diff --exit-code 7cf5924 -- driver/__init__.py driver/box.py driver/decide.py driver/home.py driver/livecheck.py driver/lock.py driver/settings.py driver/stream.py driver/hooks driver/tests/test_once.py driver/tests/test_box_session.py driver/tests/test_status.py driver/tests/test_status_trial.py driver/tests/test_trial_record.py driver/tests/test_trial_ten.py docs/trial/day-08.md docs/trial/day-10.md docs/trial/run.jsonl
 python -c "import subprocess,sys,os; p=[f for f in ('tooling/test_token_usage.py','tooling/tests/test_token_usage.py') if os.path.exists(f)]; k=lambda s:[l.rstrip('\r') for l in s.splitlines() if not l.startswith('HERE = ')]; old=subprocess.check_output(['git','show','7cf5924:tooling/test_token_usage.py'],text=True,encoding='utf-8'); sys.exit(0 if len(p)==1 and k(old)==k(open(p[0],encoding='utf-8').read()) else 1)"
 git -c core.safecrlf=false diff --exit-code 59eb96d -- driver/tests/test_level_2_merge.py
 git -c core.safecrlf=false diff --exit-code 7cf5924 -- driver/tests/test_once_outcome.py driver/tests/test_once_run.py driver/tests/test_runlog.py driver/tests/test_runlog_end.py driver/tests/test_once_halt.py driver/tests/test_halt_race.py driver/tests/test_once_stop.py driver/tests/test_session_bound.py driver/tests/test_box_command.py driver/tests/test_status.py driver/tests/test_status_trial.py driver/tests/test_level_2_sentence.py driver/tests/test_on.py driver/tests/test_contract.py driver/tests/test_decide.py driver/tests/test_dry_run.py driver/tests/test_tree.py driver/tests/test_config.py driver/tests/test_halt.py driver/tests/test_halt_report.py driver/tests/test_home.py driver/tests/test_hooks.py driver/tests/test_off.py driver/tests/test_once_park_issues.py driver/tests/test_once_parks.py driver/tests/test_preflight.py driver/tests/test_recovery_table.py driver/tests/test_lock_takeover.py driver/decide.py driver/home.py driver/tests/test_failures.py driver/tests/test_runlog_fix.py driver/tests/test_wait.py driver/tests/test_kit_copy.py driver/tests/test_lock.py driver/tests/test_live_cli.py driver/tests/test_live_once.py driver/tests/test_usage_limit.py driver/tests/test_issues.py
-python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.tests.test_host_git driver.tests.test_box_preflight driver.tests.test_box_session driver.tests.test_tree driver.tests.test_dry_run driver.tests.test_halt driver.tests.test_halt_report driver.tests.test_off driver.tests.test_status driver.tests.test_config driver.tests.test_preflight driver.tests.test_encoding
+python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.tests.test_host_git driver.tests.test_box_preflight driver.tests.test_box_session driver.tests.test_tree driver.tests.test_dry_run driver.tests.test_halt driver.tests.test_halt_report driver.tests.test_off driver.tests.test_status driver.tests.test_config driver.tests.test_preflight driver.tests.test_encoding driver.tests.test_image_files
 ```
 
 ## Notes
@@ -388,6 +428,32 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
 
   The results go in Track A1's pull request as Assumed lines; a disagreement stops the Day for
   the maintainer.
+
+  **Run 2026-12-12**, Docker 29.9.3, image `agentic-workflow-driver-session:2.1.322`, git
+  2.54.0.windows.1, gh 2.93.0, bearing clean on `main`. Two items disagreed and stopped the Day;
+  the maintainer said to fix both, and this second spec-change PR is that fix.
+  1. Agree: the six commands give the host's exit code and output byte for byte (0, 1, 1, 1, 147
+     and 146 lines); the image's `core.autocrlf` and `core.filemode` read the clean tree as clean.
+  2. Disagreed: the image has no `numpy`, so `spec-drift.py` exited 1 and wrote nothing (In
+     scope, "`numpy` in the session's image"; C21.10). On a scratch image, built `FROM` the
+     session's image with `pip install --no-cache-dir numpy`, run as its user `node`, it exits 0: the file is written at `/out`, owned by
+     `node` (uid 1000), and its parsed JSON is the host's but for `meta.provenance.numpy`,
+     `meta.provenance.python` and `now.generated`. 309 s in the box, 62 s on the host.
+  3. Ten boxed `git status --porcelain`: min 1.13 s, median 1.40 s, max 1.84 s, 13.7 s in all.
+  4. Agree: the names are `CLAUDE_CODE_OAUTH_TOKEN`, `GH_TOKEN`, `GIT_TERMINAL_PROMPT`, `HOME`,
+     `HOSTNAME`, `NODE_VERSION`, `PATH`, `PWD` and `YARN_VERSION`; `DRIVER_PROBE` is not among them.
+  5. Disagreed with "holds no git line": `gh pr merge` runs one git command in its folder before
+     it asks GitHub, `git rev-parse --verify refs/heads/<the pull request's head>`, its check for
+     a local branch. Seen on merged #187 ("was already merged", exit 0) and on a throwaway open
+     pull request, bearing #189, opened for this, refused "the base branch policy prohibits the
+     merge" before the head was compared, closed unmerged and its branch deleted; nothing merged.
+     A `rev-parse --verify` runs no hook and no program a key names. Boxed, Track B starts `gh`
+     in the driver's own folder (C21.5), so that read is in the driver's checkout, which no
+     session mounts, not in the project's: the item's expectation was wrong, not the design. The
+     refusal of a wrong head was not reached: GitHub's policy refused first.
+  6. Agree, run as `git config --show-scope --get-regexp "^url\."` (every scope, the global one
+     included): nothing, exit 1. The item's own command is refused by the maintainer's guard,
+     which refuses any command naming `git config --global`, a read too.
 - **Departure** — the Out of scope's first item, the driver without the container keys keeping
   the host's git, is not in N53's wording, which names no exception. The maintainer accepted it
   on 2026-12-12 (spec-auditor's finding 15); the plan's sentence gets "with the sessions in
@@ -407,16 +473,24 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
 - **Assumed** — the session's image has `git`, `gh` and `python`, `safe.directory /work` and
   `gh` as git's credential helper: `driver/docker/Dockerfile` (read, not run; Track 0 runs it).
   Whether the kit's `spec-drift.py` needs a package the image lacks is not known: Track 0.
+  Track 0 found one, `numpy`, and no other (item 2).
 - **Assumed** — `docker run` passes the container no variable of the host's environment but
-  those `--env-file` and `-e` name: not run here (Docker down); Track 0, item 4.
+  those `--env-file` and `-e` name: not run here (Docker down); Track 0, item 4, held it.
 - **Assumed** — the image's user writes a host temporary folder mounted at `/out` on the
-  maintainer's PC: not run here (Docker down); Track 0, item 2, before Track B. On Linux it may
-  not (Out of scope).
+  maintainer's PC: not run here (Docker down); Track 0, item 2, before Track B, held it. On
+  Linux it may not (Out of scope).
 - **Assumed** — `gh` with `GH_REPO` runs no git from the driver's own checkout either, and
   `gh api`, `run list` and `issue list` with `GH_REPO=Yusuprozimemet/bearing` work from a folder
   that is no checkout with no git trace line; without `GH_REPO`, from such a folder, `gh` says
   "failed to run git" (spec-auditor, 2026-12-12). It also saw `post-checkout` run on a switch,
-  `post-merge` on a fast-forward merge and `core.fsmonitor` on `git status`.
+  `post-merge` on a fast-forward merge and `core.fsmonitor` on `git status`. These cover `api`,
+  `run list`, `issue list` and `pr view`, not `pr merge`.
+- **Assumed** — `gh pr merge` with `GH_REPO` runs one git command in its folder,
+  `git rev-parse --verify refs/heads/<head>`, before it asks GitHub (Track 0, item 5; gh 2.93.0,
+  git 2.54.0.windows.1, 2026-12-12). Boxed, that folder is `<home>` (C21.5), the driver's own
+  checkout, which no session mounts; the read runs no hook and no program a key names. Not run:
+  whether `gh` does more when the driver's checkout has a local branch of the head's name; the
+  driver passes no `--delete-branch` (`driver/github.py:350`) and runs `gh` with no terminal.
 - `GH_REPO` from the origin: a session that rewrites the checkout's `origin` points the driver's
   `gh` at another repository, as it pointed `gh`'s own reading of `.git/config` before this Day.
   Not made worse, not closed: Out of scope.
@@ -484,6 +558,24 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
   (recheck) C21.8's break, recorded in Track A2, reports otherwise once Track B boxes
   `run_drift`, so the close's replay would differ; Track B re-records it (fixed in this
   spec-change PR).
+- **Defect** D21.17 — found: self · at: spec-change PR · cause: spec · made: Day 21 · catchable: auditor ·
+  Track B would box `spec-drift.py` in an image without the `numpy` it imports, so every boxed
+  preflight would have failed; the spec named the question "not known" where reading the kit's
+  imports and the Dockerfile, no Docker needed, answered it (fixed in the second spec-change
+  PR: C21.10, and `driver/docker` out of C21.7's freeze).
+- **Defect** D21.18 — found: self · at: spec-change PR · cause: spec · made: Day 21 · catchable: self ·
+  Track 0's item 5 expected `gh pr merge` from a folder that is no checkout to run no git; it
+  runs `git rev-parse --verify refs/heads/<head>` there before it asks GitHub (fixed in the
+  second spec-change PR: Notes, "Track 0", item 5).
+- **Defect** D21.19 — found: self · at: spec-change PR · cause: process · made: Day 21 · catchable: auditor ·
+  Track 0's item 6 named a command the maintainer's guard refuses, any text naming `git config
+  --global`; it ran as `git config --show-scope --get-regexp`, every scope (Notes, "Track 0").
+- **Departure** — a second spec-change PR, not in the header's count until it: Track 0's two
+  disagreements stopped the Day, and the maintainer said to fix both (2026-12-12). It also
+  opened and closed bearing #189 for item 5, at the maintainer's word.
+  D21.17 to D21.19 are tagged `found: self`: Track 0 is the main session's own run, and
+  `Track <X>` on the `found:` list names a lettered track (`dashboard/build/pipeline/counts/spec_drift_metrics.py` reads
+  `track [a-z]\d*`), so `Track 0` would count as off the list.
 - The recheck's three notes are taken: C21.8 has a dry-run case and names what stays untested;
   C21.9 says where `open_record` reads the two keys; C21.6's Red line names Track A2.
 - The auditor's six notes are taken too: the Goal says "no program the checkout can name"
