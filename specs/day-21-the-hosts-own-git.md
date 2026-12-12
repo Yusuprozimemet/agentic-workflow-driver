@@ -602,6 +602,39 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
 - **Defect** D21.29 — found: track-reviewer · at: Track A1 diff · cause: process · made: Day 21 · catchable: self ·
   the PR body claimed `held` puts back an outer box; the test sees only none before it, and
   `current = None` in place of `current = outer` passes (fixed in the body: the claim narrowed).
+- **Defect** D21.30 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief replaced `home.git` with six `boxgit.read(` calls and dropped the `home` import, so
+  C21.3's break (back to `home.git`) had no unique find and would raise `NameError` (fixed in the
+  brief: one `from driver.boxgit import read as _git`).
+- **Defect** D21.31 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief took the halt's driver folder from `switches.__file__`, which in the in-process tests
+  is the repository, not the copy where Track B's C21.5 needs `gh` to run (fixed in the brief:
+  `halt(..., home)` from `run-steps.py`).
+- **Defect** D21.32 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief left out the test's own host `git commit` after the programs were planted, and the
+  planted programs' exit codes, where a non-zero `reference-transaction` aborts ref updates
+  (fixed in the brief).
+- **Defect** D21.33 — found: implementer · at: Track A2 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief named `driver.tests.test_review` and `driver.tests.test_audit`, which do not exist,
+  and gave `test-parallel.py` a path where it takes the bare file name.
+- **Defect** D21.34 — found: track-reviewer · at: Track A2 diff · cause: process · made: Day 21 · catchable: self ·
+  `once.url_of` rewrote the find of Day 13's recorded break "\"origin\" read as a URL"
+  (`text in ("", "origin")`), so the break no longer applied (fixed: the find kept as it was; the
+  break run again reports what it recorded, `differs: 0, 1, 2`).
+- **Defect** D21.35 — found: track-reviewer · at: Track A2 diff · cause: process · made: Day 21 · catchable: self ·
+  the PR body's draft had no `Oversized:` line for 579 changed lines, said boxed `status` and
+  `off` read nothing on the host (their `gh` still runs with `cwd` the checkout, until Track B),
+  said the default `driver.json` boxes the commands beside `--project` (only a given `--config`
+  does), and named only `own_repository` for the unchecked image (fixed in the body).
+- **Departure** — Track A2: boxed, `own_repository`'s `docker run <image> git ls-remote` runs
+  before `box_line` checks the image, and a halt's report runs boxed git with no image check at
+  all; with real Docker and the image not built, docker would try to pull it (`boxgit.prefix`
+  has no `--pull=never`; the documented tag has no registry part, so a pull most likely fails).
+  Adding `--pull=never` changes C21.2's fixed tuple: a spec change, the maintainer's to decide.
+- Untested, Track A2: `run-steps.py preflight`'s boxed `box_line` check (C21.8 runs `--once` and
+  `--dry-run`); `box_keys`'s "no `--config` given beside `--project`" branch (no test copy holds a
+  `driver.json`, so removing it changes no result); a given `--config` naming one container key
+  and not the other runs unboxed, silently, where `config.load` refuses the half pair.
 - **Departure** — the fake `docker` maps an argument to a mount's source when it equals the
   mount's target or starts with the target and `/`, not when it merely starts with the target as
   In scope words it: `/work` must not catch `/workspace`. C21.4's `--out /out/spec-drift.json`
