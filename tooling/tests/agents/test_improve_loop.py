@@ -60,6 +60,9 @@ class LoopTest(unittest.TestCase):
         """Stage 2 with KEEP in the brief counted (and on the agent's own), 1 without."""
         text = "KEEP" if brief is None else open(brief, encoding="utf-8").read()
         self.calls.append(os.path.basename(brief) if brief else "brief")
+        os.makedirs(out, exist_ok=True)  # a count's folder, as the real one leaves
+        with open(os.path.join(out, "count.txt"), "w") as f:
+            f.write("count\n")
         return f"{agent}: head", ["a line"], {"stage": 2 if "KEEP" in text else 1, "runs": runs}
 
     def run_it(self, reply):
@@ -146,7 +149,20 @@ class LoopTest(unittest.TestCase):
         for name, text in first.items():
             with open(os.path.join(kept, runs[0], name)) as f:
                 self.assertEqual(text, f.read(), name)
-        self.assertFalse(os.path.exists(os.path.join(kept, runs[0], "draft")))
+        self.assertEqual(sorted(first), sorted(os.listdir(os.path.join(kept, runs[0]))))
+
+    def test_two_kept_runs_of_the_same_second_both_stay_and_an_empty_run_keeps_nothing(self):
+        out = os.path.join(self.repo, "out")
+        os.makedirs(out)
+        self.assertIsNone(improve_loop.keep_last(out))
+        self.assertFalse(os.path.exists(out + ".kept"))
+        with open(os.path.join(out, "draft.md"), "w") as f:
+            f.write("d\n")
+        os.utime(os.path.join(out, "draft.md"), (1e9, 1e9))
+        one, two = improve_loop.keep_last(out), improve_loop.keep_last(out)
+        self.assertNotEqual(one, two)
+        self.assertEqual(one + "-1", two)
+        self.assertEqual(2, len(os.listdir(out + ".kept")))
 
 
 if __name__ == "__main__":

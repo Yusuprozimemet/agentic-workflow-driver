@@ -62,8 +62,10 @@ def parse(reply):
 
 def keep_last(out):
     """Copy the last run's KEPT files to <out>.kept/<its time>/ before the folder is cleared, so a
-    rerun never deletes the only copy of a draft (#374 D9). The counts' clones and replies are
-    left to go. Returns the folder, or None when the last run left none of them."""
+    rerun never deletes the only copy of a draft (#374 D9). The rest goes: each count's folder
+    (clones, replies, before/count.txt) and the deletion-N.md drafts, which are the draft less a
+    passage report.md names. The folder is named for the newest file's time. Returns it, or None
+    when the last run left none of the KEPT files."""
     found = [n for n in KEPT if os.path.isfile(os.path.join(out, n))]
     if not found:
         return None
