@@ -14,9 +14,13 @@ from spec_drift_common import (
 )
 
 
-# The most gh is asked for: a list that comes back this long may have been cut, and nothing else says so.
-PR_LIMIT = 500
-RUN_LIMIT = 5000
+# The most gh is asked for is GitHub's own count plus this room, for runs and PRs that start while
+# the build reads them: a list that comes back as long as its limit may have been cut, and nothing
+# else says so. Fixed limits (5,000 runs, 500 PRs) stopped the build as the repository grew (#374, D1).
+LIMIT_ROOM = 200
+# The gh calls for GitHub's counts: the newest PR's number (0 with none) and the total of CI runs.
+NEWEST_PR = ("pr", "list", "--state", "all", "--limit", "1", "--json", "number", "-q", ".[0].number // 0")
+TOTAL_RUNS = ("api", "repos/{owner}/{repo}/actions/runs?per_page=1", "-q", ".total_count")
 # GitHub's API returns at most this many for a filtered run list, so a list that long may be cut.
 GH_CAP = 1000
 # Seconds before a failed gh list call is tried again.
@@ -28,16 +32,15 @@ def run(*args):
                           errors="replace", check=True).stdout
 
 
-def gh_list(limit, *args, tries=2):
-    """A gh list call's JSON, refused when it is as long as the limit: what was cut is not known.
-    A failed call is tried again after a pause, up to `tries` calls, since one page of a long list
-    can fail at GitHub and pass on the next try (the Dashboard build on #342's merge). Each failure
-    prints gh's own words, which a bare CalledProcessError leaves out; the last is raised as it came,
-    for a caller that reads a refusal as "cannot be read" (parked_issues, which tries once)."""
+def gh_out(*args, tries=2):
+    """gh's output. A failed call is tried again after a pause, up to `tries` calls, since one page
+    of a long list can fail at GitHub and pass on the next try (the Dashboard build on #342's merge).
+    Each failure prints gh's own words, which a bare CalledProcessError leaves out; the last is
+    raised as it came, for a caller that reads a refusal as "cannot be read" (parked_issues, which
+    tries once)."""
     for attempt in range(1, tries + 1):
         try:
-            out = run("gh", *args, "--limit", str(limit))
-            break
+            return run("gh", *args)
         except subprocess.CalledProcessError as e:
             said = (e.stderr or "").strip() or "no message"
             last = attempt == tries
@@ -45,7 +48,12 @@ def gh_list(limit, *args, tries=2):
             if last:
                 raise
             time.sleep(RETRY_PAUSE)
-    items = json.loads(out)
+
+
+def gh_list(limit, *args, tries=2):
+    """A gh list call's JSON, through gh_out, refused when it is as long as the limit: what was cut
+    is not known."""
+    items = json.loads(gh_out(*args, "--limit", str(limit), tries=tries))
     if len(items) >= limit:
         raise SystemExit(f"gh {' '.join(args[:2])} returned its limit of {limit}: some are missing, raise it")
     if len(items) == GH_CAP:
@@ -259,9 +267,12 @@ def github():
     except subprocess.CalledProcessError as e:
         print(f"{NO_REMOTE} (gh repo view: {(e.stderr or '').strip()})", file=sys.stderr)
         return [], [], NO_REMOTE
-    listed = owners_prs(gh_list(PR_LIMIT, "pr", "list", "--state", "all", "--json",
+    # PR numbers rise from 1, so the newest PR's number is at least the count of PRs.
+    newest = int(gh_out(*NEWEST_PR))
+    total_runs = int(gh_out(*TOTAL_RUNS))
+    listed = owners_prs(gh_list(newest + LIMIT_ROOM, "pr", "list", "--state", "all", "--json",
                                 "number,title,headRefName,state,url,body,author,createdAt,mergedAt"), owner)
-    runs = gh_list(RUN_LIMIT, "run", "list", "--json", "headBranch,headSha,conclusion,event,workflowName,createdAt,updatedAt")
+    runs = gh_list(total_runs + LIMIT_ROOM, "run", "list","--json", "headBranch,headSha,conclusion,event,workflowName,createdAt,updatedAt")
     return listed, runs, None
 
 
