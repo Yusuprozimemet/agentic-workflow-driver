@@ -185,11 +185,16 @@ def report(repo, gh=gh_api, root=ROOT, files=None, kit=False, own=OWN):
             + placeholder_lines(root, files, kit))
 
 
+def repo_of(url):
+    """owner/name of a GitHub remote URL (https or ssh, with or without .git); None for another host."""
+    found = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", url.strip())
+    return found.group(1) if found else None
+
+
 def origin_repo():
     """owner/name of this checkout's origin on GitHub, from git alone; None when there is none."""
     run = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, capture_output=True, text=True)
-    found = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", run.stdout.strip())
-    return found.group(1) if run.returncode == 0 and found else None
+    return repo_of(run.stdout) if run.returncode == 0 else None
 
 
 def current_repo():

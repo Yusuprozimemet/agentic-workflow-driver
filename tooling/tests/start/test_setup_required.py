@@ -77,6 +77,16 @@ class RequiredChecksTest(unittest.TestCase):
             setup_check.main(["--repo", "me/copy"])
         self.assertEqual(chosen, {"me/home": setup_check.OWN, "me/copy": ()})
 
+    def test_the_origin_url_forms(self):
+        forms = {
+            "https://github.com/me/home": "me/home",  # what actions/checkout sets
+            "https://github.com/me/home.git\n": "me/home",
+            "git@github.com:me/home.git": "me/home",
+            "https://x-access-token:abc@github.com/me/home/": "me/home",
+            "https://gitlab.com/me/home.git": None,
+        }
+        self.assertEqual({url: setup_check.repo_of(url) for url in forms}, forms)
+
     def test_the_kit_rule_lets_no_one_bypass(self):
         text = (ROOT / "docs" / "kit.md").read_text(encoding="utf-8")
         rule = re.search(r"```json\s*\n\s*(\{\"required_status_checks\".*?)```", text, re.DOTALL)
