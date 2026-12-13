@@ -47,6 +47,9 @@ def patch_all(name, new=None, **kwargs):
         yield new
 
 
+# The gh calls the build makes for GitHub's counts, written out so a changed call fails the tests.
+NEWEST_PR = ("pr", "list", "--state", "all", "--limit", "1", "--json", "number", "-q", ".[0].number // 0")
+TOTAL_RUNS = ("api", "repos/{owner}/{repo}/actions/runs?per_page=1", "-q", ".total_count")
 PLAN = "# Plan\n\nThe plan names `FooService` and `bar_table`.\n"
 
 
@@ -528,7 +531,7 @@ class SpecDriftTest(unittest.TestCase):
                 if remote:
                     return "me"
                 raise subprocess.CalledProcessError(1, args, stderr="no git remotes found")
-            if args[1] == "api":
+            if args[1:] in (NEWEST_PR, TOTAL_RUNS):
                 return "2"
             if args[1:3] == ("pr", "list"):
                 return json.dumps([dict(number=1, author=dict(login="me")), dict(number=2, author=dict(login="x"))])
@@ -546,19 +549,25 @@ class SpecDriftTest(unittest.TestCase):
 
     def test_the_limits_follow_githubs_own_counts_so_a_growing_repository_is_not_refused(self):
         # D1 (#374): fixed limits of 5,000 runs and 500 PRs stopped the build once the repository
-        # passed them. Here GitHub counts 6,000 runs and its newest issue or PR is #600.
+        # passed them. Here GitHub counts 6,000 runs and its newest PR is #600; the fake answers
+        # only the exact count calls, so a changed endpoint or query fails here.
         def fake(*args):
             if args[1:3] == ("repo", "view"):
                 return "me"
-            if args[1] == "api":
-                return "6000" if "actions/runs" in args[2] else "600"
+            if args[1:] == NEWEST_PR:
+                return "600"
+            if args[1:] == TOTAL_RUNS:
+                return "6000"
             limit = int(args[args.index("--limit") + 1])
             n = 6000 if args[1:3] == ("run", "list") else 600
             return json.dumps([dict(author=dict(login="me"))] * min(n, limit))
         real = sd.run
         try:
             setall("run", fake)
-            prs, runs, note = sd.github()
+            try:
+                prs, runs, note = sd.github()
+            except SystemExit as e:
+                self.fail(f"refused: {e}")
         finally:
             setall("run", real)
         self.assertEqual((len(prs), len(runs), note), (600, 6000, None))
