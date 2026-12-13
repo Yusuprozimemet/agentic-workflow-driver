@@ -133,6 +133,20 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertEqual(["brief"], self.calls)
 
+    def test_a_rerun_keeps_the_last_runs_draft_and_report(self):
+        # #374 D9: a rerun cleared the folder, and with it the only copy of the drafts.
+        self.run_it(REPLY)
+        first = {n: self.read(n) for n in ("draft.md", "proposed.md", "report.md", "reply.txt")}
+        self.run_it(REPLY.replace("TRIM", "SECOND"))
+        self.assertIn("SECOND", self.read("draft.md"))
+        kept = os.path.join(self.repo, ".claude/state/improve-loop/rater.kept")
+        runs = os.listdir(kept)
+        self.assertEqual(1, len(runs))
+        for name, text in first.items():
+            with open(os.path.join(kept, runs[0], name)) as f:
+                self.assertEqual(text, f.read(), name)
+        self.assertFalse(os.path.exists(os.path.join(kept, runs[0], "draft")))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,9 @@ count; each deletion is the draft with that passage removed, counted alone, and 
 when no axis falls below the draft's. Deletions are not counted together.
 
 Everything goes to .claude/state/improve-loop/<agent>/: draft.md, proposed.md (the draft less the
-proposed deletions), report.md (counts, deletions, the diff) and each count's replies. Nothing in
+proposed deletions), report.md (counts, deletions, the diff) and each count's replies. A rerun
+first copies the last run's draft.md, proposed.md, report.md and reply.txt to
+.claude/state/improve-loop/<agent>.kept/<its time>/, then clears the folder. Nothing in
 the repository changes and nothing is recorded: the maintainer reads report.md, and an approved
 draft goes in a `tooling/brief-<agent>` pull request, whose count is run and recorded there.
 Exit 1 when the draft cannot be read from the reply or a count reads no run. Costs: up to 5
@@ -27,6 +29,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -34,6 +37,7 @@ spec = importlib.util.spec_from_file_location("agent_cases", os.path.join(HERE, 
 cases = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cases)
 
+KEPT = ("draft.md", "proposed.md", "report.md", "reply.txt")
 DRAFT = re.compile(r"^DRAFT\n(.*?\n)END DRAFT$", re.M | re.S)
 PROMPT = (
     "Draft a better brief for the {agent}. Its brief is {brief}; its known cases are in {file}"
@@ -56,6 +60,24 @@ def parse(reply):
     return m.group(1), ok[:3]
 
 
+def keep_last(out):
+    """Copy the last run's KEPT files to <out>.kept/<its time>/ before the folder is cleared, so a
+    rerun never deletes the only copy of a draft (#374 D9). The counts' clones and replies are
+    left to go. Returns the folder, or None when the last run left none of them."""
+    found = [n for n in KEPT if os.path.isfile(os.path.join(out, n))]
+    if not found:
+        return None
+    when = max(os.path.getmtime(os.path.join(out, n)) for n in found)
+    base = os.path.join(out + ".kept", time.strftime("%Y-%m-%d-%H%M%S", time.localtime(when)))
+    dest, n = base, 1
+    while os.path.exists(dest):
+        dest, n = f"{base}-{n}", n + 1
+    os.makedirs(dest)
+    for name in found:
+        shutil.copy2(os.path.join(out, name), dest)
+    return dest
+
+
 def fell(worst, than):
     # A review count's per-case record is lists, not a count: only the axes are compared.
     skip = ("runs", "cases")
@@ -73,6 +95,9 @@ def main(argv, repo=ROOT, drafter=None, runner=None):
     brief = os.path.join(repo, data.get("brief", f".claude/agents/{agent}.md"))
     out = os.path.join(repo, ".claude", "state", "improve-loop", agent)
     if os.path.isdir(out):
+        kept = keep_last(out)
+        if kept:
+            print(f"the last run's draft and report kept in {kept}")
         shutil.rmtree(out, onerror=cases._writable)
     os.makedirs(out)
     sha = cases.git(repo, "hash-object", brief).strip()[:7]
