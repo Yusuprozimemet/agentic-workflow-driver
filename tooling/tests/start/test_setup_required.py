@@ -59,7 +59,7 @@ class RequiredChecksTest(unittest.TestCase):
         }
         answers = {PROTECTION: (200, body), RULES: (200, [])}
         lines = setup_check.protection_lines(REPO, lambda path: answers[path], own=())
-        self.assertEqual([text for state, text in lines if state == "FAIL"], [])
+        self.assertEqual(sum(state == "FAIL" for state, _ in lines), 0)
 
     def test_the_own_checks_only_for_this_checkouts_origin(self):
         chosen = {}
