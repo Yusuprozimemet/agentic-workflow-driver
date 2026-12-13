@@ -6,6 +6,7 @@ import importlib.util
 import json
 import re
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -50,6 +51,31 @@ class RequiredChecksTest(unittest.TestCase):
                 unseen.append(name)
         if unseen:
             self.fail("left unrequired and not reported: " + "; ".join(unseen))
+
+    def test_a_copy_is_held_to_the_kits_checks_alone(self):
+        body = {
+            "required_status_checks": {"contexts": list(setup_check.REQUIRED) + ["Tests"]},
+            "enforce_admins": {"enabled": True},
+        }
+        answers = {PROTECTION: (200, body), RULES: (200, [])}
+        lines = setup_check.protection_lines(REPO, lambda path: answers[path], own=())
+        self.assertEqual([text for state, text in lines if state == "FAIL"], [])
+
+    def test_the_own_checks_only_for_this_checkouts_origin(self):
+        chosen = {}
+
+        def report(repo, gh, kit=False, own=None):
+            chosen[repo] = own
+            return [("ok", "stub")]
+
+        with (
+            mock.patch.object(setup_check, "origin_repo", lambda: "Me/Home"),
+            mock.patch.object(setup_check, "report", report),
+            mock.patch("sys.stdout"),
+        ):
+            setup_check.main(["--repo", "me/home"])
+            setup_check.main(["--repo", "me/copy"])
+        self.assertEqual(chosen, {"me/home": setup_check.OWN, "me/copy": ()})
 
     def test_the_kit_rule_lets_no_one_bypass(self):
         text = (ROOT / "docs" / "kit.md").read_text(encoding="utf-8")

@@ -39,7 +39,8 @@ REQUIRED = (
     "Track tests seen red",
     "A track's breaks replay",
 )
-# This repository's own required checks, which a copy of the kit leaves out (G1 of #374).
+# This repository's own required checks, which a copy of the kit leaves out (G1 of #374): checked
+# only when the repository read is this checkout's origin, so a copy read with --repo is not held to them.
 OWN = (
     "Plan links quote the plan's words",
     "A changed brief shows its case count",
@@ -102,7 +103,7 @@ def bypass_line(repo, gh, classic, rules):
     return ("FAIL", 'main: administrators may bypass the rules; turn on "Do not allow bypassing the above settings"')
 
 
-def protection_lines(repo, gh):
+def protection_lines(repo, gh, own=OWN):
     """No bypass and the required checks on `main`, from both kinds of rule. No review is asked
     for: one maintainer cannot approve their own pull request, so the required checks and the
     auditors are the merge gate (CLAUDE.md)."""
@@ -121,10 +122,11 @@ def protection_lines(repo, gh):
         if rule.get("type") == "required_status_checks":
             required |= {c["context"] for c in rule["parameters"]["required_status_checks"]}
     lines = [bypass_line(repo, gh, classic, rules)]
-    for name in CHECKED:
+    for name in REQUIRED + own:
         lines.append(("ok", f'main requires "{name}"') if name in required
                      else ("FAIL", f'main requires "{name}": not required'))
-    others = sorted(required - set(CHECKED) - set(OPTIONAL))
+    others = sorted(required - set(REQUIRED) - set(OPTIONAL))
+    others = [o for o in others if o not in own]
     lines.append(("ok", "main requires the project's tests: " + ", ".join(f'"{o}"' for o in others)) if others
                  else ("FAIL", "main requires the project's tests: no required check beyond the kit's"))
     return lines
@@ -178,9 +180,16 @@ def placeholder_lines(root=ROOT, files=None, kit=False):
     return lines or [("ok", f"no {PLACEHOLDER} placeholder left in the Markdown files")]
 
 
-def report(repo, gh=gh_api, root=ROOT, files=None, kit=False):
-    return (protection_lines(repo, gh) + runner_line(repo, gh) + pages_line(repo, gh)
+def report(repo, gh=gh_api, root=ROOT, files=None, kit=False, own=OWN):
+    return (protection_lines(repo, gh, own) + runner_line(repo, gh) + pages_line(repo, gh)
             + placeholder_lines(root, files, kit))
+
+
+def origin_repo():
+    """owner/name of this checkout's origin on GitHub, from git alone; None when there is none."""
+    run = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, capture_output=True, text=True)
+    found = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", run.stdout.strip())
+    return found.group(1) if run.returncode == 0 and found else None
 
 
 def current_repo():
@@ -198,7 +207,8 @@ def main(argv=None):
     if not repo:
         print("setup-check.py: no repository: pass --repo owner/name, or log gh in", file=sys.stderr)
         return 2
-    lines = report(repo, gh_api, kit=args.kit)
+    own = OWN if repo.lower() == (origin_repo() or "").lower() else ()
+    lines = report(repo, gh_api, kit=args.kit, own=own)
     for state, text in lines:
         print(f"{state:<4} {text}")
     failed = sum(state == "FAIL" for state, _ in lines)
