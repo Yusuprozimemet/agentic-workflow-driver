@@ -863,8 +863,9 @@ maintainer chose. Empty at the start. A stop's decisions go under their own head
 
 ### 2026-12-13: the driver's own faults before Telegram
 
-After Day 21 closed, a read of the whole repository found ten faults in the driver itself
-(P1 to P10 of issue #374, which gathers the open work of #325, #371 and #372). Two decide
+After Day 21 closed, a read of the whole repository found ten faults in the driver itself,
+three of them not yet reproduced (P5, P7, P9; P1 to P10 of issue #374, which gathers the open
+work of #325, #371 and #372). Two decide
 wrongly on an ordinary run. The first step of a run is decided from the drift read at
 preflight, before the tree moves to `main`, so a pull request merged on GitHub while the checkout
 was on its branch gives a sentence from the spec as it was before the merge (P1). A pull request
@@ -878,7 +879,7 @@ The maintainer chose, when asked on #374 (2026-12-13): **P1 to P10 are one Day o
 through a plan-change PR**, not a short spec each; and **it is Day 22, before Telegram**, which
 moves to Days 23 and 24. The other place offered was Day 24, after Telegram, which keeps their
 numbers but leaves the Telegram trial day to run with P1 and P2 in the driver. N45, N49, N50
-and N54 move with Telegram; N55 and N56 are Day 22's.
+and N54 move with Telegram; N55 to N57 are Day 22's.
 
 This change adds a Day and moves two between stops, a departure from "When `plan.md` may
 change" (Stopping points), as the change of 2026-12-12 was. The maintainer chose it: Phase 4's

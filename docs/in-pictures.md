@@ -85,12 +85,13 @@ timeline
         Day 16 : back one level on an escape
         Day 17 : the phase-end audit and the chain
         Day 18 : the trial (a stopping point), no step ran at level 3
-    section Phase 4, two gates then Telegram
+    section Phase 4, two gates, the driver's faults, then Telegram
         Day 19 : a phase's end at any step, done
         Day 20 : the host's git and the path check, done
-        Day 21 : the host's own .git, next
-        Day 22 : Telegram, watch and stop, planned
-        Day 23 : Telegram, start and steer, planned
+        Day 21 : the host's own .git, done
+        Day 22 : the driver's own faults, next
+        Day 23 : Telegram, watch and stop, planned
+        Day 24 : Telegram, start and steer, planned
 ```
 
 | Part | State |
@@ -100,8 +101,9 @@ timeline
 | Back one level on an escape | built, tested, seen in the Day 18 trial |
 | The phase-end audit | built and tested; in the Day 18 trial two phase ends ran no audit, the gap Day 19 closed |
 | Level 3, phases chain | built and tested on fakes only; no real step ran at level 3 |
-| The host runs no git against a `.git` a session can write (Day 21) | not built; no driver run is allowed before it closes |
-| The Telegram remote (Days 22 and 23) | not built |
+| The host runs no git against a `.git` a session can write (Day 21) | built and tested; Day 21 closed (#373) |
+| The driver's own faults, #374's P1 to P10 (Day 22) | not built |
+| The Telegram remote (Days 23 and 24) | not built |
 
 ## 3. System design: who talks to what
 
@@ -112,7 +114,7 @@ flowchart LR
     subgraph Person["The maintainer"]
         PC["At the PC<br/>on, off, halt, clear, raise, status"]
         PHONE["On the phone<br/>GitHub app: merge, close a park, open STOP"]
-        TG["Telegram bot<br/>planned, Days 22 and 23"]
+        TG["Telegram bot<br/>planned, Days 23 and 24"]
     end
 
     subgraph Host["The PC that stays on"]
@@ -581,12 +583,12 @@ What each place can do:
 
 | | At the PC | GitHub on the phone | Telegram, planned |
 |---|---|---|---|
-| Turn the driver on | `on` | | `/on` (Day 23) |
+| Turn the driver on | `on` | | `/on` (Day 24) |
 | Stop after the current step | `off` | close the run's issue | |
-| Stop everything now | `halt` | an issue whose title starts with `STOP` | `/stop` (Day 22) |
-| Where am I | `status`, `status --watch` | the run's issue and its heartbeat comment | `/status` (Day 22) |
-| Answer a park | close the issue | close the issue | buttons (Day 23) |
-| Merge | | the GitHub app | `/merge`, counted as the maintainer's (Day 23) |
+| Stop everything now | `halt` | an issue whose title starts with `STOP` | `/stop` (Day 23) |
+| Where am I | `status`, `status --watch` | the run's issue and its heartbeat comment | `/status` (Day 23) |
+| Answer a park | close the issue | close the issue | buttons (Day 24) |
+| Merge | | the GitHub app | `/merge`, counted as the maintainer's (Day 24) |
 | Raise the level, clear a halt | `raise`, `clear` | never | never |
 
 ## 13. How this repository is built
