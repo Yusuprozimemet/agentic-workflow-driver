@@ -671,7 +671,7 @@ repository.
    is the maintainer's merge in both counts: it counts toward level 2's 15 as a tap in GitHub's
    app does, it breaks level 3's "no merge by hand", and its run-log line never carries
    `"by": "driver"`. `/stop` halts as a `STOP` issue does: everything stops now, and only `clear`
-   at the PC lifts it. Until Day 23 adds a listener for `/on`, the running driver reads the bot
+   at the PC lifts it. Until Day 24 adds a listener for `/on`, the running driver reads the bot
    at its poll, as it reads the `STOP` issue; a command sent before the run started is dropped,
    and nothing answers while the driver is off. The bot's token and the maintainer's chat id sit
    on the host, never in the secrets file (`container_secrets`), whose contents `--env-file`
@@ -793,7 +793,9 @@ merged, so no level 2 run stands on the old gate.
 ### Phase 4 — Two gates, then the Telegram remote
 **Goal:** first, two gaps the level 3 trial and the Phase 3 end audit showed are closed: a
 phase's end the driver cannot walk past, and a host and a path check that a hook, a key of the
-checkout's `.git/config` or a rename does not get round. Then the maintainer steers the driver from the phone, not only stops it, and
+checkout's `.git/config` or a rename does not get round. Next, the driver's own faults a read of
+the repository found (#374, P1 to P10) are fixed, so the Telegram trial runs on a driver that
+decides from `main` as GitHub has it. Then the maintainer steers the driver from the phone, not only stops it, and
 GitHub stays the record. "The switches" says what the phone does today; each Telegram Day's spec
 brings its "From the phone" column up to the command it adds.
 - Day 19: the phase's end at any step: the driver parks a phase's end, and runs its audit, at
@@ -810,21 +812,30 @@ brings its "From the phone" column up to the command it adds.
   makes. Its spec chooses how (the host's own clone, fetched from GitHub; or the host's git run in
   the session's container) and how the Day 20 freezes move. The driver starts no session on the
   trial's project before this Day has closed (Levels).
-- Day 22: watch and stop: the maintainer's own bot, its token on the host only; `/status` and
+- Day 22: the driver's own faults (#374, P1 to P10). A step is decided from the spec as it
+  stands on `main` once the tree has moved there, not from the drift read before it moved (P1),
+  and a pull request merged before its session ends is that session's pull request, not "no
+  pull request" (P2). `halt` stops every container the driver started, each named and bounded by
+  a timeout, and kills before it reports (P3, P4). A result line keeps a U+2028 inside its JSON
+  (P5); the box's guard refuses the driver's folder, not a project path that ends in `/driver`
+  (P6); a review at a run's start finds its state folders (P7); the merge wait reads a pull
+  request's state before its paths (P8); `lock.release` retries on Windows as `lock.replace`
+  does (P9); the own-repository check compares the origin's URLs normalised (P10). Each fault is
+  a test seen red first; its spec says which, if any, are left to a later Day.
+- Day 23: watch and stop: the maintainer's own bot, its token on the host only; `/status` and
   `/stop`; each command mirrored to the run's issue and answered once acted on. `/stop` halts
   as a `STOP` issue does ("What to build", item 10). The bot is made in the Day's Track 0, a
   live check.
-- Day 23: start and steer: `/on`, the park's answers as buttons, `/merge`, `/note`. A `/merge`
+- Day 24: start and steer: `/on`, the park's answers as buttons, `/merge`, `/note`. A `/merge`
   is the maintainer's merge in both counts ("What to build", item 10).
-- **Done when:** Days 19 to 21 closed with their evidence replays green, and a day of the
+- **Done when:** Days 19 to 22 closed with their evidence replays green, and a day of the
   trial's project runs with every command sent from Telegram and each one on the run's issue.
   `raise` and `clear` are not among them: they stay at the PC, and a day that needs one takes it
   there.
 
-The freeze in force, C20.8 (which replaced C19.5 and C19.6, themselves the successors of C17.15
-and C18.1), holds files Day 21 will change, `driver/tree.py`, `driver/review.py`,
-`driver/preflight.py`, `driver/box.py` and `driver/home.py` among them: each spec says how its
-freeze moves.
+The freeze in force, C21.7 (which replaced C20.8, itself the successor of C19.5, C19.6, C17.15
+and C18.1), holds files Day 22 will change, `driver/stream.py`, `driver/lock.py` and
+`driver/hooks` among them: each spec says how its freeze moves.
 
 ## Stopping points
 
@@ -849,6 +860,29 @@ a Telegram `/merge` is the maintainer's merge in both counts ("What to build", i
 <!-- Added by plan-change PRs, newest first: what a stopping point or audit found, and what the
 maintainer chose. Empty at the start. A stop's decisions go under their own heading,
 "## Course correction after Phase N", N the stop item's phase: that heading lifts the stop. -->
+
+### 2026-12-13: the driver's own faults before Telegram
+
+After Day 21 closed, a read of the whole repository found ten faults in the driver itself
+(P1 to P10 of issue #374, which gathers the open work of #325, #371 and #372). Two decide
+wrongly on an ordinary run. The first step of a run is decided from the drift read at
+preflight, before the tree moves to `main`, so a pull request merged on GitHub while the checkout
+was on its branch gives a sentence from the spec as it was before the merge (P1). A pull request
+merged before its session ends is listed as no pull request, and the run parks: it happened
+twice in the level 2 trial, with no Defect or Hand-off line (P2;
+`specs/day-14-the-level-2-record.md`). The other eight are `halt` and the boxed helpers
+(P3, P4), a dropped result line (P5), the box's guard (P6), the state folders at a run's start
+(P7), the merge wait's order (P8), the lock on Windows (P9) and the own-repository check (P10).
+
+The maintainer chose, when asked on #374 (2026-12-13): **P1 to P10 are one Day of `plan.md`,
+through a plan-change PR**, not a short spec each; and **it is Day 22, before Telegram**, which
+moves to Days 23 and 24. The other place offered was Day 24, after Telegram, which keeps their
+numbers but leaves the Telegram trial day to run with P1 and P2 in the driver. N45, N49, N50
+and N54 move with Telegram; N55 and N56 are Day 22's.
+
+This change adds a Day and moves two between stops, a departure from "When `plan.md` may
+change" (Stopping points), as the change of 2026-12-12 was. The maintainer chose it: Phase 4's
+end needs a day of the trial's project run by the driver, which P1 and P2 would decide wrongly.
 
 ### 2026-12-12: the host's own `.git` before Telegram
 
@@ -1118,7 +1152,7 @@ The phases are broken into day specs in [`specs/`](specs/). Read
 2. Phase 1: Days 3-8. **Stop and evaluate.**
 3. Phase 2: Days 9-14. **Stop and evaluate.**
 4. Phase 3: Days 15-18. **Stop and evaluate.**
-5. Phase 4: Days 19-23.
+5. Phase 4: Days 19-24.
 
 ## Removing it
 
@@ -1200,6 +1234,10 @@ Decided 2026-12-12, on Day 20's hand-off H20.1 ("Course corrections", 2026-12-12
 `.git` is Day 21 and Telegram is Days 22 and 23; no driver run before Day 21 closes; `/stop`
 halts as a `STOP` issue does; until Day 23's listener for `/on`, the running driver reads the
 bot at its poll and nothing else listens; the bot is made in Day 22's Track 0.
+
+Decided 2026-12-13, on issue #374 ("Course corrections", 2026-12-13): the driver's own faults,
+P1 to P10, are one Day, Day 22; Telegram moves to Days 23 and 24, and the bot is made in Day 23's
+Track 0.
 
 ## What this does not stop
 
