@@ -8,7 +8,7 @@ import shutil
 import signal
 import subprocess
 
-from driver import lock, runlog
+from driver import boxgit, lock, runlog
 
 # A park's and a halt's reads of the checkout run in the session's image when the driver is boxed.
 from driver.boxgit import read as _git
@@ -77,13 +77,18 @@ def closed_parks(project, gh):
 
 def _write(project, gh, args, body=None, timeout=None):
     # Returns (exit code, stdout text), the code None when the call timed out. The body goes on stdin
-    # as bytes: text mode would turn each "\n" into "\r\n" on Windows.
+    # as bytes: text mode would turn each "\n" into "\r\n" on Windows. Boxed, gh runs from the
+    # driver's own folder with GH_REPO, as _gh does (C21.5).
     program = shutil.which(gh) or gh
+    place = boxgit.gh_place(project)
+    if place is None:
+        return 127, ""
+    where, extra = place
     try:
         proc = subprocess.Popen(
             [program, *args],
-            cwd=project,
-            env={**os.environ, "GH_PROMPT_DISABLED": "1"},
+            cwd=where,
+            env={**os.environ, "GH_PROMPT_DISABLED": "1", **extra},
             stdin=subprocess.PIPE if body is not None else subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

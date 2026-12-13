@@ -3,10 +3,12 @@ the driver is boxed: each git command on the checkout runs in a container of the
 with the project alone mounted, so a hook or a .git/config key a session plants runs a program in
 the box, not on the host. Outside it everything is as before Day 21: prefix() is ("git",) and
 nothing runs in a container. held() starts no program; it is set once per run as hostgit.held is,
-so a git call added later is boxed without being told."""
+so a git call added later is boxed without being told. Boxed, gh runs from home, the driver's own
+folder, with GH_REPO the origin's name, never in the checkout (Track B)."""
 
 import contextlib
 import os
+import re
 import subprocess
 from collections import namedtuple
 
@@ -15,19 +17,25 @@ Box = namedtuple("Box", "docker image secrets project home")
 # The box while held() is in force; None outside it. home is the driver's own folder, where gh
 # runs once boxed (Track B).
 current = None
+# The origin's owner/name, read at the first gh call of a box and kept until held() returns.
+_UNREAD = object()
+_named = _UNREAD
 
 
 @contextlib.contextmanager
 def held(docker, image, secrets, project, home):
     """Boxes the driver for the block: prefix() and read() run git in the session's image. The box
     in force before is put back when the block returns or raises (C21.2)."""
-    global current
+    global current, _named
     outer = current
+    outer_named = _named
     current = Box(os.fspath(docker), image, os.fspath(secrets), os.fspath(project), os.fspath(home))
+    _named = _UNREAD
     try:
         yield
     finally:
         current = outer
+        _named = outer_named
 
 
 def prefix(project):
@@ -63,3 +71,30 @@ def read(project, *args):
     if result.returncode != 0:
         return None
     return result.stdout.decode("utf-8", errors="replace")
+
+
+def repo(url):
+    # owner/name from an origin URL as `git ls-remote --get-url origin` prints it: a trailing /
+    # and then a trailing .git taken off, split at every /, \ and :, its last two non-empty parts
+    # joined by /. Fewer than two parts give None, and then no gh runs (C21.6).
+    url = url.removesuffix("/")
+    url = url.removesuffix(".git")
+    parts = [part for part in re.split(r"[/\\:]", url) if part]
+    if len(parts) < 2:
+        return None
+    return "/".join(parts[-2:])
+
+
+def gh_place(project):
+    # Where gh runs and what it adds to its environment: the checkout and nothing, or, boxed, the
+    # driver's own folder and GH_REPO, so gh reads no .git a session can write (C21.5). None when
+    # the origin names no repository: then no gh runs.
+    global _named
+    if current is not None:
+        if _named is _UNREAD:
+            url = read(current.project, "ls-remote", "--get-url", "origin")
+            _named = repo(url.strip()) if url is not None else None
+        if _named is None:
+            return None
+        return current.home, {"GH_REPO": _named}
+    return project, {}

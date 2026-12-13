@@ -35,7 +35,8 @@ so that `git push` uses `GH_TOKEN`.
 The image carries no project's test tools. The session installs the project as CI does, with
 `pip install` into `/opt/venv` (for a kit project, `python -m pip install -r requirements.txt` and
 `pip install -e .` when CI runs them), before its tests: bearing's console-script test fails
-without the install.
+without the install. It does hold `numpy`, which the kit's `scripts/spec-drift.py` imports: the
+driver runs that script in the image before each step.
 
 ## The secrets file
 
