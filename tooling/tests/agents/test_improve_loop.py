@@ -149,7 +149,8 @@ class LoopTest(unittest.TestCase):
         for name, text in first.items():
             with open(os.path.join(kept, runs[0], name)) as f:
                 self.assertEqual(text, f.read(), name)
-        self.assertEqual(sorted(first), sorted(os.listdir(os.path.join(kept, runs[0]))))
+        extra = set(os.listdir(os.path.join(kept, runs[0]))) - set(first)
+        self.assertEqual(0, len(extra), "kept more than the four files")
 
     def test_two_kept_runs_of_the_same_second_both_stay_and_an_empty_run_keeps_nothing(self):
         out = os.path.join(self.repo, "out")
