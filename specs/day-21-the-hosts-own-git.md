@@ -635,6 +635,50 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
   `--dry-run`); `box_keys`'s "no `--config` given beside `--project`" branch (no test copy holds a
   `driver.json`, so removing it changes no result); a given `--config` naming one container key
   and not the other runs unboxed, silently, where `config.load` refuses the half pair.
+- **Defect** D21.36 — found: track-reviewer · at: Track B brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief's C21.4 tuple held the two reason strings, so its failure line ran past unittest's
+  cut (`[N chars]`) and `break.py` would refuse to record the break (fixed in the brief: the
+  reasons compared as booleans).
+- **Defect** D21.37 — found: track-reviewer · at: Track B brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief's C21.5 tuple was cut to `[N chars]` under its break (fixed in the brief: booleans
+  folded into two).
+- **Defect** D21.38 — found: track-reviewer · at: Track B brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief's C21.6 tuple of nine results was cut under its break (fixed in the brief: the list
+  of wrong results, `[]` wanted).
+- **Defect** D21.39 — found: track-reviewer · at: Track B brief · cause: spec · made: Day 21 · catchable: auditor ·
+  C21.10 names `assertIn` for the `USER node` line, whose failure prints the whole Dockerfile
+  (about 1,400 characters, with `/var/lib/apt/lists`), which `break.py` refuses as an absolute
+  path; the test uses `assertTrue("USER node" in lines, <the criterion's message>)` (a departure
+  from the criterion's word, below).
+- **Defect** D21.40 — found: track-reviewer · at: Track B brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief did not say when C21.4 counts the boxed `python` runs; with the test's two later
+  calls in the same box the count is 3, not 1 (fixed in the brief: read right after the first).
+- **Defect** D21.41 — found: track-reviewer · at: Track B brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+  the brief did not name C21.8's re-record, the main session's in this PR, nor a size estimate.
+- **Defect** D21.42 — found: Track B · at: Track B build · cause: process · made: Day 21 · catchable: self ·
+  the brief gave `test-parallel.py` the path `driver/tests/test_box_drift.py`, which matches no
+  file: it takes a file-name glob (as D21.33, in Track A2's brief).
+- **Defect** D21.43 — found: track-reviewer · at: Track B diff · cause: spec · made: Day 21 · catchable: auditor ·
+  C21.5's break line says the `cwd`s become `<project>`; the break changes `_gh` alone, and
+  `issues._write` (the run's issue, the halt's comment and close) still runs from `<home>`, so
+  it reports `['<home>', '<project>']`. Recorded as it reports; the criterion's check holds.
+- **Defect** D21.44 — found: track-reviewer · at: Track B diff · cause: process · made: Day 21 · catchable: self ·
+  the PR body's draft counted the code as 113 lines (110, and `docs/container.md`'s 3), left
+  `test_image_files.py`'s 21 out of the `Oversized:` line, and claimed the name's cache and
+  nested restore without saying no test sees them (fixed in the body).
+- **Departure** — Track B: C21.10's `USER node` check is `assertTrue(... in lines, ...)`, not
+  `assertIn` (D21.39); `issues.py` imports `boxgit` in its `from driver import boxgit, lock,
+  runlog` line, not a line of its own as the brief said (ruff's I001); C21.10's order check looks
+  its lines up with defaults (`len(lines)`, `-1`), so a missing line fails the order, not a
+  `StopIteration`. `gh_place` keeps a None name for the whole `held` when its first read fails
+  (a `docker run` that fails), so every `gh` of that run returns 127 until `held` returns: the
+  spec's "kept until it returns" allows it but does not say it.
+- Untested, Track B: `issues._write`'s nameless-origin return and `_gh`'s `stderr=True` arm of
+  it (only `pr_state` boxes a nameless origin); `gh_place`'s cache (reading the origin at every
+  call passes every test) and `held`'s restore of the name (nothing nests `held`); `run_drift`'s
+  boxed `OSError` catch, which `box_line` guards before a step but not `loop.py`'s `kit_lines`
+  between steps. C21.5's test puts a wrong `GH_REPO` into its failure line raw, a temporary
+  folder's random name: no recorded break reaches it, but one would not replay.
 - **Departure** — the fake `docker` maps an argument to a mount's source when it equals the
   mount's target or starts with the target and `/`, not when it merely starts with the target as
   In scope words it: `/work` must not catch `/workspace`. C21.4's `--out /out/spec-drift.json`

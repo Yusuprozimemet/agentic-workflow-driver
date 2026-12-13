@@ -50,16 +50,54 @@ def git(project, *args):
         return subprocess.CompletedProcess(command, 127, "", "")
 
 
+def drift_in_box(project, tmp):
+    # spec-drift.py in the session's image: the project at /work and the temporary folder at /out,
+    # each by its realpath (on Windows a temporary folder may otherwise be an 8.3 short name).
+    current = boxgit.current
+    return [
+        current.docker,
+        "run",
+        "--rm",
+        "--env-file",
+        current.secrets,
+        "--mount",
+        f"type=bind,source={os.path.realpath(project)},target=/work",
+        "--mount",
+        f"type=bind,source={os.path.realpath(tmp)},target=/out",
+        "-w",
+        "/work",
+        current.image,
+        "python",
+        "scripts/spec-drift.py",
+        "--out",
+        "/out/spec-drift.json",
+        "--cache",
+        "/out/cache.json",
+    ]
+
+
 def run_drift(project):
-    # Returns the drift dict, or None and the line saying why there is none.
+    # Returns the drift dict, or None and the line saying why there is none. Boxed, spec-drift.py
+    # runs in the session's image, the project at /work and the temporary folder at /out, so it
+    # runs no program on the host (C21.4).
     script = project / "scripts" / "spec-drift.py"
     # The output and the cache go outside the project, so the dry run leaves nothing in it.
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "spec-drift.json"
         cache = Path(tmp) / "cache.json"
-        cmd = [sys.executable, str(script), "--out", str(out), "--cache", str(cache)]
+        boxed = boxgit.current is not None
+        if boxed:
+            cmd = drift_in_box(project, tmp)
+        else:
+            cmd = [sys.executable, str(script), "--out", str(out), "--cache", str(cache)]
         # Its output is not read for anything, so a bad byte in it is replaced, not fatal.
-        done = subprocess.run(cmd, check=False, cwd=project, **CLI)
+        try:
+            done = subprocess.run(cmd, check=False, cwd=project, **CLI)
+        except OSError:
+            # Only boxed: a docker that cannot start, which box_line refuses first (C21.8).
+            if not boxed:
+                raise
+            done = subprocess.CompletedProcess(cmd, 127, "", "")
         if done.returncode != 0:
             code = done.returncode
             return None, f"cannot read the project: scripts/spec-drift.py exited {code}"

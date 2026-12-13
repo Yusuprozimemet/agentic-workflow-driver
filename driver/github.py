@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 
+from driver import boxgit
 from driver.decide import _is_branch_of
 from driver.steps import classify
 
@@ -37,13 +38,19 @@ def _gh(project, gh, args, want=list, stderr=False):
     # Returns (exit code, parsed output or None). A program that cannot be started exits 127, the
     # shell's code for a missing program, so the caller reports it the same way as a failed run.
     # want=str returns the output as it is: a job's log is text, not JSON. stderr=True adds the
-    # process's stderr text as a third value, "" when the program could not be started.
+    # process's stderr text as a third value, "" when the program could not be started. Boxed, gh
+    # runs from the driver's own folder with GH_REPO, never in the checkout (C21.5).
     program = shutil.which(gh) or gh
+    place = boxgit.gh_place(project)
+    if place is None:
+        # Boxed, an origin that names no repository: no gh runs, read as a gh that cannot start.
+        return (127, None, "") if stderr else (127, None)
+    where, extra = place
     try:
         result = subprocess.run(
             [program, *args],
-            cwd=project,
-            env={**os.environ, "GH_PROMPT_DISABLED": "1"},
+            cwd=where,
+            env={**os.environ, "GH_PROMPT_DISABLED": "1", **extra},
             capture_output=True,
             text=True,
             encoding="utf-8",

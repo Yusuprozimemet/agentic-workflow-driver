@@ -85,3 +85,24 @@ class ImageFilesTest(unittest.TestCase):
             )
         self.assertTrue("-v " not in text, f"{DOC} shows a -v flag")
         self.assertTrue("--volume" not in text, f"{DOC} shows a --volume flag")
+
+    def test_numpy_for_spec_drift(self):
+        # C21.10: the image holds numpy, which the kit's spec-drift.py imports, installed as node
+        # into the venv after USER node; the page says so. Lines, not assertIn on the list: its
+        # failure would print the whole Dockerfile.
+        dockerfile = (ROOT / DOCKERFILE).read_bytes().decode("utf-8")
+        self.assertTrue(
+            "pip install --no-cache-dir numpy" in dockerfile,
+            f"{DOCKERFILE} does not hold 'pip install --no-cache-dir numpy'",
+        )
+        lines = [line.rstrip("\r") for line in dockerfile.split("\n")]
+        self.assertTrue("USER node" in lines, f"{DOCKERFILE} has no line 'USER node'")
+        # A line not found gives an index that fails the order, not a StopIteration.
+        venv = next(
+            (i for i, line in enumerate(lines) if "python3 -m venv /opt/venv" in line), len(lines)
+        )
+        user = lines.index("USER node")
+        numpy = next((i for i, line in enumerate(lines) if "--no-cache-dir numpy" in line), -1)
+        self.assertTrue(venv < user < numpy, "the numpy line is not after USER node")
+        doc = (ROOT / DOC).read_bytes().decode("utf-8")
+        self.assertTrue("numpy" in doc, f"{DOC} does not hold 'numpy'")

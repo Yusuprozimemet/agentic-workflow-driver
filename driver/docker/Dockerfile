@@ -21,3 +21,4 @@ RUN git config --system safe.directory /work \
  && git config --system credential.helper '!gh auth git-credential'
 WORKDIR /work
 USER node
+RUN pip install --no-cache-dir numpy
