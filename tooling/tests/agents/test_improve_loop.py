@@ -140,6 +140,7 @@ class LoopTest(unittest.TestCase):
         self.run_it(REPLY.replace("TRIM", "SECOND"))
         self.assertIn("SECOND", self.read("draft.md"))
         kept = os.path.join(self.repo, ".claude/state/improve-loop/rater.kept")
+        self.assertTrue(os.path.isdir(kept), "the rerun kept nothing in rater.kept")
         runs = os.listdir(kept)
         self.assertEqual(1, len(runs))
         for name, text in first.items():
