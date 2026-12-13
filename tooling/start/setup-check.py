@@ -26,7 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
-# The kit's checks a copy requires on `main`, by job name (README, "On GitHub").
+# The checks `main` requires, by job name (docs/kit.md): the kit's, then this repository's own
+# (the breaks replay, plan links, case count; G1 of #374). The kit's own setup-check.py lists fewer.
 REQUIRED = (
     "Description uses the template",
     "Diff stays reviewable",
@@ -37,6 +38,10 @@ REQUIRED = (
     "A closed day's evidence replays",
     "Track tests seen red",
     "A track's breaks replay",
+    "Plan links quote the plan's words",
+    "A changed brief shows its case count",
+    "Replaces: lines name real earlier criteria",
+    "Style check",
 )
 # Kit checks that are not required, so not the project's tests either.
 OPTIONAL = ("Every service is wired into compose and Prometheus",)
