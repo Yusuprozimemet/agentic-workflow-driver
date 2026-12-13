@@ -14,9 +14,10 @@ from spec_drift_common import (
 )
 
 
-# The most gh is asked for: a list that comes back this long may have been cut, and nothing else says so.
-PR_LIMIT = 500
-RUN_LIMIT = 5000
+# The most gh is asked for is GitHub's own count plus this room, for runs and PRs that start while
+# the build reads them: a list that comes back as long as its limit may have been cut, and nothing
+# else says so. Fixed limits (5,000 runs, 500 PRs) stopped the build as the repository grew (#374, D1).
+LIMIT_ROOM = 200
 # GitHub's API returns at most this many for a filtered run list, so a list that long may be cut.
 GH_CAP = 1000
 # Seconds before a failed gh list call is tried again.
@@ -259,9 +260,12 @@ def github():
     except subprocess.CalledProcessError as e:
         print(f"{NO_REMOTE} (gh repo view: {(e.stderr or '').strip()})", file=sys.stderr)
         return [], [], NO_REMOTE
-    listed = owners_prs(gh_list(PR_LIMIT, "pr", "list", "--state", "all", "--json",
+    # PRs and issues share their numbers, so the newest number is at least the count of PRs.
+    newest = int(run("gh", "api", "repos/{owner}/{repo}/issues?state=all&per_page=1", "-q", ".[0].number // 0"))
+    total_runs = int(run("gh", "api", "repos/{owner}/{repo}/actions/runs?per_page=1", "-q", ".total_count"))
+    listed = owners_prs(gh_list(newest + LIMIT_ROOM, "pr", "list", "--state", "all", "--json",
                                 "number,title,headRefName,state,url,body,author,createdAt,mergedAt"), owner)
-    runs = gh_list(RUN_LIMIT, "run", "list", "--json", "headBranch,headSha,conclusion,event,workflowName,createdAt,updatedAt")
+    runs = gh_list(total_runs + LIMIT_ROOM, "run", "list","--json", "headBranch,headSha,conclusion,event,workflowName,createdAt,updatedAt")
     return listed, runs, None
 
 

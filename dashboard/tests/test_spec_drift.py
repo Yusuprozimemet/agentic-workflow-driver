@@ -528,6 +528,8 @@ class SpecDriftTest(unittest.TestCase):
                 if remote:
                     return "me"
                 raise subprocess.CalledProcessError(1, args, stderr="no git remotes found")
+            if args[1] == "api":
+                return "2"
             if args[1:3] == ("pr", "list"):
                 return json.dumps([dict(number=1, author=dict(login="me")), dict(number=2, author=dict(login="x"))])
             return "[]"
@@ -541,6 +543,25 @@ class SpecDriftTest(unittest.TestCase):
         finally:
             setall("run", real)
         self.assertTrue(sd.NO_REMOTE.startswith("No GitHub remote"))
+
+    def test_the_limits_follow_githubs_own_counts_so_a_growing_repository_is_not_refused(self):
+        # D1 (#374): fixed limits of 5,000 runs and 500 PRs stopped the build once the repository
+        # passed them. Here GitHub counts 6,000 runs and its newest issue or PR is #600.
+        def fake(*args):
+            if args[1:3] == ("repo", "view"):
+                return "me"
+            if args[1] == "api":
+                return "6000" if "actions/runs" in args[2] else "600"
+            limit = int(args[args.index("--limit") + 1])
+            n = 6000 if args[1:3] == ("run", "list") else 600
+            return json.dumps([dict(author=dict(login="me"))] * min(n, limit))
+        real = sd.run
+        try:
+            setall("run", fake)
+            prs, runs, note = sd.github()
+        finally:
+            setall("run", real)
+        self.assertEqual((len(prs), len(runs), note), (600, 6000, None))
 
     def test_the_deployment_is_its_checks_and_none_without_the_file(self):
         real = sd.PAGE
