@@ -154,9 +154,10 @@ On GitHub, in this order:
   auditors are the merge gate, `CLAUDE.md`): "Description uses the template", "Diff stays reviewable", "Branch, title,
   commits and Jira keys agree", "Frozen files stay unedited", "Dashboard metric tests gate",
   "Criteria keep their wording", "A closed day's evidence replays", "Track tests seen red",
-  "A track's breaks replay", "Plan links quote the plan's words", "A changed brief shows its
-  case count", "Replaces: lines name real earlier criteria", "Style check", and the project's
-  tests; and no one may bypass them, administrators included (`enforce_admins`). The settings page offers only checks
+  "A track's breaks replay", and the project's tests; and no one may bypass them,
+  administrators included (`enforce_admins`). This repository requires four more of its own,
+  which a copy leaves out: "Plan links quote the plan's words", "A changed brief shows its case
+  count", "Replaces: lines name real earlier criteria" and "Style check". The settings page offers only checks
   that have already run; the API takes any name. Write the rule to a file (a bash heredoc fails
   in PowerShell):
 
@@ -165,8 +166,7 @@ On GitHub, in this order:
     "Diff stays reviewable", "Branch, title, commits and Jira keys agree",
     "Frozen files stay unedited", "Dashboard metric tests gate", "Criteria keep their wording",
     "A closed day's evidence replays", "Track tests seen red", "A track's breaks replay",
-    "Plan links quote the plan's words", "A changed brief shows its case count",
-    "Replaces: lines name real earlier criteria", "Style check", "<the project's tests>"]},
+    "<the project's tests>"]},
    "enforce_admins": true, "required_pull_request_reviews": null, "restrictions": null}
   ```
 

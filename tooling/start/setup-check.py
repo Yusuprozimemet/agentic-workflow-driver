@@ -26,8 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
-# The checks `main` requires, by job name (docs/kit.md): the kit's, then this repository's own
-# (the breaks replay, plan links, case count; G1 of #374). The kit's own setup-check.py lists fewer.
+# The kit's checks a copy requires on `main`, by job name (docs/kit.md). driver/github.py's
+# KIT_CHECKS holds the same (C15.5).
 REQUIRED = (
     "Description uses the template",
     "Diff stays reviewable",
@@ -38,11 +38,15 @@ REQUIRED = (
     "A closed day's evidence replays",
     "Track tests seen red",
     "A track's breaks replay",
+)
+# This repository's own required checks, which a copy of the kit leaves out (G1 of #374).
+OWN = (
     "Plan links quote the plan's words",
     "A changed brief shows its case count",
     "Replaces: lines name real earlier criteria",
     "Style check",
 )
+CHECKED = REQUIRED + OWN
 # Kit checks that are not required, so not the project's tests either.
 OPTIONAL = ("Every service is wired into compose and Prometheus",)
 RUNNERS = ("unittest", "pytest", "maven", "npm")  # track-red.py's RUNNERS
@@ -117,10 +121,10 @@ def protection_lines(repo, gh):
         if rule.get("type") == "required_status_checks":
             required |= {c["context"] for c in rule["parameters"]["required_status_checks"]}
     lines = [bypass_line(repo, gh, classic, rules)]
-    for name in REQUIRED:
+    for name in CHECKED:
         lines.append(("ok", f'main requires "{name}"') if name in required
                      else ("FAIL", f'main requires "{name}": not required'))
-    others = sorted(required - set(REQUIRED) - set(OPTIONAL))
+    others = sorted(required - set(CHECKED) - set(OPTIONAL))
     lines.append(("ok", "main requires the project's tests: " + ", ".join(f'"{o}"' for o in others)) if others
                  else ("FAIL", "main requires the project's tests: no required check beyond the kit's"))
     return lines

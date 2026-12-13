@@ -9,6 +9,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+REPO = "me/project"
+PROTECTION = "repos/me/project/branches/main/protection"
+RULES = "repos/me/project/rules/branches/main"
 
 
 def load_setup_check():
@@ -24,13 +27,29 @@ setup_check = load_setup_check()
 
 
 class RequiredChecksTest(unittest.TestCase):
-    def test_every_pull_request_check_is_required_or_named_optional(self):
+    def test_every_pull_request_check_left_unrequired_fails_its_line(self):
+        # Branch protection requires every job of every workflow but one, and the project's tests:
+        # setup-check.py names that one as not required, unless it is named optional.
+        jobs = set()
+        for flow in (ROOT / ".github" / "workflows").glob("*.yml"):
+            text = flow.read_text(encoding="utf-8")
+            jobs |= {
+                m.strip().strip('"') for m in re.findall(r"^    name: (.+)$", text, re.MULTILINE)
+            }
         text = (ROOT / ".github" / "workflows" / "pr-checks.yml").read_text(encoding="utf-8")
-        names = {m.strip().strip('"') for m in re.findall(r"^    name: (.+)$", text, re.MULTILINE)}
-        named = set(setup_check.REQUIRED + setup_check.OPTIONAL)
-        missing = sorted(names - named)
-        if missing:
-            self.fail("not required and not named optional: " + "; ".join(missing))
+        checks = {m.strip().strip('"') for m in re.findall(r"^    name: (.+)$", text, re.MULTILINE)}
+        unseen = []
+        for name in sorted(checks - set(setup_check.OPTIONAL)):
+            body = {
+                "required_status_checks": {"contexts": sorted(jobs - {name}) + ["Tests"]},
+                "enforce_admins": {"enabled": True},
+            }
+            answers = {PROTECTION: (200, body), RULES: (200, [])}
+            lines = setup_check.protection_lines(REPO, lambda path, given=answers: given[path])
+            if ("FAIL", f'main requires "{name}": not required') not in lines:
+                unseen.append(name)
+        if unseen:
+            self.fail("left unrequired and not reported: " + "; ".join(unseen))
 
     def test_the_kit_rule_lets_no_one_bypass(self):
         text = (ROOT / "docs" / "kit.md").read_text(encoding="utf-8")

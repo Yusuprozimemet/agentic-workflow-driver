@@ -38,7 +38,7 @@ def fake(answers):
 class BypassTest(unittest.TestCase):
     def check(self, answers, expected):
         lines = setup_check.protection_lines(REPO, fake(answers))
-        self.assertEqual(len(lines), len(setup_check.REQUIRED) + 2)
+        self.assertEqual(len(lines), len(setup_check.CHECKED) + 2)
         self.assertEqual(lines[0], expected)
 
     def test_classic_enforce_admins(self):
