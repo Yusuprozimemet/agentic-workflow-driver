@@ -60,6 +60,9 @@ class LoopTest(unittest.TestCase):
         """Stage 2 with KEEP in the brief counted (and on the agent's own), 1 without."""
         text = "KEEP" if brief is None else open(brief, encoding="utf-8").read()
         self.calls.append(os.path.basename(brief) if brief else "brief")
+        os.makedirs(out, exist_ok=True)  # a count's folder, as the real one leaves
+        with open(os.path.join(out, "count.txt"), "w") as f:
+            f.write("count\n")
         return f"{agent}: head", ["a line"], {"stage": 2 if "KEEP" in text else 1, "runs": runs}
 
     def run_it(self, reply):
@@ -132,6 +135,35 @@ class LoopTest(unittest.TestCase):
         code, _ = self.run_it("DELETIONS: []\n")
         self.assertEqual(1, code)
         self.assertEqual(["brief"], self.calls)
+
+    def test_a_rerun_keeps_the_last_runs_draft_and_report(self):
+        # #374 D9: a rerun cleared the folder, and with it the only copy of the drafts.
+        self.run_it(REPLY)
+        first = {n: self.read(n) for n in ("draft.md", "proposed.md", "report.md", "reply.txt")}
+        self.run_it(REPLY.replace("TRIM", "SECOND"))
+        self.assertIn("SECOND", self.read("draft.md"))
+        kept = os.path.join(self.repo, ".claude/state/improve-loop/rater.kept")
+        self.assertTrue(os.path.isdir(kept), "the rerun kept nothing in rater.kept")
+        runs = os.listdir(kept)
+        self.assertEqual(1, len(runs))
+        for name, text in first.items():
+            with open(os.path.join(kept, runs[0], name)) as f:
+                self.assertEqual(text, f.read(), name)
+        extra = set(os.listdir(os.path.join(kept, runs[0]))) - set(first)
+        self.assertEqual(0, len(extra), "kept more than the four files")
+
+    def test_two_kept_runs_of_the_same_second_both_stay_and_an_empty_run_keeps_nothing(self):
+        out = os.path.join(self.repo, "out")
+        os.makedirs(out)
+        self.assertIsNone(improve_loop.keep_last(out))
+        self.assertFalse(os.path.exists(out + ".kept"))
+        with open(os.path.join(out, "draft.md"), "w") as f:
+            f.write("d\n")
+        os.utime(os.path.join(out, "draft.md"), (1e9, 1e9))
+        one, two = improve_loop.keep_last(out), improve_loop.keep_last(out)
+        self.assertNotEqual(one, two)
+        self.assertEqual(one + "-1", two)
+        self.assertEqual(2, len(os.listdir(out + ".kept")))
 
 
 if __name__ == "__main__":
