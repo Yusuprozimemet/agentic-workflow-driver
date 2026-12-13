@@ -215,7 +215,7 @@ records a break and another in CI's replay.
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
 
-- [ ] C21.1 **new** — Boxed, no git command of a step runs a program of the checkout on the
+- [x] C21.1 **new** — Boxed, no git command of a step runs a program of the checkout on the
       host. The planted checkout (In scope, "The tests"), with the container keys in
       `driver.json` and the fake `docker`, as `BoxSessionTest.box` sets them up
       (`driver/tests/test_box_session.py:55-72`), the session's run answered by its tail; the
@@ -234,8 +234,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track A2: `boxgit.prefix` returns `("git",)` when boxed → (a) and (b) as Red
       today.
       Plan: N53 "the host runs no git command against a `.git` a session can write, so no hook and no key of the checkout's `.git/config` runs a program on the host"
+      Evidence: `BoxGitTest.test_planted_keys_run_in_the_box` passes on `main` at `9781188` (#369); seen red at Track A2's start with the spec's reason.
+      broken: boxgit.prefix returns ("git",) when boxed (C21.1) → AssertionError: Tuples differ: (0, True, True, ['clean host'], 0, 1, True, ['clean host'], 0) != (0, True, True, [], 4, 1, True, [], 2)
 
-- [ ] C21.2 **new** — `boxgit.prefix` names the session's image and mounts the project alone.
+- [x] C21.2 **new** — `boxgit.prefix` names the session's image and mounts the project alone.
       `boxgit.prefix(project)` inside `held(<the fake docker>, "img:1", <secrets>, <project>,
       <home>)` is `("<docker>", "run", "--rm", "--env-file", "<secrets>", "-e",
       "GIT_TERMINAL_PROMPT=0", "--mount", "type=bind,source=<project>,target=/work", "-w",
@@ -250,8 +252,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track A1: `held` leaves the box set when it returns → the tuple after it
       differs.
       Plan: N53 "the host runs no git command against a `.git` a session can write"
+      Evidence: `BoxGitTest.test_prefix` passes on `main` at `9781188` (#368); seen red at Track A1's start with the spec's reason.
+      broken: held leaves the box set when it returns (C21.2) → AssertionError: Tuples differ: (True, False, False, 0, 0) != (True, True, True, 0, 0)
 
-- [ ] C21.3 **new** — Boxed, a park's issue and the reviewer's snapshot read the checkout in the
+- [x] C21.3 **new** — Boxed, a park's issue and the reviewer's snapshot read the checkout in the
       box. On the planted checkout made dirty (one untracked file `x.txt`), boxed:
       `issues.park_body(project, "park: x", "s", None)` holds the branch, the head and
       `?? x.txt` as today's body does, and `review.snapshot(project)` reads the same `head`,
@@ -265,8 +269,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track A2: `issues.py`'s reads go back to `home.git` → `clean host` is
       written.
       Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
+      Evidence: `BoxGitTest.test_park_and_snapshot_in_the_box` passes on `main` at `9781188` (#369); seen red at Track A2's start with the spec's reason.
+      broken: a park's reads back on the host's git (C21.3) → AssertionError: Tuples differ: (True, True, True, True, ['clean host', 'fsmonitor host'], True) != (True, True, True, True, [], True)
 
-- [ ] C21.4 **new** — Boxed, the project's `spec-drift.py` runs in the box. The planted
+- [x] C21.4 **new** — Boxed, the project's `spec-drift.py` runs in the box. The planted
       checkout's `scripts/spec-drift.py` also appends `spec-drift box` or `spec-drift host`.
       Boxed, `preflight.run_drift(project)` returns the drift it writes and no reason; the fake
       `docker`'s `box.jsonl` holds one `python` run, whose command after the image is `python
@@ -282,8 +288,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track B: `run_drift` runs the host's Python again when boxed → `spec-drift
       host` is written.
       Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
+      Evidence: `BoxDriftTest.test_spec_drift_in_the_box` passes on `main` at `9781188` (#370); seen red at Track B's start with the spec's reason.
+      broken: run_drift runs the host's Python again when boxed (C21.4) → AssertionError: Tuples differ: (None, True, 0, False, [], False, ['spec-drift host'], True, True) != (None, True, 1, True, ['/work', '/out'], True, ['spec-drift box'], True, True)
 
-- [ ] C21.5 **new** — Boxed, `gh` runs from the driver's own folder with `GH_REPO`, never in the
+- [x] C21.5 **new** — Boxed, `gh` runs from the driver's own folder with `GH_REPO`, never in the
       checkout. With a fake `gh` that also records its `cwd` and `GH_REPO`, in C21.1 (a)'s run,
       in `run-steps.py status --config <its driver.json>` and `off --config <its driver.json>`
       on the same checkout, and in C21.9's halt: every `gh` call's `cwd` is `<home>`, each
@@ -294,8 +302,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `BoxDriftTest.test_gh_runs_from_home`.
       Its break, in Track B: `_gh` keeps `cwd=project` when boxed → the `cwd`s are `<project>`.
       Plan: N53 "the host runs no git command against a `.git` a session can write"
+      Evidence: `BoxDriftTest.test_gh_runs_from_home` passes on `main` at `9781188` (#370); seen red at Track B's start with the spec's reason.
+      broken: _gh keeps cwd=project when boxed (C21.5) → AssertionError: Tuples differ: (0, True, True, ['<home>', '<project>'], ['<root>/remote']) != (0, True, True, ['<home>'], ['<root>/remote'])
 
-- [ ] C21.6 **new** — `boxgit.repo` reads a repository's name from an origin URL, and no name
+- [x] C21.6 **new** — `boxgit.repo` reads a repository's name from an origin URL, and no name
       runs no `gh`. `repo` gives `O/R` for `https://github.com/O/R.git`,
       `https://github.com/O/R/`, `git@github.com:O/R.git` and `ssh://git@github.com/O/R`;
       `x/remote` for `C:/tmp/x/remote.git` and for `C:\tmp\x\remote.git`; None for `""`,
@@ -308,6 +318,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `BoxDriftTest.test_repo_from_origin`.
       Its break, in Track B: `repo` keeps a trailing `.git` → `O/R.git` in place of `O/R`.
       Plan: N53 "the host runs no git command against a `.git` a session can write"
+      Evidence: `BoxDriftTest.test_repo_from_origin` passes on `main` at `9781188` (#370); seen red at Track B's start with the spec's reason.
+      broken: repo keeps a trailing .git (C21.6) → AssertionError: Tuples differ: (['0:O/R.git', '2:O/R.git', '4:x/remote.git', '5:x/remote.git'], True, False) != ([], True, False)
 
 - [x] C21.7 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
       `driver/box.py`, `driver/decide.py`, `driver/home.py`, `driver/livecheck.py`,
@@ -333,7 +345,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       broken: a driver file outside the edited ones (C21.7) → +"""The driver: reads a project's state and decides its step (plan.md)."""
       broken: a byte added to driver/tests/test_decide.py (C21.7) → +    unittest.main()  #
 
-- [ ] C21.8 **new** — Boxed, the container's checks come before `spec-drift.py`. On the planted
+- [x] C21.8 **new** — Boxed, the container's checks come before `spec-drift.py`. On the planted
       checkout, its `spec-drift.py` as C21.4's, with the container keys and a fake `docker` whose
       `version` fails as `BoxPreflightTest.test_docker_down`'s does, `--once` gives
       `(stderr's lines, exit code, spec-drift's lines written, python runs in box.jsonl)` =
@@ -353,8 +365,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `box_line` now refuses before any read reaches it, and a halt's report with Docker down
       (What else).
       Plan: none — the order keeps, boxed, C10.8's one line for a Docker that does not run; it serves no commitment of its own
+      Evidence: `BoxGitTest.test_box_checked_first` passes on `main` at `9781188` (#369); seen red at Track A2's start with the spec's reason. Its break was re-recorded in #370, after `run_drift` was boxed: the report reads `spec-drift box` and one `python` run, as the criterion says.
+      broken: once.preflight runs kit_lines first again (C21.8) → AssertionError: Tuples differ: ((True, 2, 'spec-drift box', 1), (True, 2, '', 0)) != ((True, 2, '', 0), (True, 2, '', 0))
 
-- [ ] C21.9 **new** — Boxed, a halt's report reads the checkout in the box. The planted checkout,
+- [x] C21.9 **new** — Boxed, a halt's report reads the checkout in the box. The planted checkout,
       a stand-in driver holding the lock as `HaltReportTest.halt` sets it up
       (`driver/tests/test_halt_report.py:67-100`), its `run.json` naming the planted checkout,
       the fake `gh`, issue 4, and the container keys `"container_image": "img:1"` and
@@ -370,8 +384,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break, in Track A2: the halt's report leaves out the container keys of `run.json` →
       `clean host` is written.
       Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
+      Evidence: `BoxGitTest.test_halt_reports_from_the_box` passes on `main` at `9781188` (#369); seen red at Track A2's start with the spec's reason.
+      broken: the halt's report leaves out run.json's container keys (C21.9) → AssertionError: Tuples differ: (True, True, ['clean host'], False, True) != (True, True, [], True, True)
 
-- [ ] C21.10 **new** — The session's image holds `numpy`, which the kit's `spec-drift.py`
+- [x] C21.10 **new** — The session's image holds `numpy`, which the kit's `spec-drift.py`
       imports, so C21.4's boxed run can start it. A new test beside C10.5's and C10.6's, which
       stay unedited and green: `driver/docker/Dockerfile` holds `pip install --no-cache-dir
       numpy` (checked first); split into lines, it has a line `USER node` (`assertIn`, message
@@ -390,6 +406,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       item 2 again, the file written at `/out` and its JSON the host's but for
       `meta.provenance.numpy`, `meta.provenance.python` and `now.generated`.
       Plan: N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
+      Evidence: `ImageFilesTest.test_numpy_for_spec_drift` passes on `main` at `9781188` (#370); seen red at Track B's start with the spec's reason. Live, at the close, on the image rebuilt under the same tag (Notes): `preflight.run_drift` on bearing inside `boxgit.held`, exit 0, no reason, its JSON written at `/out` the host's but for `meta.provenance.numpy` (2.5.5, host 2.5.0), `meta.provenance.python` (3.13.5, host 3.12.10) and `now.generated`; 412 s boxed, 195 s on the host.
+      broken: the Dockerfile installs nump, not numpy (C21.10) → AssertionError: False is not true : driver/docker/Dockerfile does not hold 'pip install --no-cache-dir numpy'
+      broken: the Dockerfile's USER node is USER root (C21.10) → AssertionError: False is not true : driver/docker/Dockerfile has no line 'USER node'
 
 ## Verify
 ```bash
@@ -614,7 +633,7 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
   the brief left out the test's own host `git commit` after the programs were planted, and the
   planted programs' exit codes, where a non-zero `reference-transaction` aborts ref updates
   (fixed in the brief).
-- **Defect** D21.33 — found: implementer · at: Track A2 brief · cause: process · made: Day 21 · catchable: track-reviewer ·
+- **Defect** D21.33 — found: Track A2 · at: Track A2 build · cause: process · made: Day 21 · catchable: track-reviewer ·
   the brief named `driver.tests.test_review` and `driver.tests.test_audit`, which do not exist,
   and gave `test-parallel.py` a path where it takes the bare file name.
 - **Defect** D21.34 — found: track-reviewer · at: Track A2 diff · cause: process · made: Day 21 · catchable: self ·
@@ -696,3 +715,37 @@ python -m unittest driver.tests.test_box_git driver.tests.test_box_drift driver.
   `docker.cmd`'s lost characters are said; Track A is split in two; H20.3 is named; the
   citations of `box.py` and `remote_line` are corrected; `own_repository`'s two reads are said,
   with a Track 0 check.
+- **At the close** (2026-12-13, main at `9781188`): C21.1 to C21.10 are ticked, each with its
+  test, the PR it landed in and its `broken:` line; Verify's `unittest` line ran 81 tests, OK.
+  `break-lines.py` finds the spec's 12 `broken:` lines agree with `specs/breaks/day-21.json`.
+- **Departure** — the image was not rebuilt before the close, as the Day's plan said the
+  maintainer would after Track B: `agentic-workflow-driver-session:2.1.322` was still the image
+  of 2026-11-11, without `numpy`. The close session rebuilt it with `docs/container.md`'s
+  command, under the same tag, its three build arguments read from the old image (`claude
+  --version` and `git config --system user.name`/`user.email`); the old image is kept as
+  `:2.1.322-pre-numpy`. The new one has `numpy` 2.5.5 and Python 3.13.5.
+- **C21.10's live check** ran `preflight.run_drift` on bearing at `main` (clean), inside
+  `boxgit.held` with `driver.json`'s image and secrets, then on the host, and compared the two
+  JSONs. The first two runs failed the comparison: inside the box `gh` answered
+  `HTTP 401: Bad credentials` for the secrets file's `GH_TOKEN`, and `spec-drift.py` still
+  exited 0 and wrote a drift with no pull request (every Day `active`, `prs: []`), 1,289 leaves
+  apart from the host's. The maintainer made a new token (same scope as `plan.md`'s "The token")
+  and replaced it in the secrets file; `gh pr list`, `gh issue list` and `gh run list` in the
+  box then exited 0. The third run: both exit 0 with no reason, and the two JSONs are equal but for the three fields C21.10 allows (412 s boxed, 195 s on the host; Track 0 timed the host at 103 s).
+- **Finding** — a `GH_TOKEN` GitHub refuses does not stop a boxed preflight: the kit's
+  `spec-drift.py` swallows the failed `gh` reads, exits 0 and writes a drift with no pull
+  requests, and `run_drift` returns it with no reason, so the driver would decide its step on a
+  drift that is wrong, and the step's session would get the same token. No check of the
+  container's reach reads the token today. Hand-off H21.1 below.
+- **Hand-off** H21.1 → Day 22's spec (Telegram, Days 22-23 by `plan.md`), or a short spec if the
+  maintainer would rather not wait: before a step, a boxed `gh api user` (or `gh auth status`)
+  with the secrets file, refusing to start on a token GitHub refuses, beside `box_line`'s check
+  that Docker runs.
+- **Hand-off** H20.3 is still owed: the light area PR for the 3000-files park's pattern, after
+  this close merges.
+- **Departure** — while the Day was open, one area PR merged that unblocked no step: #366, the
+  README's logo (2026-12-12, after the spec #365 merged), against `CLAUDE.md`'s rule for an open
+  Day.
+- **Defect tag corrected at the close:** D21.33 said `found: implementer · at: Track A2 brief`,
+  off the `found:` list (`close-views.py` printed it so); it is now `found: Track A2 · at:
+  Track A2 build`, as D20.15 tagged the same case.
