@@ -75,7 +75,8 @@ class RequiredChecksTest(unittest.TestCase):
         ):
             setup_check.main(["--repo", "me/home"])
             setup_check.main(["--repo", "me/copy"])
-        self.assertEqual(chosen, {"me/home": setup_check.OWN, "me/copy": ()})
+        self.assertIs(chosen["me/home"], setup_check.OWN)
+        self.assertEqual(len(chosen["me/copy"]), 0)
 
     def test_the_origin_url_forms(self):
         forms = {
@@ -85,7 +86,9 @@ class RequiredChecksTest(unittest.TestCase):
             "https://x-access-token:abc@github.com/me/home/": "me/home",
             "https://gitlab.com/me/home.git": None,
         }
-        self.assertEqual({url: setup_check.repo_of(url) for url in forms}, forms)
+        wrong = [url.strip() for url, repo in forms.items() if setup_check.repo_of(url) != repo]
+        if wrong:
+            self.fail("misread: " + "; ".join(wrong))
 
     def test_the_kit_rule_lets_no_one_bypass(self):
         text = (ROOT / "docs" / "kit.md").read_text(encoding="utf-8")
