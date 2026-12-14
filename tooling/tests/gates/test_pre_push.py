@@ -89,6 +89,14 @@ class PrePushTest(unittest.TestCase):
             self.assertIn("tooling/tests/guards/test_step_guard.py", ran, changed)
             self.assertIn("tooling/tests/gates/test_pre_push.py", ran, changed)
 
+    # The tooling tests read these real files, so a change to one alone must start the run (#374 G6).
+    def test_every_real_file_the_tests_read_starts_the_run(self):
+        self.assertNotEqual(WORKFLOWS, [], "no workflow file found")
+        root = os.path.join(HERE, "..")
+        for path in [os.path.relpath(w, root).replace(os.sep, "/") for w in WORKFLOWS] + ["docs/kit.md",
+                                                                                          "specs/_template.md"]:
+            self.assertTrue(pp.DRIFT_PATHS.match(path), path)
+
     def test_the_tests_line_carries_the_runs_count(self):
         # The Tests step is the track's one full run (CLAUDE.md, "Before pushing"), so its line says
         # how many tests ran: the count a change should give is read there, not from a second run.
