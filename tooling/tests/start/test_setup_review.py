@@ -25,7 +25,7 @@ setup_check = load_setup_check()
 
 
 def protection(**extra):
-    contexts = list(setup_check.REQUIRED) + ["tests"]
+    contexts = list(setup_check.CHECKED) + ["tests"]
     body = {"required_status_checks": {"contexts": contexts}, "enforce_admins": {"enabled": True}}
     body.update(extra)
     answers = {PROTECTION: (200, body), RULES: (200, [])}
@@ -36,7 +36,7 @@ class NoReviewTest(unittest.TestCase):
     def test_no_review_rule_passes(self):
         lines = setup_check.protection_lines(REPO, protection())
         self.assertEqual([line for line in lines if line[0] != "ok"], [])
-        self.assertEqual(len(lines), len(setup_check.REQUIRED) + 2)
+        self.assertEqual(len(lines), len(setup_check.CHECKED) + 2)
 
     def test_a_review_rule_changes_nothing(self):
         without = setup_check.protection_lines(REPO, protection())
