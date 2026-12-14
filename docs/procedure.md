@@ -102,7 +102,7 @@ owns a `new` criterion and passes the rest.
   the count the change should give, not the exit code.
 - `PR_BRANCH=<branch> PR_TITLE="<title>" python tooling/gates/pr-names.py main HEAD`,
   `git diff --numstat main...HEAD`, and `python tooling/gates/check-links.py` on each Markdown file
-  touched. Re-read the PR body's counts and `broken:` lines. Never force-push without the
+  touched (CI: "Links in the Markdown touched"). Re-read the PR body's counts and `broken:` lines. Never force-push without the
   maintainer's OK.
 - The PR diff must stay under **400 changed lines** (CI: "Diff stays reviewable"). If it does not,
   split the PR along a line where each part stands alone. An `Oversized:` line in the description

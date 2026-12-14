@@ -46,6 +46,7 @@ OWN = (
     "A changed brief shows its case count",
     "Replaces: lines name real earlier criteria",
     "Style check",
+    "Links in the Markdown touched",
 )
 CHECKED = REQUIRED + OWN
 # Kit checks that are not required, so not the project's tests either.
