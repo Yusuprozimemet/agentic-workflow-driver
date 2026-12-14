@@ -155,9 +155,10 @@ On GitHub, in this order:
   commits and Jira keys agree", "Frozen files stay unedited", "Dashboard metric tests gate",
   "Criteria keep their wording", "A closed day's evidence replays", "Track tests seen red",
   "A track's breaks replay", and the project's tests; and no one may bypass them,
-  administrators included (`enforce_admins`). This repository requires four more of its own,
+  administrators included (`enforce_admins`). This repository requires five more of its own,
   which a copy leaves out: "Plan links quote the plan's words", "A changed brief shows its case
-  count", "Replaces: lines name real earlier criteria" and "Style check". The settings page offers only checks
+  count", "Replaces: lines name real earlier criteria", "Style check" and "Links in the Markdown
+  touched". The settings page offers only checks
   that have already run; the API takes any name. Write the rule to a file (a bash heredoc fails
   in PowerShell):
 

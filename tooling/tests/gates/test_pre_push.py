@@ -111,6 +111,20 @@ class PrePushTest(unittest.TestCase):
                    for job in jobs.values() if job.get("name") and job["name"] not in NOT_A_CHECK | local]
         self.assertFalse(missing, "CI checks with no line in pre-push.py")
 
+    # A check only pre-push.py runs binds only those who run it (#374 G12).
+    def test_every_line_has_a_ci_check_on_a_pull_request(self):
+        local = {name.strip('"') for name in self.names()}
+        ci = {job["name"] for flow, on, jobs in workflows() if "pull_request" in on
+              for job in jobs.values() if job.get("name")}
+        self.assertFalse(sorted(local - ci), "pre-push.py lines with no CI job on a pull request")
+        # The name alone could be a job that runs nothing.
+        links = [job for flow, _, jobs in workflows() if flow == "pr-checks.yml"
+                 for job in jobs.values() if job.get("name") == "Links in the Markdown touched"]
+        self.assertEqual(len(links), 1, "jobs of pr-checks.yml named Links in the Markdown touched")
+        run = "\n".join(s.get("run", "") for s in links[0].get("steps", []))
+        self.assertIn("tooling/gates/check-links.py", run)
+        self.assertIn("'*.md'", run)
+
     def test_what_only_a_pull_request_has_is_a_skip_that_names_it(self):
         checks = self.names()
         self.assertEqual(checks["Branch, title, commits and Jira keys agree"], "skip: pass --title")
