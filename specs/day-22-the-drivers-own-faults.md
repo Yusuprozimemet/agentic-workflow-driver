@@ -279,7 +279,7 @@ No image rebuild: the container gets `driver/hooks` and `driver/rules` as read-o
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
 
-- [ ] C22.1 **new** — `--once` decides from the drift read after the tree moved. A planted
+- [x] C22.1 **new** — `--once` decides from the drift read after the tree moved. A planted
       project whose `main` says "Day 01: read the spec against the code, then the spec-change
       PR", checked out on `day-00/close-the-day`, whose `origin/main` has a merge after which
       its `spec-drift.py` says `DASHED` ("Day 01 Track A: C01.1–C01.3"), with a fake session
@@ -294,8 +294,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the second `kit_lines` read in `ready()` replaced by `pass` → the sentence is
       the spec-change step's again.
       Plan: N55 "a step is decided from the spec as it stands on main once the tree has moved there"
+      Evidence: `MovedDriftTest.test_step_read_from_moved_main` passes on `main` at `78f3c55` (#382); seen red at Track A's start with the spec's reason.
+      broken: C22.1 the second kit_lines read in ready() left out → AssertionError: differs: 0, 1, 2
 
-- [ ] C22.2 **new** — `on` reads the escapes of its first step from the moved spec too. The same
+- [x] C22.2 **new** — `on` reads the escapes of its first step from the moved spec too. The same
       project at level 2 (set up as `test_escape.py`'s cases are, in the new file), whose local
       `spec-drift.py` lists Day 00 as `{"day": 0, "status": "open", …}` and whose `origin/main`'s
       lists it `done`, 0 in `order` in both (the kit's JSON gives a Day as a number); `on` with
@@ -309,8 +311,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the second `read_escapes` in `loop.steps`, on `step.drift`, deleted →
       `differs: 0` (C22.1's fix keeps the sentence).
       Plan: N55 "a step is decided from the spec as it stands on main once the tree has moved there"
+      Evidence: `MovedDriftTest.test_on_reads_moved_escapes` passes on `main` at `78f3c55` (#382); seen red at Track A's start with the spec's reason.
+      broken: C22.2 the second read_escapes in loop.steps deleted → AssertionError: differs: 0
 
-- [ ] C22.3 **new** — A checkout left on a step's branch that GitHub merged moves to `main`. The
+- [x] C22.3 **new** — A checkout left on a step's branch that GitHub merged moves to `main`. The
       planted project checked out on `day-01/track-a-x` with one commit of its own; on its
       origin, that branch merged into `main` with `--no-ff`, after which `spec-drift.py` says
       "Day 01 Track B: C01.5"; a fake session that opens #6 from `day-01/track-b-x`: `--once`
@@ -323,8 +327,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the `merge-base --is-ancestor HEAD origin/main` check made to exit 1 always
       (its `0` compared with `-1`) → `differs: 0, 1, 2, 3` again.
       Plan: N55 "a step is decided from the spec as it stands on main once the tree has moved there"
+      Evidence: `MovedDriftTest.test_merged_branch_moves_to_main` passes on `main` at `78f3c55` (#382); seen red at Track A's start with the spec's reason.
+      broken: C22.3 the merge-base against origin/main made to fail always → AssertionError: differs: 0, 1, 2, 3
 
-- [ ] C22.4 **new** — A pull request merged before the session ends is the session's.
+- [x] C22.4 **new** — A pull request merged before the session ends is the session's.
       `once.outcome` on a session that printed a result and no PARK line, with the fake `gh`
       listing #5 from `day-01/track-a-x` as, in turn, MERGED at or after the run log's start
       `at`, OPEN, CLOSED (not merged), and MERGED before the start `at`: `[("opened: #5 from
@@ -339,8 +345,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `OutcomeMergedTest.test_merged_before_end` (new `driver/tests/test_merged_outcome.py`).
       Its break: the second call's `--state merged` changed to `--state open` → `differs: 0`.
       Plan: N57 "a pull request merged before its session ends is that session's pull request"
+      Evidence: `OutcomeMergedTest.test_merged_before_end` passes on `main` at `78f3c55` (#382); seen red at Track A's start with the spec's reason.
+      broken: C22.4 the merged read asks for open pull requests → AssertionError: differs: 0
 
-- [ ] C22.5 **new** — `on` takes a merged pull request to `wait_merge`. `on` with
+- [x] C22.5 **new** — `on` takes a merged pull request to `wait_merge`. `on` with
       `steps_per_night` 1, a fake session whose #5 the fake `gh` shows MERGED when the session
       ends (and `main` moved on its origin by that merge): `(0, "on: 1 steps, the night's
       count", 0, 0, True)`: the exit, the last line, the `gh pr checks` calls, the reviewer
@@ -352,8 +360,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the merged outcome sent to `wait_pr` as an open one → `gh pr checks` called,
       `differs: 2` at least.
       Plan: N57 "a pull request merged before its session ends is that session's pull request"
+      Evidence: `MergedLoopTest.test_merged_goes_to_wait_merge` passes on `main` at `78f3c55` (#382); seen red at Track A's start with the spec's reason.
+      broken: C22.5 the merged outcome sent to the checks wait as an open one → AssertionError: differs: 2
 
-- [ ] C22.6 **new** — `wait_merge` reads the pull request's state before its paths. Its
+- [x] C22.6 **new** — `wait_merge` reads the pull request's state before its paths. Its
       `read()`, with `human_only` `["plan.md"]`, on views of #12: MERGED touching `plan.md`, OPEN
       touching `plan.md` (the paths still read for an open one), CLOSED touching `plan.md` →
       `[((None, 0), True), (("park: #12 touches plan.md", 1), False), (("park: #12 was closed
@@ -364,8 +374,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the human-only check moved back above the state's read → `differs: 0, 2`. The texts `specs/breaks/day-06.json`, `day-13.json` and
       `day-20.json` find in `driver/loop.py` stay.
       Plan: P64 "whether a PR merged is read from GitHub, not from the log"
+      Evidence: `StateBeforePathsTest.test_state_before_paths` passes on `main` at `78f3c55` (#382); seen red at Track A's start with the spec's reason.
+      broken: C22.6 the human-only check moved back above the state's read → AssertionError: differs: 0, 2
 
-- [ ] C22.7 **new** — Each helper container is named and recorded while it runs. Inside
+- [x] C22.7 **new** — Each helper container is named and recorded while it runs. Inside
       `boxgit.held(<the fake docker>, "img:1", <secrets>, <project>, <home>, state=<state>)`, with
       `containers.suffix` patched to return `U`, `preflight.run_drift(project)` then
       `boxgit.read(project, "status", "--porcelain")`: the fake `docker`'s two `run`s carry
@@ -379,8 +391,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its breaks: the `--name` insertion removed from `containers.py`'s helper → `differs: 0, 1,
       3`; `state=args.state` dropped at `driver/once.py:461` → `differs: 3`.
       Plan: N56 "each named and bounded by a timeout"
+      Evidence: `HelperNameTest.test_helpers_named` passes on `main` at `78f3c55` (#383); seen red at Track B1's start with the spec's reason.
+      broken: C22.7 the --name insertion removed from the helper → AssertionError: differs: 0, 1, 3
+      broken: C22.7 the --once box held with no state → AssertionError: differs: 3
 
-- [ ] C22.8 **new** — The boxed `spec-drift.py` is bounded at 900 s. `(containers.DRIFT_SECONDS,
+- [x] C22.8 **new** — The boxed `spec-drift.py` is bounded at 900 s. `(containers.DRIFT_SECONDS,
       containers.BOUND_SECONDS, containers.KILL_SECONDS) == (900, 120, 10)`; and with
       `DRIFT_SECONDS` patched to 1 and a fake drift run that waits until it is killed (it would
       give up at 30 s): `kit_lines(project)`'s line is "cannot read the project:
@@ -393,8 +408,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the helper's `kill` call after the bound deleted → the kill is not called and
       the run waits the fake's 30 s (`differs:` names 1 and 3).
       Plan: N56 "each named and bounded by a timeout"
+      Evidence: `HelperBoundTest.test_drift_bounded` passes on `main` at `78f3c55` (#383); seen red at Track B1's start with the spec's reason.
+      broken: C22.8 the kill after the bound deleted → AssertionError: differs: 1, 2
 
-- [ ] C22.9 **new** — Each boxed git command is bounded at 120 s. With `BOUND_SECONDS` patched to
+- [x] C22.9 **new** — Each boxed git command is bounded at 120 s. With `BOUND_SECONDS` patched to
       1 and a fake git run that waits until killed: `boxgit.read(project, "status")` gives
       `(None, True, False, True)` (its output, `docker kill driver-git-U` called, the record file
       there after, under 20 s). Red today: `ModuleNotFoundError: No module named
@@ -403,8 +420,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the bound passed as `None` in `boxgit.read` → the run waits 30 s: `differs: 1,
       3`.
       Plan: N56 "each named and bounded by a timeout"
+      Evidence: `HelperBoundTest.test_git_bounded` passes on `main` at `78f3c55` (#383); seen red at Track B1's start with the spec's reason.
+      broken: C22.9 the boxed git read given no bound → AssertionError: differs: 1, 3
 
-- [ ] C22.10 **new** — The probe and the image's `claude` are bounded at 120 s. With
+- [x] C22.10 **new** — The probe and the image's `claude` are bounded at 120 s. With
       `BOUND_SECONDS` patched to 1: `livecheck.version(*preflight.image_claude(<docker>,
       "img:1", <state>))`, its run waiting until killed, gives `("", "driver-claude-U", True,
       True)` (the version, the run's `--name`, the kill called, under 20 s); `box.reach(...)`
@@ -415,8 +434,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `ShortBoundTest.test_image_claude_named_and_bounded`, `ShortBoundTest.test_probe_bounded`.
       Its break: `--name` dropped from `image_claude`'s run → `differs: 1`.
       Plan: N56 "each named and bounded by a timeout"
+      Evidence: `ShortBoundTest.test_image_claude_named_and_bounded` and `ShortBoundTest.test_probe_bounded` pass on `main` at `78f3c55` (#383); seen red at Track B1's start with the spec's reason.
+      broken: C22.10 the image's claude run with no name → AssertionError: differs: 1, 2, 3
 
-- [ ] C22.11 **new** — `docker kill` is bounded at 10 s. `once.kill_container(<docker>,
+- [x] C22.11 **new** — `docker kill` is bounded at 10 s. `once.kill_container(<docker>,
       "driver-s1")`, with a fake `kill` that hangs 30 s and `KILL_SECONDS` patched to 1, returns
       in under 10 s: `(True,)`. Red today: `ModuleNotFoundError: No module named
       'driver.containers'`, from the patch. And `run-steps.py halt`, with the run log naming a
@@ -430,8 +451,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the bounded wait in `kill_container` given no timeout → `differs: 0` in the
       first test.
       Plan: N56 "each named and bounded by a timeout"
+      Evidence: `KillBoundTest.test_kill_bounded` and `KillBoundTest.test_halt_says_kill_hung` pass on `main` at `78f3c55` (#383); seen red at Track B1's start with the spec's reason.
+      broken: C22.11 the wait on docker kill given no timeout → AssertionError: differs: 0
 
-- [ ] C22.12 **new** — `halt` kills a helper container that runs. Inside `boxgit.held(...,
+- [x] C22.12 **new** — `halt` kills a helper container that runs. Inside `boxgit.held(...,
       state=<state>)` as C22.7, `preflight.run_drift` running in a thread (its fake run waiting
       until killed), then `run-steps.py halt --state <state> --docker <the fake>`: `(True, True,
       True)`: `docker kill driver-drift-U` called, the line "halt: set; killed container
@@ -444,8 +467,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the loop over `<state>/containers/` in `switches.halt` deleted → `differs: 0,
       1, 2`.
       Plan: N56 "halt stops every container the driver started"
+      Evidence: `HaltHelperTest.test_halt_kills_a_helper` passes on `main` at `78f3c55` (#384); seen red at Track B2's start with the spec's second Red today, `differs: 0, 1, 2`: its first, the `TypeError` on `held(state=)`, was gone at `fdcb529`, Track B1 having given `held` the keyword (Notes).
+      broken: C22.12 halt's loop over <state>/containers/ deleted → AssertionError: differs: 0, 1, 2
 
-- [ ] C22.13 **new** — `halt` kills before it reports. A live lock holder, a run log whose live
+- [x] C22.13 **new** — `halt` kills before it reports. A live lock holder, a run log whose live
       session `s1` runs in `driver-s1` with the session's pid inside the lock holder's tree (or
       `halt` would print a "killed session" line of its own), the run's issue #4: `halt` gives
       `([<the lock's kill line, as today>, "halt: set; killed container \`driver-s1\` of session
@@ -459,8 +484,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       container_session, name):` (`specs/breaks/day-10.json`) stay, or their breaks are recorded
       again in Track B2's PR.
       Plan: N56 "kills before it reports"
+      Evidence: `HaltOrderTest.test_halt_kills_before_it_reports` passes on `main` at `78f3c55` (#384); seen red at Track B2's start with the spec's reason.
+      broken: C22.13 the report moved back above the container's kill → AssertionError: differs: 0
 
-- [ ] C22.14 **new** — A result line holding U+2028 is read. `once` on a fake session whose
+- [x] C22.14 **new** — A result line holding U+2028 is read. `once` on a fake session whose
       result line holds U+2028 raw (the result `"done\u2028line two"` in Python's notation, the
       character not escaped in the JSON), cost 0.42, that opens #5: `(0, "opened: #5 from
       \`day-01/track-a-x\`", 0.42)` (exit, line, the run log's `cost`); and `stream.result` keeps
@@ -470,8 +497,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `driver/tests/test_stream_separator.py`).
       Its break: `stream.py`'s split back to `splitlines()` → `differs: 0, 1, 2`.
       Plan: N31 "cost, session id and permission_denials are read from it"
+      Evidence: `StreamSeparatorTest.test_once_reads_a_result_with_a_line_separator` passes on `main` at `78f3c55` (#385); seen red at Track C's start with the spec's reason.
+      broken: C22.14 stream.py's split back to splitlines() → AssertionError: differs: 0, 1, 2
 
-- [ ] C22.15 **new** — A PARK line holding U+2028 is read whole. `once.outcome` on a result line
+- [x] C22.15 **new** — A PARK line holding U+2028 is read whole. `once.outcome` on a result line
       written by `json.dumps` (U+2028 escaped as `\u2028` in the JSON, so `stream.py` reads it
       today) whose result is `"Worked.\nPARK: needs the maintainer\u2028to choose"` (Python's
       notation), the fake `gh` listing no pull request: `("park: the session parked: needs the
@@ -480,8 +509,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `StreamSeparatorTest.test_park_line_keeps_a_line_separator`.
       Its break: `once.py:76`'s split back to `splitlines()` → `differs: 0`.
       Plan: N31 "cost, session id and permission_denials are read from it"
+      Evidence: `StreamSeparatorTest.test_park_line_keeps_a_line_separator` passes on `main` at `78f3c55` (#385); seen red at Track C's start with the spec's reason.
+      broken: C22.15 once.py's PARK split back to splitlines() → AssertionError: differs: 0
 
-- [ ] C22.16 **new** — The box's guard passes a project's own `driver` folders.
+- [x] C22.16 **new** — The box's guard passes a project's own `driver` folders.
       `guard.names_folder("/driver", c)` for `pytest tests/driver/test_x.py`, `cd src/driver`,
       `ls ./driver`, `cat my/driver/a.py`, `ls ~/driver` → `(False,) * 5`. Red today: `differs:
       0, 1, 2, 3, 4`, today `(True,) * 5`.
@@ -490,8 +521,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `sys.path`).
       Its break: the left boundary `(?<![\w.~-])` dropped → `differs: 0, 1, 2, 3, 4`.
       Plan: none — the guard's own fault: it refused a project's paths, which no commitment names
+      Evidence: `GuardBoxFolderTest.test_project_driver_folders_pass` passes on `main` at `78f3c55` (#385); seen red at Track C's start with the spec's reason.
+      broken: C22.16 the guard's left boundary dropped → AssertionError: differs: 0, 1, 2, 3, 4
 
-- [ ] C22.17 **hold** — The box's guard still refuses the driver's folder. `names_folder("/driver",
+- [x] C22.17 **hold** — The box's guard still refuses the driver's folder. `names_folder("/driver",
       c)` for `cat /driver/hooks/guard.py`, `ls /driver`, `cd /driver && ls`, `x=/driver/rules`,
       `cat "/driver/state"`, `ls '/driver'`, `a;cat /driver/x`, `ls<tab>/driver`, `ls
       \driver\hooks` → `(True,) * 9`.
@@ -499,8 +532,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the pattern built from `re.escape(form + "#")` → `differs: 0, 1, 2, 3, 4, 5, 6,
       7, 8`.
       Plan: none — keeps C22.16's fix from opening the driver's folder; the guard's rule predates the plan's IDs
+      Evidence: `GuardBoxFolderTest.test_box_driver_folder_refused` passes on `main` at `78f3c55` (#385); a hold, true before Track C too; its break recorded in #385.
+      broken: C22.17 the guard's pattern built from re.escape(form + "#") → AssertionError: differs: 0, 1, 2, 3, 4, 5, 6, 7, 8
 
-- [ ] C22.18 **new** — The reviewer of a pull request found open at a run's start has its folders.
+- [x] C22.18 **new** — The reviewer of a pull request found open at a run's start has its folders.
       A subclass of `ReviewBoxTest` (`driver/tests/test_review_loop.py:590`) in a new file, the
       reviewer's answer `BLOCKER_ONLY`, a spy on `driver.once.run_session`: at the reviewer's
       start `<state>/refusals` and `<state>/claude` exist: `[(True, True)]`. Red today: `differs:
@@ -510,8 +545,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `driver/tests/test_review_folders.py`).
       Its break: the `makedirs` in `review.run` deleted → `differs: 0`.
       Plan: N05 "<state>/refusals and a Claude Code config folder writable"
+      Evidence: `ReviewFoundBoxTest.test_reviewer_folders_exist_at_start` passes on `main` at `78f3c55` (#385); seen red at Track C's start with the spec's reason.
+      broken: C22.18 the makedirs in review.run deleted → AssertionError: differs: 0
 
-- [ ] C22.19 **new** — `lock.release` retries while the lock file is open. With `os.remove`
+- [x] C22.19 **new** — `lock.release` retries while the lock file is open. With `os.remove`
       raising `PermissionError` once, then working, and with it raising every time: `((None,
       False, 2), (None, True, lock.REPLACE_TRIES))` (each: what it raised, the lock file left, the
       calls). Red today: `differs: 0, 1`, today `(("PermissionError", True, 1),
@@ -521,8 +558,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Its break: the retry loop's count set to 1 → `differs: 0, 1`. The line `if held is not
       None and held[0] == os.getpid():` (`specs/breaks/day-03.json`) stays.
       Plan: none — Windows' open file: no commitment names the lock's release
+      Evidence: `ReleaseRetryTest.test_release_retries_while_the_lock_is_open` passes on `main` at `78f3c55` (#385); seen red at Track C's start with the spec's reason.
+      broken: C22.19 release's retry count set to 1 → AssertionError: differs: 0, 1
 
-- [ ] C22.20 **new** — The driver's own repository is seen however its origin is spelled. In real
+- [x] C22.20 **new** — The driver's own repository is seen however its origin is spelled. In real
       git folders (`git init`, `git remote add origin`), the driver's origin
       `https://github.com/o/r` and the project's in turn `https://github.com/o/r.git`,
       `https://github.com/o/r/`, `https://GitHub.com/o/r`, `git@github.com:o/r.git`,
@@ -533,14 +572,18 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `driver/tests/test_own_repository_url.py`; `test_own_repository.py` exists and stays).
       Its break: `url_of` returns its text stripped only → `differs: 0, 1, 2, 3, 4, 5, 6`.
       Plan: P08 "the driver never drives its own repository"
+      Evidence: `OwnRepositoryUrlTest.test_same_repository_spelled_differently` passes on `main` at `78f3c55` (#385); seen red at Track C's start with the spec's reason.
+      broken: C22.20 url_of returns its text stripped only → AssertionError: differs: 0, 1, 2, 3, 4, 5, 6
 
-- [ ] C22.21 **hold** — Another repository is not refused. The same, with the project's origin
+- [x] C22.21 **hold** — Another repository is not refused. The same, with the project's origin
       `https://github.com/o/r2`, `https://github.com/p/r`, `https://gitlab.com/o/r`,
       `git@github.com:o/r2.git`, `https://github.com/o/r.git.bak` → `(False,) * 5`.
       Test: `OwnRepositoryUrlTest.test_other_repository_not_refused`.
       Its break: `url_of` returns `boxgit.repo(text)` (the owner and name only, any host) → the
       gitlab case is `True`: `differs: 2`.
       Plan: P08 "the driver never drives its own repository"
+      Evidence: `OwnRepositoryUrlTest.test_other_repository_not_refused` passes on `main` at `78f3c55` (#385); a hold, true before Track C too; its break recorded in #385.
+      broken: C22.21 url_of returns boxgit.repo(text), owner and name on any host → AssertionError: differs: 2
 
 - [x] C22.22 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
       `driver/decide.py`, `driver/home.py`, `driver/settings.py`, `driver/tests/test_once.py`,
@@ -557,6 +600,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `driver/tests/test_decide.py`, find `    unittest.main()` and replace it with the same text,
       two spaces and `#` → the fourth line's diff prints the changed line.
       Plan: none — a freeze keeps other Days' criteria in force; it serves no commitment of its own
+      Evidence: Verify's four lines exit 0 on `main` at `78f3c55`; ticked in #383, as #381 merged it unticked (D22.46).
+      broken: C22.22 a frozen driver file changed → +"""The driver: reads a project's state and decides its step (plan.md)."""
+      broken: C22.22 a frozen test file changed → +    unittest.main()  #
 
 ## Verify
 ```bash
@@ -685,6 +731,241 @@ python -m unittest driver.tests.test_merge_state
   `subprocess.run`; and put the boxed `--once` check in C22.12, true from B1 on. A run with no
   `--name` stays as today, and the check moved to C22.7 (found by the second recheck; fixed in
   this spec-change PR).
+- **At the close** (2026-12-15, main at `78f3c55`): C22.1 to C22.21 are ticked, each with its
+  test, the pull request it landed in and its `broken:` line; C22.22 was ticked by Track B1
+  (#383). Verify's four freeze lines exit 0, and its two `unittest` lines ran 102 and 1 tests,
+  OK. `break-lines.py` finds the spec's `broken:` lines agree with `specs/breaks/day-22.json`.
+  The four track PRs (#382 to #385) kept their Defect lines in their bodies, not in these Notes;
+  the close copies them here as D22.15 to D22.68, their tags read from where each PR files them
+  (brief, diff, build, CI). No live run of the driver this Day: every fault is checked on fakes
+  (P5, P7 and P9 were never seen live, as "Seen live, and not" says).
+- **Departure** — Track A (#382), decided in the brief: `record` carries `at`, and `merged` when
+  the pull request was merged; a merge during a fix goes to `wait_merge` as well
+  (`MergedLoopTest.test_merged_in_a_fix`, beyond C22.5); the escapes are read again on any new
+  drift, not only a moved `main`; `driver/tests/test_path_check.py` gains one OPEN view (D22.15);
+  the kit is read again only when the branch or `main` changed. Its new `--once` runs in the
+  tests carry a 120 s timeout.
+- **Departure** — Track B1 (#383), decided in the brief: C22.8's break reports other values than
+  the spec's (the wait after the kill is bounded); C22.10's break waits the fake's 30 s (an
+  unnamed run is unbounded); C22.11's break is in `containers.kill`, whose find occurs once;
+  `switches.py` left to B2; the record file kept when the client outlives the kill; a boxed
+  `status` records nothing; same-name reuse not checked on real Docker. Four tests import
+  `driver.containers` with `importlib.import_module` before their patches, so the Red today on
+  Python 3.12 is the spec's `ModuleNotFoundError`.
+- **Departure** — C22.12's first Red today (`TypeError` on `held(state=)`) no longer held at
+  Track B2's start (`fdcb529`): Track B1 had given `held` the keyword. Its seen-red line uses the
+  spec's second, `differs: 0, 1, 2` (D22.55).
+- **Departure** — the implementers' small ones, each in its PR's "Where to look": Track B2
+  (#384) an `import threading`, a `GONE` constant, one parenthesised `with`, the state folder
+  made before the lock; Track C (#385) a lookahead in the scp pattern so `file:///x` is not read
+  as host `file`, two module constants for the patterns, `OSError` caught, not `Exception`.
+- **Recorded again** — Day 07's "halt reports twice" break (C07.11) no longer applied once
+  C22.13 moved the report: Track B2 retired it in `specs/breaks/day-07.json` and recorded it
+  again on the one report in `specs/breaks/day-22.json`
+  (`broken: C07.11 halt reports twice (re-recorded on the one report) → AssertionError: Tuples differ: (0, 2) != (0, 1)`).
+  Track A took the new reports of Day 06's C06.7 and Day 13's C13.13 breaks with
+  `break.py --take-reports` (D22.29), and Track B1 retired C12.20's (D22.47).
+- **Known limit: a boxed git run past its bound** whose caller reads only stdout sees empty
+  output: `read_facts` (`run-steps.py:46`) reads a boxed `git status` killed at 120 s as a clean
+  tree. Only the drift's park line names its container; a git run past its bound parks with
+  "exited None" (#383).
+- **Known limit: branches no test fails without.** Track B1: the claude and probe records in
+  `<state>/containers/`, the `status` exemption, `image_claude`'s state fallback, the record
+  removed on `OSError`. Track B2: a record whose kill failed stays, and `halt`'s removal of a
+  killed helper's record is seen by C22.12's test only some of the time (D22.54). Track C: five
+  `url_of` branches (the `file://` lookaheads, the port, the third `/` trim, the two-character
+  scp host, the github.com-only lowercase) (D22.66).
+- **Known limit: the box's guard is looser than on `main`.** C22.16's left boundary, `.`
+  included, lets `../driver`, `/work/../driver` and `/./driver` through, and on a Windows host
+  the WSL form `/mnt/c/…` of the driver's folder (D22.64, D22.65). `/driver` stays refused
+  (C22.17), and it is mounted read-only (`driver/box.py:27-28`). A later Day or a short spec
+  that wants these refused needs a criterion for each.
+- **Known limit: real Docker was not run** by Tracks B1 and B2: the bounds and kills are tested
+  on a fake `docker`; the Assumed lines above are Track 0's hand checks.
+- **Defect** D22.15 — found: track-reviewer · at: Track A brief · cause: spec · made: Day 22 ·
+  catchable: auditor · C22.6's code changes the result of `test_path_check.py`'s
+  `test_failed_read_merges_nothing` on Windows (its second view is CLOSED, whose files are no longer
+  read), and neither the spec nor the brief named the file; one more OPEN view (#382).
+- **Defect** D22.16 — found: track-reviewer · at: Track A brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief let C22.5's test push to the origin before `on`;
+  `read_facts` reads the origin live, so `main` would be pulled before the session and the fifth
+  value already true today. The fake session pushes (#382).
+- **Defect** D22.17 — found: track-reviewer · at: Track A brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief put C22.4's `--state` calls in the same list as the four
+  results, so the spec's break would report `differs: 0, 4` and not `differs: 0`; a second `same`
+  (#382).
+- **Defect** D22.18 — found: track-reviewer · at: Track A brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief read the kit again for a step's branch that was fetched and
+  not moved, minutes in the box and an exit 2 in place of a park when it fails; only when the branch
+  or `main` changed (#382).
+- **Defect** D22.19 — found: track-reviewer · at: Track A brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief read the facts after the kit; a merge landing in those
+  minutes would park "main is not origin/main". Facts first (#382).
+- **Defect** D22.20 — found: track-reviewer · at: Track A brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · a flag set only inside `to_main`'s guard would be unbound under Day
+  06's break (`if False:`), and C22.1's break with `pass` leaves `lines` unbound: the flag set
+  before, the break planned as `lines = []` (#382).
+- **Defect** D22.21 — found: track-reviewer · at: Track A brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's list of break texts missed seven the new code could write
+  twice (#382).
+- **Defect** D22.22 — found: track-reviewer · at: Track A brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's rule for the finds script could not be met (old breaks
+  already at 0) (#382).
+- **Defect** D22.23 — found: track-reviewer · at: Track A brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief named helpers that do not give the set-ups C22.2, C22.5 and
+  the fix test need (`fake_review`'s `do`, `OnCase.on`'s timeout, `EscapeTest.build`'s script, Day 0
+  and Day 1's phase) (#382).
+- **Defect** D22.24 — found: track-reviewer · at: Track A diff · cause: process · made: Day 22 ·
+  catchable: self · the PR body's draft named three of the five checks a merged pull request now
+  skips; the `Oversized:` park and the files-cap park added (#382).
+- **Defect** D22.25 — found: track-reviewer · at: Track A diff · cause: process · made: Day 22 ·
+  catchable: self · the PR body's draft did not say, for each recorded break the spec lists, whether
+  its find stays once; the list added (#382).
+- **Defect** D22.26 — found: track-reviewer · at: Track A diff · cause: process · made: Day 22 ·
+  catchable: self · the implementer's report cited a `finds.py` that is not in the tree (a scratch
+  script), and the draft repeated it; removed (#382).
+- **Defect** D22.27 — found: self · at: Track A diff · cause: process · made: Day 22 · catchable:
+  self · the first `break.py --record` run wrote this machine's absolute `python.exe` path into the
+  recorded command, which CI's Linux replay could not run; the manifest was reverted and all six
+  breaks recorded again with `python` (#382).
+- **Defect** D22.28 — found: self · at: Track A diff · cause: process · made: Day 22 · catchable:
+  self · the draft's related-test count was summed wrong (395, not 355); re-counted before the
+  reviewer read it (#382).
+- **Defect** D22.29 — found: CI · at: Track A PR · cause: process · made: Day 22 · catchable: break
+  on purpose · two earlier Days' breaks (C06.7, C13.13) still bit but reported otherwise after the
+  change, and CI's breaks replay failed on it; the spec asked this track to say which recorded
+  breaks it moved, and only their finds were counted, not their reports. Taken with `break.py
+  --take-reports` (#382).
+- **Defect** D22.30 — found: Track A · at: Track A build · cause: spec · made: Day 22 · catchable:
+  auditor · the spec and the brief left out the diff's size; the three new test files take it over
+  400 lines, so the PR needs an `Oversized:` line (#382).
+- **Defect** D22.31 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's `tree._run` call was 101 characters; ruff would split it
+  and lose `capture_output=True, env=env)`, which Day 07's two breaks find. `seconds =` put on its
+  own line (#383).
+- **Defect** D22.32 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief edited only the sum in `test_reach_check.py`; it could not
+  pass while `probes` still counted the helpers' names. `probes` leaves them out (#383).
+- **Defect** D22.33 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's rule to call `held`/`image_claude` first in each test
+  contradicted C22.8–C22.10's Red today (`ModuleNotFoundError` from the patch); the rule kept for
+  C22.7 alone (#383).
+- **Defect** D22.34 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · naming the drift run inside `drift_in_box` would leave C22.7's first
+  break at `differs: 0, 1`, not the spec's `0, 1, 3`; it is named through `containers.named` (#383).
+- **Defect** D22.35 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · C22.11's break find `communicate(timeout=KILL_SECONDS)` would have
+  occurred twice in `containers.py`; the two waits written as distinct texts (#383).
+- **Defect** D22.36 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · C22.7's second break find `state=args.state` occurs twice in
+  `once.py`; the find is the 12-space line with its comma (#383).
+- **Defect** D22.37 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · C22.8's expected value had two forms whose break places differ; split
+  into two `same()` calls (#383).
+- **Defect** D22.38 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · C22.10's read of the run's `--name` would raise under its break, not
+  report; it gives `None` when there is no `--name` (#383).
+- **Defect** D22.39 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · on Windows the orphaned fake client holds the tests' temporary
+  folders; their clean-up ignores errors (#383).
+- **Defect** D22.40 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's `image_claude` did not fall back to the box's state when
+  given none, as the spec says (#383).
+- **Defect** D22.41 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · a boxed `status` would have created `<state>/containers/`, against
+  "status writes nothing"; `status` passes no state (departure 6) (#383).
+- **Defect** D22.42 — found: track-reviewer · at: Track B1 diff · cause: process · made: Day 22 ·
+  catchable: self · the PR body's draft said every caller tests the code, so a run past its bound
+  reads as a failure everywhere; `read_facts`' `status`, the `ls-remote` reads, `--help` and
+  `livecheck.version` read stdout only, and a killed `status` reads as a clean tree. Body corrected;
+  the `status` case recorded as a known limit (#383).
+- **Defect** D22.43 — found: track-reviewer · at: Track B1 diff · cause: process · made: Day 22 ·
+  catchable: self · the body's departure 3 named C22.11's find as
+  `communicate(timeout=KILL_SECONDS)`, which occurs twice in `containers.py`; the find is the
+  one-occurrence `out, err = ...` line (#383).
+- **Defect** D22.44 — found: track-reviewer · at: Track B1 diff · cause: process · made: Day 22 ·
+  catchable: self · the body did not list each edited line of the existing tests, which the spec
+  requires of Track B1 (#383).
+- **Defect** D22.45 — found: track-reviewer · at: Track B1 diff · cause: implementation · made: Day
+  22 · catchable: track-reviewer · four branches no test fails without (the claude and probe
+  records, the `status` exemption, `image_claude`'s state fallback, the record removed on
+  `OSError`); recorded as known limits (#383).
+- **Defect** D22.46 — found: CI · at: Track B1 PR · cause: process · made: Day 22 · catchable:
+  spec-change PR · #381 merged C22.22 unticked, though the spec says it is proved and ticked in that
+  spec-change PR; C21.7 stayed in force, and its freeze check failed in this PR's breaks replay.
+  Ticked here (#383).
+- **Defect** D22.47 — found: CI · at: Track B1 PR · cause: spec · made: Day 22 · catchable: auditor
+  · C12.20's recorded break was not in the spec's list of breaks this Day moves; this track's edit
+  of `test_box_session.py:176` changed its report to one with a shortened value; retired (#383).
+- **Defect** D22.48 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's three expected lines for C22.13 race on Linux (the killed
+  stand-in a zombie until reaped, so a "killed session" line appears); the brief's only guard ran on
+  Windows. Fixed by patching the second `live_session` reading (#384).
+- **Defect** D22.49 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · adding `timeout=10` to `_report`'s `issues.close` pushed Day 05's
+  break find past 100 characters, so ruff format would split it and the break stop applying; the
+  brief did not list it among the texts that must stay. Fixed: `gh` bound first (#384).
+- **Defect** D22.50 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's fake `docker` did not create its folder, and a step's
+  `calls` was undefined (#384).
+- **Defect** D22.51 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief named `test_halt.py` as C10.21's test; it is
+  `test_box_halt.py`'s two tests only (#384).
+- **Defect** D22.52 — found: track-reviewer · at: Track B2 diff · cause: process · made: Day 22 ·
+  catchable: self · the draft said the switch waits at most 10 s for GitHub; `issues.close` makes
+  two `gh` calls, each bounded at 10 s (#384).
+- **Defect** D22.53 — found: track-reviewer · at: Track B2 diff · cause: process · made: Day 22 ·
+  catchable: self · the draft retired Day 07's "halt reports twice" break, which C22.13 allows only
+  as "recorded again"; retiring alone left C07.11's one-report half with no live break. Re-recorded
+  (#384).
+- **Defect** D22.54 — found: track-reviewer · at: Track B2 diff · cause: implementation · made: Day
+  22 · catchable: track-reviewer · `halt`'s removal of a killed helper's record is seen by the test
+  only some of the time (confirmed by five breaks); recorded as a known limit (#384).
+- **Defect** D22.55 — found: track-reviewer · at: Track B2 diff · cause: spec · made: Day 22 ·
+  catchable: auditor · the draft did not say C22.12's first Red today no longer held at fdcb529
+  (#384).
+- **Defect** D22.56 — found: track-reviewer · at: Track B2 diff · cause: process · made: Day 22 ·
+  catchable: self · the implementer's departures from the brief were not in the draft (#384).
+- **Defect** D22.57 — found: track-reviewer · at: Track B2 diff · cause: process · made: Day 22 ·
+  catchable: self · "Contract impact" left out the helper's "could not kill container" line (#384).
+- **Defect** D22.58 — found: review · at: Track B2 diff · cause: environment · made: Day 22 ·
+  catchable: review · `break.py --retire` rewrote `day-07.json` with one-space indents, 136 changed
+  lines for one field; put back by hand (#384).
+- **Defect** D22.59 — found: track-reviewer · at: Track C brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's C22.18 set-up pointed at an unboxed test; the boxed helper
+  passes no drift, so no pull request was open at the start and a step session would have made the
+  folders. Fixed: the test wraps its `build` with `drift_of(DASHED, open_prs=(12,))` (#385).
+- **Defect** D22.60 — found: track-reviewer · at: Track C brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief gave C22.18's reviewer reply through the fake claude; boxed
+  it is a fake `docker` entry matched by its tail, with `uuid.uuid4` patched (#385).
+- **Defect** D22.61 — found: track-reviewer · at: Track C brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief's C22.19 test did not write the lock again before its second
+  case (after the fix: `(None, False, 0)`), left out the method's name, and let the `os.remove` fake
+  call itself (#385).
+- **Defect** D22.62 — found: track-reviewer · at: Track C brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief did not say the scheme form must be tried before the scp
+  form (#385).
+- **Defect** D22.63 — found: track-reviewer · at: Track C brief · cause: process · made: Day 22 ·
+  catchable: track-reviewer · the brief cited `driver/audit.py:134-136`; after Track B1 it is
+  136-138 (#385).
+- **Defect** D22.64 — found: track-reviewer · at: Track C brief · cause: spec · made: Day 22 ·
+  catchable: auditor · P6's left boundary loosens the guard for the WSL form `/mnt/c/…` of the
+  driver's folder; not in the spec, no test. Not fixed: a known limit (Where to look) (#385).
+- **Defect** D22.65 — found: track-reviewer · at: Track C diff · cause: spec · made: Day 22 ·
+  catchable: auditor · P6's left boundary, `.` included, lets `../driver`, `/work/../driver` and
+  `/./driver` through, which `main` refuses; not in the spec's Out of scope. Not fixed: a known
+  limit (Where to look) (#385).
+- **Defect** D22.66 — found: track-reviewer · at: Track C diff · cause: process · made: Day 22 ·
+  catchable: self · the draft said every path but the two URL forms is compared as before; `ab:c`
+  and `FILE://` are not, and five `url_of` branches have no test. Recorded under Where to look
+  (#385).
+- **Defect** D22.67 — found: Track C · at: Track C build · cause: implementation · made: Day 22 ·
+  catchable: Track C · its first C22.14 run ended in an error, not the assertion: the test read
+  `runlog.read`'s `(records, reason)` as a list. Fixed before the seen-red line (#385).
+- **Defect** D22.68 — found: review · at: Track C diff · cause: implementation · made: Day 22 ·
+  catchable: Track C · the implementer's `test_review_folders.py` imported `ReviewBoxTest` by name,
+  so unittest ran the parent's test twice from it (3 tests a run for 2). Imported by its module
+  (#385).
 - **Hand-off** H22.1 → Day 23: H21.1, a boxed `gh api user` check of the token before a step,
   moved there by the maintainer at this spec's start (2026-12-14).
 - H20.3 (a light area PR, `tooling/counts/driver-runs.py`'s pattern for the 3000-files park) is
