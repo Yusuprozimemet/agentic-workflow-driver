@@ -289,6 +289,6 @@
 {"date":"2026-12-14","day":22,"gate":"break on purpose","runs":4,"replies":7,"context":1096244,"output":6611,"cost":0.458},
 {"date":"2026-12-14","day":22,"gate":"seen red","runs":2,"replies":4,"context":653851,"output":8907,"cost":0.3745},
 {"date":"2026-12-15","day":22,"gate":"break on purpose","runs":1,"replies":2,"context":400179,"output":2675,"cost":0.1947},
-{"date":"2026-12-15","day":22,"gate":"seen red","runs":2,"replies":4,"context":487941,"output":12626,"cost":0.4697},
+{"date":"2026-12-15","day":22,"gate":"seen red","runs":3,"replies":6,"context":660356,"output":13816,"cost":0.5593},
 {"date":"2026-12-15","day":22,"gate":"track-reviewer","runs":1,"replies":14,"context":1690196,"output":36705,"cost":2.112}
 ]
