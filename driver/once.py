@@ -22,6 +22,7 @@ import contextlib
 import glob
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -76,7 +77,8 @@ def outcome(out, returncode, session, project, gh, sentence, since=None, record=
         return f"park: the session ended in an error: `{subtype}` (session `{session}`)", 1
     result = data.get("result")
     if isinstance(result, str):
-        lines = [line.strip() for line in result.splitlines() if line.strip()]
+        # On "\n" only, as stream.result: a PARK line may hold U+2028, which splitlines cuts at.
+        lines = [line.strip() for line in result.split("\n") if line.strip()]
         # A PARK line ends the session's reply; it wins over a pull request the session opened.
         if lines and lines[-1].startswith("PARK:"):
             rest = lines[-1][len("PARK:") :].strip()
@@ -426,12 +428,29 @@ def remote_url(folder):
     return url_of(done.stdout.decode("utf-8", errors="replace"))
 
 
+# scheme://[user@]host[:port]/path, any scheme but file; and, with no ://, the scp form
+# [user@]host:path, its host two characters or more with no /, so a drive path C:/x stays a path.
+SCHEME_URL_RE = re.compile(
+    r"(?!file://)[A-Za-z][\w+.-]*://(?:[^@/]*@)?(?P<host>[^/:@]+)(?::\d*)?(?P<path>/.*)"
+)
+SCP_URL_RE = re.compile(r"(?![A-Za-z][\w+.-]*://)(?:[^@/:]+@)?(?P<host>[^/:@]{2,}):(?P<path>.+)")
+
+
 def url_of(text):
     # The URL git printed, or None: a read that failed, nothing, or the word "origin" is no URL.
+    # A remote URL is host/path: scheme, user and port dropped, .git and / trimmed, case folded.
     text = (text or "").strip()
     if text in ("", "origin"):
         return None
-    return text
+    # The scheme form first: the scp form would read "https" as the host of an https URL.
+    match = SCHEME_URL_RE.fullmatch(text) or SCP_URL_RE.fullmatch(text)
+    if match is None:
+        return text
+    host = match["host"].lower()
+    rest = match["path"].removesuffix("/").removesuffix(".git").removesuffix("/").removeprefix("/")
+    if host == "github.com":
+        rest = rest.lower()
+    return f"{host}/{rest}"
 
 
 def own_repository(home, project):

@@ -159,6 +159,9 @@ def run(args, home, project, number, record, config, head):
     at = argv.index("--append-system-prompt-file")
     del argv[at : at + 2]
     if boxed:
+        # The container mounts both; a pull request found at a start skips once.reached, which makes them.
+        for folder in ("refusals", "claude"):
+            os.makedirs(os.path.join(args.state, folder), exist_ok=True)
         argv[argv.index("--settings") + 1] = "/state/review-container-settings.json"
         argv = box.command(
             args.docker,
