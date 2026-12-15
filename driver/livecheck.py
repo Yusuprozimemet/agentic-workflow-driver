@@ -1,13 +1,14 @@
 """The live check: `on` starts a session only on a Claude Code whose version is in
 <state>/live-checked.txt. `run-steps.py live-check` writes that record, and only after the driver's
 own tests (driver/tests/test_live_cli.py) pass on the installed CLI with no skip. This module imports only
-the standard library and driver.preflight, so that driver/once.py can import it."""
+the standard library, driver.preflight and driver.containers, so that driver/once.py can import it."""
 
 import os
 import shutil
 import subprocess
 import sys
 
+from driver import containers
 from driver.preflight import CLI, cli_lines
 
 NAME = "live-checked.txt"
@@ -15,7 +16,7 @@ NAME = "live-checked.txt"
 
 def version(*command):
     # The first line of `<command> --version`, stripped; "" when it prints none.
-    probe = subprocess.run([*command, "--version"], check=False, **CLI)
+    probe = containers.run([*command, "--version"], containers.BOUND_SECONDS, **CLI)
     lines = probe.stdout.splitlines()
     return lines[0].strip() if lines else ""
 

@@ -19,7 +19,7 @@ import shutil
 import subprocess
 import uuid
 
-from driver import box, boxgit, livecheck, once, runlog, stream
+from driver import box, boxgit, containers, livecheck, once, runlog, stream
 from driver import settings as driver_settings
 from driver.preflight import image_claude
 
@@ -52,11 +52,12 @@ def agents(state, home, inside=False):
 def _read(project, git, *args):
     # cwd, not -C: the arguments start with the subcommand. A git that cannot run, or fails, is None.
     try:
-        done = subprocess.run(
-            [*git, *args],
+        done = boxgit.run(
+            git,
+            args,
+            containers.BOUND_SECONDS,
             cwd=project,
             capture_output=True,
-            check=False,
             stdin=subprocess.DEVNULL,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
         )
@@ -131,7 +132,9 @@ def run(args, home, project, number, record, config, head):
     agents_path = agents(args.state, home, inside=boxed)
     settings_path = driver_settings.review(args.state, home, inside=boxed)
     if boxed:
-        version = livecheck.version(*image_claude(args.docker, config["container_image"]))
+        version = livecheck.version(
+            *image_claude(args.docker, config["container_image"], args.state)
+        )
     else:
         version = livecheck.version(shutil.which(args.claude))
     runlog.start(

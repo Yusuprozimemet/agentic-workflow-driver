@@ -180,7 +180,11 @@ def run_command(argv=None) -> int:
     if box is None:
         return commands(args, status_extra)
     home = Path(__file__).resolve().parent
-    with boxgit.held(shutil.which(args.docker) or args.docker, *box, args.project, home):
+    # status takes no lock and writes nothing, so its helpers are named and bounded, not recorded.
+    state = None if args.command == "status" else args.state
+    with boxgit.held(
+        shutil.which(args.docker) or args.docker, *box, args.project, home, state=state
+    ):
         return commands(args, status_extra, box)
 
 

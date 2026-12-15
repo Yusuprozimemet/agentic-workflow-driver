@@ -15,7 +15,8 @@ from pathlib import Path
 # created, as bytes) before it prints, as a session writes its transcript into the mounted state.
 # A run may hold `until_kill`, a container name: after its files the fake waits until docker is
 # asked `kill <name>`, then writes {"ended": "itself"} to ended.jsonl beside it; it gives up after
-# 30 s, with exit 1 and no line. Any other first argument exits 99.
+# 30 s, with exit 1 and no line. Any other first argument exits 99. A `kill <name>` takes the answer
+# `kills` gives that name, else the one `kill` answer every kill had before.
 # A `run` that matches no tail and whose command after the image is `git ...` or `python
 # scripts/spec-drift.py ...` is a boxed run: the fake records it in box.jsonl, not calls.jsonl, and
 # runs it for real on the host, each mount's target read as its source, with -e's pairs and without
@@ -89,7 +90,7 @@ elif args[:2] == ["image", "inspect"]:
 elif args[:1] == ["inspect"]:
     answer = spec["inspect"]
 elif args[:1] == ["kill"]:
-    answer = spec["kill"]
+    answer = spec.get("kills", {}).get(args[1] if len(args) > 1 else "", spec["kill"])
 elif args[:1] == ["run"]:
     run = next((run for run in spec["run"] if args[-len(run["tail"]) :] == run["tail"]), {})
     if "answers" in run:
@@ -124,14 +125,16 @@ sys.exit(answer.get("code", 0))
 """
 
 
-def fake_docker(folder, version=None, image=None, inspect=None, kill=None, run=None):
+def fake_docker(folder, version=None, image=None, inspect=None, kill=None, run=None, kills=None):
     # Each answer is a dict of stdout, stderr and code. A version given none answers 29.4.3, as a
     # Docker that runs does; the others answer nothing and exit 0 unless the test says otherwise.
+    # `kills` is a dict of container name -> answer for that name's kill; `kill` the default.
     spec = {
         "version": {"stdout": "29.4.3\n"} if version is None else version,
         "image": image or {},
         "inspect": inspect or {},
         "kill": kill or {},
+        "kills": kills or {},
         "run": run or [],
     }
     # Files are written as bytes: on Windows, text mode would add a carriage return to each line.

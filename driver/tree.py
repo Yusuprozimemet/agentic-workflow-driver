@@ -5,16 +5,16 @@ own and origin/main holds it, merged on GitHub. It runs no other git command tha
 project. Standard library only."""
 
 import os
-import subprocess
 
-from driver import boxgit
+from driver import boxgit, containers
 from driver.decide import _is_branch_of
 
 
 def _run(git, project, args):
     # One git command, its prompts off; returns its exit code.
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    done = subprocess.run([*git, *args], cwd=project, check=False, capture_output=True, env=env)
+    seconds = containers.BOUND_SECONDS
+    done = boxgit.run(git, args, seconds, cwd=project, capture_output=True, env=env)
     return done.returncode
 
 

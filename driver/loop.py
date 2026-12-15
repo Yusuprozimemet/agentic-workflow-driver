@@ -580,7 +580,7 @@ def steps(args, home, project, read_facts, config):
     if drift is None:
         return code
     command = (
-        image_claude(args.docker, config["container_image"])
+        image_claude(args.docker, config["container_image"], args.state)
         if "container_image" in config
         else None
     )

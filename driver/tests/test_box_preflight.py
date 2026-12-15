@@ -149,14 +149,20 @@ class BoxPreflightTest(OnCase, unittest.TestCase):
                     {"tail": ["claude", "--help"], "stdout": help_text},
                 ]
                 self.box(name, run=answers)
-                code, out, err = self.run_steps("--once")
+                with mock.patch("driver.containers.suffix", return_value="U"):
+                    code, out, err = self.run_steps("--once")
                 self.assertEqual(code, 2)
                 self.assertEqual(out, "")
                 self.assertEqual(err.splitlines(), [line])
                 self.assertFalse(self.claude_ran())
                 calls = docker_calls(self.folder / "docker")
-                self.assertIn(["run", "--rm", "img:1", "claude", "--version"], calls)
-                self.assertIn(["run", "--rm", "img:1", "claude", "--help"], calls)
+                self.assertIn(
+                    ["run", "--rm", "--name", "driver-claude-U", "img:1", "claude", "--version"],
+                    calls,
+                )
+                self.assertIn(
+                    ["run", "--rm", "--name", "driver-claude-U", "img:1", "claude", "--help"], calls
+                )
 
     def test_on_live_check_reads_the_image(self):
         answers = [
