@@ -60,8 +60,10 @@ def refuse(lines):  # exit-2 lines go to stderr, as the preflight's do
     return 2
 
 
-def outcome(out, returncode, session, project, gh, sentence):
+def outcome(out, returncode, session, project, gh, sentence, since=None, record=None):
     # Returns (line, code): the first rule that applies to the session's stdout, as the spec's table.
+    # since is the session's start line's at: a pull request of the step merged at or after it is the
+    # session's, and record, when given, keeps its number as "merged", so that no check is waited on.
     data = stream.result(out)
     if data is None:
         return (
@@ -78,9 +80,11 @@ def outcome(out, returncode, session, project, gh, sentence):
         if lines and lines[-1].startswith("PARK:"):
             rest = lines[-1][len("PARK:") :].strip()
             return f"park: the session parked: {rest} (session `{session}`)", 1
-    prs, reason = github.step_prs(project, gh, sentence)
+    prs, reason = github.step_prs(project, gh, sentence, since)
     if reason:
         return reason, 2
+    if len(prs) == 1 and prs[0].get("mergedAt") and record is not None:
+        record["merged"] = prs[0]["number"]
     if len(prs) == 1:
         return f"opened: #{prs[0]['number']} from `{prs[0]['headRefName']}`", 0
     if not prs:
@@ -366,7 +370,8 @@ def run_session(command, prompt, args, project, number, record):
 
 
 # kind is "start", "running" (a live session), "wait", "park" or "end"; ready() says which, and why.
-Ready = namedtuple("Ready", "kind line code sentence open_list")
+# drift is the one ready() decided from when it read the kit again after the tree moved, else None.
+Ready = namedtuple("Ready", "kind line code sentence open_list drift", defaults=(None,))
 
 
 def say(line, code):
@@ -608,23 +613,47 @@ def ready(args, project, read_facts, drift, boxed=False):
     # Read before decide, so that every park below can name the step it parked on.
     sentence = drift["now"]["next_step"]
 
-    def parked_on(line):
-        return Ready("park", line, 1, sentence, open_list)
+    # The drift read again after the tree moved, which every Ready below carries; None with no read.
+    fresh = None
 
-    # Row 4: only the maintainer's own pull requests hold the step, and while one is open the
-    # tree is not touched. No open pull request, no read.
-    if drift["now"]["open_prs"]:
-        numbers, line = github.mine(project, args.gh)
-        if line:
-            return Ready("end", line, 2, sentence, open_list)
-        kept = [pr for pr in drift["now"]["open_prs"] if pr["number"] in numbers]
-        drift = {**drift, "now": {**drift["now"], "open_prs": kept}}
+    def parked_on(line):
+        return Ready("park", line, 1, sentence, open_list, fresh)
+
+    def own(drift):
+        # Row 4: only the maintainer's own pull requests hold the step, and while one is open the
+        # tree is not touched. No open pull request, no read. Returns (drift, None), or (None, a
+        # Ready that ends the run).
+        if drift["now"]["open_prs"]:
+            numbers, line = github.mine(project, args.gh)
+            if line:
+                return None, Ready("end", line, 2, sentence, open_list)
+            kept = [pr for pr in drift["now"]["open_prs"] if pr["number"] in numbers]
+            drift = {**drift, "now": {**drift["now"], "open_prs": kept}}
+        return drift, None
+
+    drift, ended = own(drift)
+    if ended:
+        return ended
     if not drift["now"]["open_prs"]:
         moved, line = tree.to_main(project, facts, classify(sentence))
         if line:
             return parked_on(line)
         if moved:
-            facts = read_facts(project)
+            # The facts first, as before: the kit's read takes minutes in the box, and a merge that
+            # lands meanwhile must not make decide() park on facts read after it.
+            before, facts = facts, read_facts(project)
+            # to_main also says moved when it only fetched, on a step's branch not merged: then
+            # nothing moved, decide() parks, and the kit is not read again.
+            if (facts.branch, facts.main) != (before.branch, before.main):
+                # The step is main's, as it stands after the move: its spec is read again.
+                lines, drift = kit_lines(project)
+                if lines:
+                    return Ready("end", "\n".join(lines), 2, sentence, open_list)
+                sentence = drift["now"]["next_step"]
+                drift, ended = own(drift)
+                if ended:
+                    return ended
+                fresh = drift
     action = decide(drift, facts)
     # A phase's end is answered by a closed parked issue of its exact title (decide's `answered`), or
     # by a chain record of level 3: a phase end chained once runs no second audit.
@@ -638,7 +667,7 @@ def ready(args, project, read_facts, drift, boxed=False):
     if action.kind != "start":
         if action.kind == "park":
             return parked_on(action.line)
-        return Ready("wait", action.line, 0, sentence, open_list)
+        return Ready("wait", action.line, 0, sentence, open_list, fresh)
     line = github.evidence_line(project, args.gh, facts.origin_main)
     if line:
         if line.startswith("park:"):
@@ -664,7 +693,7 @@ def ready(args, project, read_facts, drift, boxed=False):
     for line in lines:
         if line not in answered:
             return parked_on(line)
-    return Ready("start", None, 0, sentence, open_list)
+    return Ready("start", None, 0, sentence, open_list, fresh)
 
 
 def stopped(args, project, step, report=None, session=None):
@@ -775,7 +804,7 @@ def begin(args, home, project, config, step, session, level=None, phase=None):
         version = livecheck.version(*image_claude(args.docker, image))
     else:
         version = livecheck.version(path)
-    runlog.start(
+    record["at"] = runlog.start(
         args.state,
         sentence,
         classify(sentence).prefix,
@@ -912,7 +941,16 @@ def usage_limit(command, args, project, record, out, reset):
     if limit_reset(session, transcripts(args, record)) is not None:
         line, code = f"park: the usage limit was reached (session `{session}`)", 1
     else:
-        line, code = outcome(out, returncode, session, project, args.gh, record["step"])
+        line, code = outcome(
+            out,
+            returncode,
+            session,
+            project,
+            args.gh,
+            record["step"],
+            since=record.get("at"),
+            record=record,
+        )
     say(line, code)
     write_end(args.state, session, line, out)
     return line, code
@@ -937,7 +975,16 @@ def one_session(command, prompt, args, project, record):
     reset = limit_reset(record["session"], transcripts(args, record))
     if reset is not None:
         return usage_limit(command, args, project, record, out, reset)
-    line, code = outcome(out, returncode, record["session"], project, args.gh, record["step"])
+    line, code = outcome(
+        out,
+        returncode,
+        record["session"],
+        project,
+        args.gh,
+        record["step"],
+        since=record.get("at"),
+        record=record,
+    )
     say(line, code)
     write_end(args.state, record["session"], line, out)
     return line, code

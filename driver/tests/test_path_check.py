@@ -176,7 +176,9 @@ class PathCheckTest(unittest.TestCase):
     def test_failed_read_merges_nothing(self):
         # C20.6: a files call that fails or gives no list ends the wait as a failed read, and 3000 rows
         # park unless a gated path parks first; no merge is asked in any. The number of reads is not
-        # compared: with 0 minutes the wait ends on its first or its second read.
+        # compared: with 0 minutes the wait ends on its first or its second read (the Windows clock may
+        # not move between two reads), so the second view is open too: a closed pull request's files
+        # are no longer read, and its park would end the wait before the failed read could.
         gated_last = rows_of([f"src/f{i:04d}.py" for i in range(2999)] + ["plan.md"])
         cases = [
             ({"code": 1, "out": ""}, (EXITED_1, 2, {})),
@@ -189,7 +191,7 @@ class PathCheckTest(unittest.TestCase):
         ]
         found, expected = [], []
         for answer, want in cases:
-            views = [view("OPEN", head=HEAD), view("CLOSED", head=HEAD)]
+            views = [view("OPEN", head=HEAD), view("OPEN", head=HEAD), view("CLOSED", head=HEAD)]
             line, code, keys, case = self.direct(views, {files_path(12): answer}, wait_minutes=0)
             found.append((line, code, keys, case.gh_of("pr", "merge")))
             expected.append((*want, []))

@@ -99,7 +99,16 @@ def fix(args, project, number, record, command, prompt, used):
     if halted:
         return halted, 1
     out = stdout.decode("utf-8", errors="replace")
-    line, code = once.outcome(out, returncode, session, project, args.gh, record["step"])
+    line, code = once.outcome(
+        out,
+        returncode,
+        session,
+        project,
+        args.gh,
+        record["step"],
+        since=record.get("at"),
+        record=record,
+    )
     once.write_end(args.state, session, line, out)
     return line, code
 
@@ -146,6 +155,9 @@ def wait_pr(args, project, number, record, command=None):
             number = int(re.match(r"opened: #(\d+)", line).group(1))
             record["pr"] = number
             runlog.wait(args.state, number)
+            # Merged during the fix: gh pr checks may say pending on it for ever.
+            if record.get("merged") == number:
+                return None, 0
         sleep(args.poll)
 
 
@@ -230,6 +242,9 @@ def wait_reviewed(args, home, project, number, record, command, config):
         print(line, flush=True)
         record["pr"] = int(re.match(r"opened: #(\d+)", line).group(1))
         number = record["pr"]
+        # Merged during the fix: nothing is left to review, and its checks may stay pending.
+        if record.get("merged") == number:
+            return None, 0
 
 
 # to_main keeps off a project with a branch of the step it is given. The step that just merged still
@@ -342,16 +357,28 @@ def wait_merge(
     # in force by one, from a level it lowers from.
     heads, keys, asked = [], {}, []
 
+    def merged(head):
+        # The merge is in the run log; the wait ends and main is pulled.
+        changed = None if head is None or heads[0] is None else head != heads[0]
+        runlog.merged(args.state, number, head, changed, "driver" if True in asked else None)
+        return (None, 0), None
+
     def read():
         # The paths come from pr_files, every file and a rename's old path; pr_state's are not read.
+        # The state comes first: a pull request merged or closed is not path-checked, as the check
+        # can no longer stop it, and its files are not read.
         state, _, _, body, reason, head = github.pr_state(project, args.gh, number)
-        if reason is None:
+        if reason is None and state not in ("MERGED", "CLOSED"):
             paths, reason, capped = github.pr_files(project, args.gh, number)
         if reason:
             return None, reason
         # The head of the first successful read is kept: a commit pushed after the green changes it.
         if not heads:
             heads.append(head)
+        if state == "CLOSED":
+            return (f"park: #{number} was closed without a merge", 1), None
+        if state == "MERGED":
+            return merged(head)
         line = gated(paths, body, human_only, number)
         if line is None and capped:
             line = f"park: #{number} has {github.FILES_MOST} files or more: the path check cannot read them all"
@@ -360,8 +387,6 @@ def wait_merge(
             if head is not None:
                 keys["head"] = head
             return (line, 1), None
-        if state == "CLOSED":
-            return (f"park: #{number} was closed without a merge", 1), None
         if level2 is not None and state == "OPEN" and not asked:
             ended = level_2_merge(args, project, number, level2, asked, head)
             if ended is not None:
@@ -375,10 +400,7 @@ def wait_merge(
                 state, _, _, _, again, head = github.pr_state(project, args.gh, number)
                 if again or state != "MERGED":
                     return (f"park: the merge of #{number} failed: {failed}", 1), None
-        if state == "MERGED":
-            changed = None if head is None or heads[0] is None else head != heads[0]
-            runlog.merged(args.state, number, head, changed, "driver" if True in asked else None)
-            return (None, 0), None
+                return merged(head)
         return None, None
 
     line, code = poll(args, project, record, read)
@@ -624,6 +646,13 @@ def steps(args, home, project, read_facts, config):
             return end(line, 2) if record is not None else once.refuse([line])
         step = once.ready(args, project, read_facts, drift, "container_image" in config)
         open_list = step.open_list
+        if step.drift is not None and step.drift is not drift:
+            # ready() moved the tree to main and read its spec again: the escapes are read on it too,
+            # and it is the drift the rest of this step and the next pass start from.
+            in_force, line = read_escapes(args, config, step.drift, in_force)
+            drift = step.drift
+            if line:
+                return end(line, 2) if record is not None else once.refuse([line])
         if step.kind == "running":
             # Row 2: said once. Each poll reads the table again; row 1 or the row below ends it.
             if step.line != shown:
@@ -725,7 +754,12 @@ def steps(args, home, project, read_facts, config):
             if code != 0 or driver_home.check(home, started)[1]:
                 return once.finish(args, home, project, started, record, line, code, open_list)
             record["pr"] = int(re.match(r"opened: #(\d+)", line).group(1))
-            if reviewing(config):
+            if record.get("merged") == record["pr"]:
+                # Merged before its session ended: no checks to wait on and nothing to review. The
+                # wait line still names it, so a run that ends before the merge line is written does.
+                runlog.wait(args.state, record["pr"])
+                line, code = None, 0
+            elif reviewing(config):
                 line, code = wait_reviewed(
                     args, home, project, record["pr"], record, command, config
                 )

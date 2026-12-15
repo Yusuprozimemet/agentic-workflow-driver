@@ -281,7 +281,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Evidence: `MergeWaitTest.test_merged_pulled_evidence_waited`, `MergeWaitTest.test_closed_parks`, `MergeWaitTest.test_evidence_failed_parks`, `MergeWaitTest.test_evidence_unfinished_parks` (#70).
       seen red: python -m unittest tests.test_merge_wait on main → FAILED (errors=22) (#70)
       broken: a closed pull request counts as merged → AssertionError: Tuples differ: (None, 0) != ('park: #12 was closed without a merge', 1) (#70)
-      broken: the merged step's own branch keeps main from being pulled → AssertionError: Lists differ: [] != [['fetch', 'origin'], ['switch', 'main'], ['merge', '--ff-only', 'origin/main']] (#70)
+      broken: the merged step's own branch keeps main from being pulled → AssertionError: Lists differ: [['merge-base', '--is-ancestor', 'HEAD', 'ma[77 chars]in']] != [['fetch', 'origin'], ['switch', 'main'], ['[31 chars]in']] (#382)
       broken: main is not pulled after the merge → AssertionError: Lists differ: [] != [['fetch', 'origin'], ['switch', 'main'], ['merge', '--ff-only', 'origin/main']] (#70)
       broken: the evidence is read for another commit → AssertionError: False is not true : another commit read (#70)
       broken: a failed evidence run counts as green → AssertionError: Tuples differ: (None, 0) != ('park: the evidence run on `<head>` ended `failure`', 1) (#70)
