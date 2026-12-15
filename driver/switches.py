@@ -1,8 +1,9 @@
 """halt, clear, raise and off, the switches a person pulls with run-steps.py; halt, clear and raise
 also write the switch log (switchlog.py). halt writes <state>/halt and,
 when the lock names a live driver, kills that process's tree; it also kills a session the run log
-names as still alive, and the container the run log names for a session. Then it reports on the
-run's issue from <state>/run.json. clear removes the halt file and a stale lock, and refuses while a
+names as still alive, the container the run log names for a session, and each helper container
+recorded in <state>/containers/. Only after every kill does it report on the run's issue from
+<state>/run.json. clear removes the halt file and a stale lock, and refuses while a
 driver lives. raise lifts a lowered level back to driver.json's. off closes the project's open
 "Driver run" issues, so the run ends after its current step. Each prints its lines and returns its exit code; none starts anything."""
 
@@ -28,7 +29,8 @@ def halt(state, docker="docker", home=None):
     session, pid, reason = runlog.live_session(state)
     if reason:
         print(f"halt: {reason}; no session was looked for")
-    code, reported, found = 0, False, False
+    # The report is owed by either kill, and made once, after every container is killed (C22.13).
+    code, owed, found = 0, False, False
     if os.path.exists(lock.path(state)):
         held = lock.read(state)
         if held is None:
@@ -38,16 +40,33 @@ def halt(state, docker="docker", home=None):
             found = True
             code = kill(held[0])
             if code == 0:
-                _report(state, docker, home)
-                reported = True
+                owed = True
     # Alive after the lock's kill means it was outside that tree; one the kill ended is not read.
     tried = session is not None and runlog.live_session(state)[:2] == (session, pid)
-    if tried and kill_session(session, pid) and not reported:
-        _report(state, docker, home)
+    if tried and kill_session(session, pid):
+        owed = True
     # A container outlives the docker client that ran it, so the one the log names is killed too.
     container_session, name = runlog.live_container(state)
     if name and _kill_container(docker, container_session, name):
         found = True
+    # Each helper running records its name in <state>/containers/. A record whose container is
+    # killed or gone is removed; one whose kill failed stays, for the next halt.
+    helpers = os.path.join(state, "containers")
+    if os.path.isdir(helpers):
+        for helper in sorted(os.listdir(helpers)):
+            record = os.path.join(helpers, helper)
+            if not os.path.isfile(record):
+                continue
+            killed = _kill_container(docker, None, helper)
+            if killed is not None:
+                try:
+                    os.remove(record)
+                except OSError:
+                    pass  # the helper's own run may remove it first
+            if killed:
+                found = True
+    if owed:
+        _report(state, docker, home)
     # Written after the kills. The session named is the one alive before them: the lock's kill ends it
     # too, and then tried is false, though this halt stopped it.
     switchlog.append(state, "halt", why="run-steps.py halt", session=session)
@@ -114,22 +133,24 @@ def kill_session(session, pid):
 
 
 def _kill_container(docker, session, name):
-    # True when the container is killed. One already gone is not said, since the session ended by
-    # itself; a failure is said, and changes no exit code: the halt file stands.
+    # True when the container is killed; False when it was already gone, not said, since it ended
+    # by itself; None when the kill failed or ran past its bound, said, and changing no exit code:
+    # the halt file stands. A helper has no session, and its line names none.
     try:
         done = once.kill_container(docker, name)
     except OSError as exc:
         reason = exc.strerror or str(exc)
     else:
         if done.returncode == 0:
-            print(f"halt: set; killed container `{name}` of session `{session}`")
+            of = f" of session `{session}`" if session is not None else ""
+            print(f"halt: set; killed container `{name}`{of}")
             return True
         if "No such container" in done.stderr:
             return False
         lines = [line.strip() for line in done.stderr.splitlines() if line.strip()]
         reason = lines[-1] if lines else f"docker exited {done.returncode}"
     print(f"halt: set; could not kill container `{name}`: {reason}")
-    return False
+    return None
 
 
 def _report(state, docker, home):
@@ -157,12 +178,14 @@ def _report(state, docker, home):
             record["container_secrets"],
             record["project"],
             home or os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            state=state,
         )
     else:
         where = contextlib.nullcontext()
     with where:
+        gh = record["gh"]
         reason = issues.close(
-            record["project"], record["gh"], number, issues.report(record["project"], record)
+            record["project"], gh, number, issues.report(record["project"], record), timeout=10
         )
     if reason is None:
         print(f"halt: reported on #{number}")

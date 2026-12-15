@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -31,6 +32,12 @@ DRIFT_LINE = (
 )
 # A kill that never ends by itself: nothing kills `nobody`, so the fake waits its 30 s.
 HUNG_KILL = {"until_kill": "nobody"}
+# docker's answer to the kill of a container that has already gone.
+GONE = {
+    "stderr": "Error response from daemon: cannot kill container: driver-git-gone: "
+    "No such container: driver-git-gone\n",
+    "code": 1,
+}
 # Appended to the boxed --once's spec-drift.py: whether its record file is there while it runs.
 MARKER = """
 import os
@@ -307,6 +314,65 @@ class KillBoundTest(unittest.TestCase):
                 ],
                 True,
             ),
+        )
+
+
+class HaltHelperTest(unittest.TestCase):
+    def test_halt_kills_a_helper(self):
+        # C22.12: halt kills a helper the run log does not name, found by its record file, and
+        # removes the record of one already gone with no line.
+        boxgit = importlib.import_module("driver.boxgit")
+        preflight = importlib.import_module("driver.preflight")
+        root = scratch(self)
+        project = make_project(root)
+        folder, secrets, home = boxed(root)
+        run = [{"tail": ["--cache", "/out/cache.json"], "until_kill": "driver-drift-U"}]
+        docker = fake_docker(folder, run=run)
+        state = root / "state"
+        command = [sys.executable, str(ROOT / "run-steps.py"), "halt", "--state", str(state)]
+        command += ["--docker", docker]
+        with (
+            mock.patch("driver.containers.suffix", return_value="U"),
+            boxgit.held(docker, "img:1", str(secrets), str(project), str(home), state=state),
+        ):
+            thread = threading.Thread(target=preflight.run_drift, args=(project,), daemon=True)
+            thread.start()
+            self.addCleanup(thread.join, 40)
+            record = state / "containers" / "driver-drift-U"
+            deadline = time.monotonic() + 10
+            while not record.exists() and time.monotonic() < deadline:
+                time.sleep(0.05)
+            if not record.exists():
+                self.fail("the drift's record file was never written")
+            done = subprocess.run(command, check=False, capture_output=True, text=True, timeout=60)
+            left = records(state)
+            thread.join(timeout=40)
+
+        same(
+            self,
+            (
+                ["kill", "driver-drift-U"] in docker_calls(folder),
+                "halt: set; killed container `driver-drift-U`" in done.stdout.splitlines(),
+                left == [],
+            ),
+            (True, True, True),
+        )
+
+        # A record left for a container that is gone: removed, with no line of its own.
+        gone = root / "gone"
+        (gone / "containers").mkdir(parents=True)
+        (gone / "containers" / "driver-git-gone").write_bytes(b"")
+        (root / "docker-gone").mkdir()
+        docker_gone = fake_docker(root / "docker-gone", kills={"driver-git-gone": GONE})
+        command = [sys.executable, str(ROOT / "run-steps.py"), "halt", "--state", str(gone)]
+        command += ["--docker", docker_gone]
+        done = subprocess.run(command, check=False, capture_output=True, text=True, timeout=60)
+        calls = docker_calls(root / "docker-gone")
+
+        same(
+            self,
+            (done.stdout.splitlines(), records(gone), ["kill", "driver-git-gone"] in calls),
+            (["halt: set; no driver is running"], [], True),
         )
 
 
