@@ -302,7 +302,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Evidence: `LevelMergeTest.test_merge_fails_parks` and `LevelMergeTest.test_merge_fails_but_merged` pass on `main` at `dc837ec` (#256).
       seen red: python -m unittest tests.test_level_2_merge.LevelMergeTest.test_merge_fails_parks on main → AssertionError: differs: 0 (#256)
       seen red: python -m unittest tests.test_level_2_merge.LevelMergeTest.test_merge_fails_but_merged on main → AssertionError: differs: 2 (#256)
-      broken: a failed level 2 merge left unread → AssertionError: differs: 0 (#256)
+      broken: a failed level 2 merge left unread → AssertionError: differs: 0, 2 (#382)
       broken: a failed level 2 merge parked though merged → AssertionError: differs: 0, 2 (#256)
 - [x] C13.14 **new** — `rules/session.md` is its text at `5d4f1b5` with one line added after the
       line that begins "- You never merge": "- Before running the project's tests, install the
