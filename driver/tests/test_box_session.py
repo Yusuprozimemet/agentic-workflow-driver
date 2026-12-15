@@ -134,7 +134,8 @@ class BoxSessionTest(OnCase, unittest.TestCase):
         # C10.15: the session is one docker run named driver-<session>, with claude -p's flags and the
         # container's settings and rules; the run log's start and pid lines end with its name.
         self.box("session", run=[{"tail": ["--session-id", U], "stdout": result(U)}])
-        with mock.patch("uuid.uuid4", return_value=uuid.UUID(U)):
+        helpers = mock.patch("driver.containers.suffix", return_value="U")
+        with mock.patch("uuid.uuid4", return_value=uuid.UUID(U)), helpers:
             code, out, _ = self.run_steps("--once")
         inner = [
             "claude",
@@ -173,7 +174,18 @@ class BoxSessionTest(OnCase, unittest.TestCase):
         log = [record for record in self.run_log() if record.get("event") in ("start", "pid")]
         self.assertEqual(
             (code, OPENED in out.splitlines(), self.sessions(), self.names()),
-            (0, True, [], ["driver-probe-<uuid>", "driver-<uuid>"]),
+            (
+                0,
+                True,
+                [],
+                [
+                    "driver-claude-U",
+                    "driver-claude-U",
+                    "driver-probe-<uuid>",
+                    "driver-claude-U",
+                    "driver-<uuid>",
+                ],
+            ),
         )
         self.assertEqual(self.named(f"driver-{U}"), [[self.plain(arg) for arg in command[1:]]])
         self.assertEqual(

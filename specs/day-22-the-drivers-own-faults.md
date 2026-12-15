@@ -542,7 +542,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       gitlab case is `True`: `differs: 2`.
       Plan: P08 "the driver never drives its own repository"
 
-- [ ] C22.22 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
+- [x] C22.22 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
       `driver/decide.py`, `driver/home.py`, `driver/settings.py`, `driver/tests/test_once.py`,
       `driver/tests/test_status.py`, `driver/tests/test_status_trial.py`,
       `driver/tests/test_trial_record.py`, `driver/tests/test_trial_ten.py`,

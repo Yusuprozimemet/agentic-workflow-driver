@@ -35,6 +35,7 @@ from pathlib import Path
 from driver import (
     box,
     boxgit,
+    containers,
     github,
     hostgit,
     issues,
@@ -226,8 +227,9 @@ def descendants(pid):
 
 
 def kill_container(docker, name):
-    # The container is killed by its name; the result says whether docker did it.
-    return subprocess.run([docker, "kill", name], capture_output=True, text=True, check=False)
+    # The container is killed by its name; the result says whether docker did it. The kill is
+    # bounded at containers.KILL_SECONDS: past it, code None and the stderr says so.
+    return containers.kill(docker, name)
 
 
 def end_container(proc, docker, name):
@@ -389,7 +391,9 @@ def preflight(args, project, config):
         image = config["container_image"]
         line = box_line(args.docker, image, config["container_secrets"])
         first = (
-            [line] if line else cli_lines("the image's claude", image_claude(args.docker, image))
+            [line]
+            if line
+            else cli_lines("the image's claude", image_claude(args.docker, image, args.state))
         )
         if first:
             return None, refuse(first)
@@ -469,6 +473,7 @@ def run(args, home, read_facts, body=None):
             config["container_secrets"],
             project,
             home,
+            state=args.state,
         )
     else:
         where = contextlib.nullcontext()
@@ -801,7 +806,7 @@ def begin(args, home, project, config, step, session, level=None, phase=None):
         image = config["container_image"]
         record["container"] = f"driver-{session}"
         driver_settings.write(args.state, home, inside=True)
-        version = livecheck.version(*image_claude(args.docker, image))
+        version = livecheck.version(*image_claude(args.docker, image, args.state))
     else:
         version = livecheck.version(path)
     record["at"] = runlog.start(

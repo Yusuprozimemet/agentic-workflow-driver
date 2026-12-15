@@ -624,7 +624,12 @@ class ReviewBoxTest(ReviewCase, unittest.TestCase):
         with mock.patch("uuid.uuid4", side_effect=uuids().__next__):
             code, _, _ = self.run_steps("on")
         # The image's probe is named too; the step's run and the reviewer's are the two that count here.
-        names = [name.replace(R, "<uuid>") for name in self.names() if "-probe-" not in name]
+        helpers = ("-probe-", "driver-drift-", "driver-git-", "driver-claude-")
+        names = [
+            name.replace(R, "<uuid>")
+            for name in self.names()
+            if not any(h in name for h in helpers)
+        ]
         reviewer_runs = self.named(f"driver-{R}")
         run = [arg.replace(R, "<uuid>") for arg in reviewer_runs[0]] if reviewer_runs else []
         same(

@@ -108,7 +108,9 @@ def run(args, home, project, config, record, reason):
     agents_path = agents(args.state, text, inside=boxed)
     settings_path = driver_settings.review(args.state, home, inside=boxed)
     if boxed:
-        version = livecheck.version(*image_claude(args.docker, config["container_image"]))
+        version = livecheck.version(
+            *image_claude(args.docker, config["container_image"], args.state)
+        )
     else:
         version = livecheck.version(shutil.which(args.claude))
     runlog.start(

@@ -1,7 +1,8 @@
 """The checks run before a dry run or a session: the project's kit (spec-drift.py, pr-names.py,
 evidence.yml and the fields of spec-drift.py's JSON), the remote origin, and the Claude Code CLI
 (`--version` and `--help` only), and Docker, the image and the secrets file of a container. Each
-check returns the lines of what is missing, none when nothing is."""
+check returns the lines of what is missing, none when nothing is. The image's claude and the boxed
+reads run as containers named, recorded and bounded by driver.containers (Day 22)."""
 
 import json
 import os
@@ -12,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from driver import boxgit
+from driver import boxgit, containers
 
 # How every command runs: its output read as UTF-8 text; each caller checks its exit code.
 READ = {"capture_output": True, "text": True, "encoding": "utf-8"}
@@ -43,7 +44,9 @@ def git(project, *args):
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     command = [*boxgit.prefix(project), *args]
     try:
-        return subprocess.run(command, check=False, cwd=project, env=env, **READ)
+        return boxgit.run(
+            boxgit.prefix(project), args, containers.BOUND_SECONDS, cwd=project, env=env, **READ
+        )
     except OSError:
         if boxgit.current is None:
             raise
@@ -87,17 +90,30 @@ def run_drift(project):
         cache = Path(tmp) / "cache.json"
         boxed = boxgit.current is not None
         if boxed:
-            cmd = drift_in_box(project, tmp)
+            name = containers.name("drift")
+            cmd = containers.named(drift_in_box(project, tmp), name)
         else:
             cmd = [sys.executable, str(script), "--out", str(out), "--cache", str(cache)]
         # Its output is not read for anything, so a bad byte in it is replaced, not fatal.
         try:
-            done = subprocess.run(cmd, check=False, cwd=project, **CLI)
+            if boxed:
+                state = boxgit.current.state
+                done = containers.run(
+                    cmd, containers.DRIFT_SECONDS, state=state, cwd=project, **CLI
+                )
+            else:
+                done = subprocess.run(cmd, check=False, cwd=project, **CLI)
         except OSError:
             # Only boxed: a docker that cannot start, which box_line refuses first (C21.8).
             if not boxed:
                 raise
             done = subprocess.CompletedProcess(cmd, 127, "", "")
+        if done.returncode is None:
+            seconds = containers.DRIFT_SECONDS
+            return None, (
+                f"cannot read the project: scripts/spec-drift.py in `{name}` ran past {seconds} s, "
+                "killed"
+            )
         if done.returncode != 0:
             code = done.returncode
             return None, f"cannot read the project: scripts/spec-drift.py exited {code}"
@@ -202,7 +218,7 @@ def cli_lines(program, command=None):
             return [f"cannot run a session: {program} is not found"]
         command = [path]
     lines = []
-    done = subprocess.run([*command, "--version"], check=False, **CLI)
+    done = containers.run([*command, "--version"], containers.BOUND_SECONDS, **CLI)
     found = re.match(r"(\d+)\.(\d+)\.(\d+)", done.stdout.lstrip()) if done.returncode == 0 else None
     if found is None:
         lines.append(f"cannot run a session: {program} --version printed no version")
@@ -213,7 +229,7 @@ def cli_lines(program, command=None):
             f"cannot run a session: Claude Code {version} is older than {oldest}, "
             "the oldest the driver was checked on"
         )
-    done = subprocess.run([*command, "--help"], check=False, **CLI)
+    done = containers.run([*command, "--help"], containers.BOUND_SECONDS, **CLI)
     lines += [
         f"cannot run a session: {program} --help lists no {flag}"
         for flag in FLAGS
@@ -222,9 +238,14 @@ def cli_lines(program, command=None):
     return lines
 
 
-def image_claude(docker, image):
-    # The image's claude runs in a container of its own, so the version checked is the image's.
-    return [shutil.which(docker) or docker, "run", "--rm", image, "claude"]
+def image_claude(docker, image, state=None):
+    # The image's claude runs in a container of its own, so the version checked is the image's. It
+    # is named, and recorded in the state given, else the box's: containers.run reads it by name.
+    name = containers.name("claude")
+    if state is None and boxgit.current is not None:
+        state = boxgit.current.state
+    containers.states[name] = state
+    return [shutil.which(docker) or docker, "run", "--rm", "--name", name, image, "claude"]
 
 
 def box_line(docker, image, secrets):

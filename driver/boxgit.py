@@ -4,7 +4,8 @@ with the project alone mounted, so a hook or a .git/config key a session plants 
 the box, not on the host. Outside it everything is as before Day 21: prefix() is ("git",) and
 nothing runs in a container. held() starts no program; it is set once per run as hostgit.held is,
 so a git call added later is boxed without being told. Boxed, gh runs from home, the driver's own
-folder, with GH_REPO the origin's name, never in the checkout (Track B)."""
+folder, with GH_REPO the origin's name, never in the checkout (Track B). Each boxed git command runs
+as a container of its own name, recorded and bounded by driver.containers (Day 22)."""
 
 import contextlib
 import os
@@ -12,10 +13,12 @@ import re
 import subprocess
 from collections import namedtuple
 
-Box = namedtuple("Box", "docker image secrets project home")
+from driver import containers
+
+Box = namedtuple("Box", "docker image secrets project home state")
 
 # The box while held() is in force; None outside it. home is the driver's own folder, where gh
-# runs once boxed (Track B).
+# runs once boxed (Track B); state the folder that records its helper containers, or None.
 current = None
 # The origin's owner/name, read at the first gh call of a box and kept until held() returns.
 _UNREAD = object()
@@ -23,13 +26,20 @@ _named = _UNREAD
 
 
 @contextlib.contextmanager
-def held(docker, image, secrets, project, home):
+def held(docker, image, secrets, project, home, state=None):
     """Boxes the driver for the block: prefix() and read() run git in the session's image. The box
     in force before is put back when the block returns or raises (C21.2)."""
     global current, _named
     outer = current
     outer_named = _named
-    current = Box(os.fspath(docker), image, os.fspath(secrets), os.fspath(project), os.fspath(home))
+    current = Box(
+        os.fspath(docker),
+        image,
+        os.fspath(secrets),
+        os.fspath(project),
+        os.fspath(home),
+        os.fspath(state) if state is not None else None,
+    )
     _named = _UNREAD
     try:
         yield
@@ -60,11 +70,21 @@ def prefix(project):
     )
 
 
+def run(git, args, seconds, **kwargs):
+    # git with its arguments, as subprocess.run gives it. Boxed, it runs as a container of its own
+    # name, recorded in the box's state and killed past seconds (code None); else as before.
+    if list(git[1:3]) == ["run", "--rm"]:
+        command = containers.named([*git, *args], containers.name("git"))
+        state = current.state if current is not None else None
+        return containers.run(command, seconds, state=state, **kwargs)
+    return subprocess.run([*git, *args], check=False, **kwargs)
+
+
 def read(project, *args):
     # git's output as text, or None when it cannot be started or exits non-zero, as home.git reads.
     try:
-        result = subprocess.run(
-            [*prefix(project), *args], cwd=project, capture_output=True, check=False
+        result = run(
+            prefix(project), args, containers.BOUND_SECONDS, cwd=project, capture_output=True
         )
     except OSError:
         return None

@@ -1,10 +1,12 @@
 """The docker run command a session runs in: the project mounted at /work, the driver's hooks and
 rules mounted read-only, the state folder and its refusals and Claude config mounted. The driver's
-own folder (its .env, driver.json, .git) is never mounted. Plain stdlib: command() returns the list
-and runs nothing; reach() runs the probe in the container before a session starts."""
+own folder (its .env, driver.json, .git) is never mounted. Stdlib and driver.containers: command()
+returns the list and runs nothing; reach() runs the probe in the container before a session starts."""
 
 import os
 import subprocess
+
+from driver import containers
 
 # The probe's inner command, run in the session's container: the folders it checks, in its order.
 # The first three must refuse a write, the last three must allow one (reach()).
@@ -41,7 +43,9 @@ def reach(docker, image, secrets, home, state, project, session):
     run = command(
         docker, image, secrets, home, state, project, f"driver-probe-{session}", PROBE, stdin=False
     )
-    done = subprocess.run(run, capture_output=True, stdin=subprocess.DEVNULL, check=False)
+    done = containers.run(
+        run, containers.BOUND_SECONDS, state=state, capture_output=True, stdin=subprocess.DEVNULL
+    )
     out = done.stdout.decode("utf-8", errors="replace").splitlines()
     err = done.stderr.decode("utf-8", errors="replace").splitlines()
     # A probe that exits non-zero, or prints other than one line per folder, is not believed.
