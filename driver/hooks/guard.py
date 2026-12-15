@@ -66,11 +66,12 @@ def pushes_to_main(command):
 
 def names_folder(folder, command):
     # On Windows the folder's case does not matter; the lookahead keeps "<folder>-old" a
-    # different folder.
+    # different folder, and the lookbehind "src/driver" or "~/driver" another than "/driver".
     flags = re.IGNORECASE if os.name == "nt" else 0
     text = norm(command)
     return any(
-        re.search(re.escape(form) + r"(?![\w.-])", text, flags) for form in folder_forms(folder)
+        re.search(r"(?<![\w.~-])" + re.escape(form) + r"(?![\w.-])", text, flags)
+        for form in folder_forms(folder)
     )
 
 

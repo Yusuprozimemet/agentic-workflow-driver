@@ -15,7 +15,8 @@ def result(text):
     if isinstance(text, bytes):
         text = text.decode("utf-8", errors="replace")
     found = None
-    for line in text.splitlines():
+    # On "\n" only: JSON allows U+2028, U+2029 and U+0085 raw in a string, and splitlines cuts there.
+    for line in text.split("\n"):
         try:
             data = json.loads(line)
         except ValueError:

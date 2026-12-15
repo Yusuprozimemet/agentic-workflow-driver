@@ -240,4 +240,11 @@ def release(state):
     held = read(state)
     # Only this process's lock is ours to remove; a lock naming another pid stays as it is.
     if held is not None and held[0] == os.getpid():
-        os.remove(path(state))
+        for _try in range(REPLACE_TRIES):
+            try:
+                os.remove(path(state))
+                return
+            except PermissionError:
+                # Windows refuses while `status --watch` has the lock open to read it; a lock
+                # left after the last try is taken over by the next start (C07.6).
+                time.sleep(REPLACE_PAUSE)
