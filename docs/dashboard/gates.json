@@ -293,5 +293,5 @@
 {"date":"2026-12-15","day":22,"gate":"evidence replay","runs":1,"replies":2,"context":302315,"output":836,"cost":0.0861},
 {"date":"2026-12-15","day":22,"gate":"hooks","runs":4,"replies":8,"context":325408,"output":1298,"cost":0.2057},
 {"date":"2026-12-15","day":22,"gate":"seen red","runs":8,"replies":16,"context":1542698,"output":19448,"cost":0.936},
-{"date":"2026-12-15","day":22,"gate":"track-reviewer","runs":6,"replies":248,"context":23273554,"output":198745,"cost":12.5045}
+{"date":"2026-12-15","day":22,"gate":"track-reviewer","runs":6,"replies":254,"context":23685471,"output":203983,"cost":12.7263}
 ]
