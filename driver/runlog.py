@@ -59,6 +59,8 @@ def start(
     if container is not None:
         record["container"] = container
     append(state, record)
+    # The caller keeps it: a pull request merged at or after it is the session's.
+    return record["at"]
 
 
 def end(state, session, outcome, cost_usd, denials, refused=None):

@@ -105,30 +105,38 @@ def evidence_line(project, gh, sha):
     return None
 
 
-def step_prs(project, gh, step):
-    # The open pull requests of the step's own branches, by the same rule the driver uses to find
-    # them in decide(). Only the author's pull requests are read: another person's branch is not
-    # the driver's to resume.
-    code, prs = _gh(
-        project,
-        gh,
-        [
-            "pr",
-            "list",
-            "--state",
-            "open",
-            "--author",
-            "@me",
-            "--limit",
-            "100",
-            "--json",
-            "number,headRefName,url",
-        ],
-    )
-    if code != 0 or prs is None:
-        return [], f"cannot read the project: gh pr list exited {code}"
+def step_prs(project, gh, step, since=None):
+    # The pull requests of the step's own branches, by the same rule the driver uses to find them in
+    # decide(): the open ones, and when none is the step's and `since` is given, the ones merged at
+    # or after it, as a session that ends after its pull request merged leaves it. Only the author's
+    # pull requests are read: another person's branch is not the driver's to resume.
     classified = classify(step)
-    mine = [pr for pr in prs if _is_branch_of(classified, pr["headRefName"])]
+    reads = (("open", "number,headRefName,url"), ("merged", "number,headRefName,url,mergedAt"))
+    for state, fields in reads:
+        code, prs = _gh(
+            project,
+            gh,
+            [
+                "pr",
+                "list",
+                "--state",
+                state,
+                "--author",
+                "@me",
+                "--limit",
+                "100",
+                "--json",
+                fields,
+            ],
+        )
+        if code != 0 or prs is None:
+            return [], f"cannot read the project: gh pr list exited {code}"
+        mine = [pr for pr in prs if _is_branch_of(classified, pr["headRefName"])]
+        if state == "merged":
+            # Both are UTC to the second, as runlog.STAMP writes them, so they compare as text.
+            mine = [pr for pr in mine if (pr.get("mergedAt") or "") >= since]
+        if mine or since is None:
+            break
     return sorted(mine, key=lambda pr: pr["number"]), None
 
 

@@ -28,7 +28,10 @@ JOB = "https://github.com/me/project/actions/runs/11/job/22"
 # lists `checks`, `views`, `logs` and `run_steps` in fake.json, each entry `{"code": n, "out": ...}`
 # (a string printed as it is, anything else as JSON), one per call, the last repeated. An answer's
 # `closes` lists the issue numbers it closes when it is given, so that a test can close the run's
-# issue at an exact call. `pr_code` fails every `pr list` call, as `issue_code` does its calls. An
+# issue at an exact call. `pr_code` fails every `pr list` call, as `issue_code` does its calls. A
+# `pr list` with `--state` lists the entries of that state (`OPEN` when an entry has none), case
+# ignored, and one with `--json` keeps only the fields it names, as gh does: a read that forgets a
+# field it needs fails here as it would live. `author` is never printed. An
 # answer's `err` is written to stderr when it has one. `comment_id` is the number that
 # `issue comment` prints after `#issuecomment-` (1 when not given), and `comment_code` fails
 # every `issue comment` and `api` call when it is not 0. `pr comment` prints
@@ -104,7 +107,14 @@ if args[:2] == ["pr", "list"]:
     prs = spec["prs"]
     if "--author" in args and args[args.index("--author") + 1] == "@me":
         prs = [pr for pr in prs if pr.get("author") == "me"]
-    print(json.dumps([{k: v for k, v in pr.items() if k != "author"} for pr in prs]))
+    if "--state" in args:
+        asked = args[args.index("--state") + 1].upper()
+        prs = [pr for pr in prs if pr.get("state", "OPEN").upper() == asked]
+    rows = [{k: v for k, v in pr.items() if k != "author"} for pr in prs]
+    if "--json" in args:
+        fields = args[args.index("--json") + 1].split(",")
+        rows = [{k: v for k, v in row.items() if k in fields} for row in rows]
+    print(json.dumps(rows))
     sys.exit(0)
 if args[:2] == ["issue", "list"]:
     issues = spec["issues"]
