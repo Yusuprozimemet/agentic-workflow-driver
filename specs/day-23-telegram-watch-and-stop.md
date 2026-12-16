@@ -35,7 +35,7 @@ The maintainer chose, when asked at this spec's start (2026-12-16):
 - The main session, with a one-line `python -c` that reads the file and prints no token: the
   bot's `getMe` username; one `/status` sent from the phone seen in `getUpdates` with its
   `chat.id` and `date`; a second `getUpdates` with `offset` one past it returns no update. Each
-  is an `Assumed` line before Track B.
+  is an `Assumed` line before Track B. Done 2026-12-16 (Notes, "Assumed").
 - Done before the spec: gh's answers to a refused token, to no token and with no network, in the
   session's image (Notes, "Assumed").
 
@@ -391,8 +391,15 @@ python tooling/gates/plan-links.py
   it, and 24 hours at most; `sendMessage`'s text is 1 to 4096 characters; a message's `date` is
   Unix seconds; `getUpdates` answers 409 while a webhook is set or another `getUpdates` runs, and
   the offset is the bot's, so a second reader takes the other's commands: the API's
-  documentation (core.telegram.org/bots/api), read 2026-12-16 | not run: the main session runs
-  Track 0's checks before Track B.
+  documentation (core.telegram.org/bots/api), read 2026-12-16; the offset half seen live in
+  Track 0 (next line).
+- **Assumed** — Track 0's live checks, 2026-12-16, by the main session with a script that read
+  the maintainer's file (`C:\Users\HackYourFuture\yusup\driver-secrets\driver.json`, keys
+  `chat_id` and `token`, outside the checkout and any project) and printed no token: `getMe` →
+  `ok` true, username `AgenticDriver_bot`; `getWebhookInfo` → no webhook URL set; `getUpdates`
+  → one update, `update_id` 165048590, `chat.id` 7517198878, text `/status`, `date` 1797450577
+  (2026-12-16T19:49:37Z, Unix seconds); `getUpdates` with `offset` 165048591 → `ok` true, no
+  update, and a plain `getUpdates` after it → no update: the offset acknowledged it.
 - **Assumed** — Python's `urllib.request` errors (`URLError`, `HTTPError`, `TimeoutError`) carry
   no URL in their `str`, so a reason built from them holds no token: the spec-auditor's run on
   Python 3.12.10, 2026-12-16; C23.7's test shows it again.
