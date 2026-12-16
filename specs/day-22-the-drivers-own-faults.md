@@ -966,6 +966,11 @@ python -m unittest driver.tests.test_merge_state
   catchable: Track C · the implementer's `test_review_folders.py` imported `ReviewBoxTest` by name,
   so unittest ran the parent's test twice from it (3 tests a run for 2). Imported by its module
   (#385).
+- **Defect** D22.69 — found: rehearsal · at: rehearsal · cause: implementation · made: Day 22 ·
+  catchable: track-reviewer · same-as: D22.54 · the close's second rehearsal, inside pre-push,
+  failed C22.12's break: it reported `differs: 1, 2`, not the spec's `differs: 0, 1, 2`, as the
+  helper's own run removed its record before `halt` did. The first rehearsal and the full
+  pre-push passed it. CI's replay on the merge can fail the same way.
 - **Hand-off** H22.1 → Day 23: H21.1, a boxed `gh api user` check of the token before a step,
   moved there by the maintainer at this spec's start (2026-12-14).
 - H20.3 (a light area PR, `tooling/counts/driver-runs.py`'s pattern for the 3000-files park) is
