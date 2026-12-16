@@ -44,6 +44,8 @@ SESSION = {"tail": ["--session-id", U], "stdout": box_session.result(U)}
 
 
 class TokenCheckTest(OnCase, unittest.TestCase):
+    # Each check after the exit code is a short fixed value (a bool), so that a break's report is
+    # never cut to "[N chars]" by unittest and reads the same on every machine.
     # The runner and the case builder are borrowed, not inherited: a subclass would run every
     # test of BoxSessionTest again.
     run_steps = preflight.BoxPreflightTest.run_steps
@@ -70,8 +72,13 @@ class TokenCheckTest(OnCase, unittest.TestCase):
         self.assertEqual(code, 2)
         check = ["run", "--rm", "--name", "driver-gh-U", "--env-file", "<secrets>", "img:1", *GH]
         self.assertEqual(
-            (err.splitlines(), self.named("driver-gh-U"), self.names(), self.issue_read()),
-            ([REFUSED_LINE], [check], ["driver-gh-U"], False),
+            (
+                err.splitlines() == [REFUSED_LINE],
+                self.named("driver-gh-U") == [check],
+                self.names() == ["driver-gh-U"],
+                self.issue_read(),
+            ),
+            (True, True, True, False),
         )
 
     def test_no_token_stops_the_run(self):
@@ -83,7 +90,7 @@ class TokenCheckTest(OnCase, unittest.TestCase):
             "cannot start: `gh api user` in the box failed (exit 4): Alternatively, populate the "
             "GH_TOKEN environment variable with a GitHub API authentication token."
         )
-        self.assertEqual((err.splitlines(), self.issue_read()), ([want], False))
+        self.assertEqual((err.splitlines() == [want], self.issue_read()), (True, False))
 
     def test_token_check_bounded(self):
         # C23.2: a check that gives no answer is killed by name past the bound, and --once stops.
@@ -93,14 +100,24 @@ class TokenCheckTest(OnCase, unittest.TestCase):
         self.assertEqual(code, 2)
         killed = ["kill", "driver-gh-U"] in docker_calls(self.folder / "docker")
         want = "cannot start: `gh api user` in the box gave no answer in 1 s"
-        self.assertEqual((err.splitlines(), killed, self.issue_read()), ([want], True, False))
+        self.assertEqual(
+            (err.splitlines() == [want], killed, self.issue_read()), (True, True, False)
+        )
 
     def test_preflight_refuses_the_token(self):
         # C23.2: run-steps.py preflight, boxed, stops on the same line as --once.
         self.box("preflight", run=[REFUSED])
         code, out, err = self.once("preflight")
         self.assertEqual(code, 2)
-        self.assertEqual((out, err.splitlines()), ("", [REFUSED_LINE]))
+        self.assertEqual((out == "", err.splitlines() == [REFUSED_LINE]), (True, True))
+
+    def test_silent_failure_says_so(self):
+        # A failure with no line on stderr still gives a line of its own, with its exit code.
+        self.box("silent", run=[{"tail": GH, "code": 1}, SESSION])
+        code, _, err = self.once()
+        self.assertEqual(code, 2)
+        want = "cannot start: `gh api user` in the box failed (exit 1): no output"
+        self.assertEqual(err.splitlines() == [want], True)
 
     def test_good_token_goes_on(self):
         # C23.2: a token gh accepts lets the session's run follow, as before the check.
@@ -115,7 +132,7 @@ class TokenCheckTest(OnCase, unittest.TestCase):
         # C23.3: without the container keys no token check runs, nor any docker call.
         self.no_docker("unboxed")
         code, _, _ = self.once()
-        self.assertEqual((code, docker_calls(self.folder / "docker")), (0, []))
+        self.assertEqual((code, docker_calls(self.folder / "docker") == []), (0, True))
 
 
 if __name__ == "__main__":
