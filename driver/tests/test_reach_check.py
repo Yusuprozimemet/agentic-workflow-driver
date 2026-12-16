@@ -135,7 +135,7 @@ class ReachCheckTest(OnCase, unittest.TestCase):
                 [
                     name
                     for name, _ in self.run_names()
-                    if not name.startswith((PREFIX, "driver-claude-"))
+                    if not name.startswith((PREFIX, "driver-claude-", "driver-gh-"))
                 ],
                 self.sessions(),
             ),
@@ -188,7 +188,7 @@ class ReachCheckTest(OnCase, unittest.TestCase):
         with mock.patch("uuid.uuid4", side_effect=[uuid.UUID(FIRST), uuid.UUID(SECOND)]):
             code, _, err = self.run_steps("on")
         starts = [record for record in self.run_log() if record.get("event") == "start"]
-        helpers = ("driver-drift-", "driver-git-", "driver-claude-")
+        helpers = ("driver-drift-", "driver-git-", "driver-claude-", "driver-gh-")
         probes = [name for name, _ in self.run_names() if not name.startswith(helpers)]
         # The first probe's uuid is the first session's: the run log's start line names it. Every
         # issue body names that session only, so none was opened or commented for a second one.

@@ -1,8 +1,8 @@
 """Every container the driver starts but the session's own is named and bounded (Day 22, N56): the
-boxed spec-drift.py, each boxed git command, the image's claude and the probe. While one runs, an empty
-file <state>/containers/<name> records it; past its bound it is killed by name, and its caller gets a
-failed result. Standard library only, and no driver module, so that every module that starts a
-container can import it."""
+boxed spec-drift.py, each boxed git command, the image's claude, its `gh api user` and the probe.
+While one runs, an empty file <state>/containers/<name> records it; past its bound it is killed by
+name, and its caller gets a failed result. Standard library only, and no driver module, so that every
+module that starts a container can import it."""
 
 import os
 import secrets

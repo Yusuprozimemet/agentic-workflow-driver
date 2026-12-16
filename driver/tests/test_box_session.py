@@ -179,6 +179,7 @@ class BoxSessionTest(OnCase, unittest.TestCase):
                 True,
                 [],
                 [
+                    "driver-gh-U",
                     "driver-claude-U",
                     "driver-claude-U",
                     "driver-probe-<uuid>",
