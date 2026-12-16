@@ -303,7 +303,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       switched on after the session starts as `test_once_stop.py:32-41`'s `POLL_FAILS` does:
       set from the start, `once.ready` refuses first, `driver/once.py:602-604`) still halts the
       session; the fake server hands out the `/stop` only at a `getUpdates` when the fake gh's
-      `fake.json` holds `issue_code` 1, read at the request, as C23.15 reads the lock, and the answer ends `(no mirror on #N: exit 1)`. A `/stop` in the
+      `fake.json` holds `issue_code` 1, read at the request, as C23.15 reads the lock, and the
+      test's fake claude keeps `issue_code` at 1 until the halt file exists (not `POLL_FAILS`'s
+      2 seconds, so the mirror cannot run after the reset), and the answer ends `(no mirror on #N: exit 1)`. A `/stop` in the
       phase end's audit at a run's first step halts it, with no comment, and the answer ends
       `(no run's issue to mirror on)`. With the fake server's port refused and a `STOP` issue
       open, the session halts on the `STOP` issue as today. Red today: `AssertionError` (the
@@ -317,8 +319,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       broken: `stop_session`'s `why` defaulted to `"Telegram /stop"` → <report recorded in Track C1>
 - [ ] C23.14 **new** — A `/status` during a session is answered with the lines
       `status.report_lines` returns, joined by newlines: the answer holds an `in progress:
-      <step> (session ` line and a `mode: on (pid ` line (the lock is released after the run,
-      `driver/once.py:508, :523`, so `status` then prints `mode: off`), and its lines that do not
+      <step> (session ` line and a `mode: on (pid ` line (the lock is taken at
+      `driver/once.py:508` and released after the run at `:523`, so `status` then prints `mode: off`), and its lines that do not
       depend on the live session (level, halt, the run's issue, parks) equal those of the `run-steps.py status` run on the same
       state folder after the session; it is mirrored as `` Telegram `/status` from the maintainer, sent <date>: answered ``; two
       `/status` in one read give two answers and two comments; the session goes on and ends as
@@ -333,10 +335,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Plan: N54 "a command sent before the run started is dropped"
 - [ ] C23.16 **hold** — `run-steps.py status` prints what it prints today after the split
       (`test_status.py`, `test_status_trial.py`, `test_status_level.py`, frozen, C22.22), and
-      `_report` still exits 2 on `level_reason` (`test_level_in_force.py:150-154`, the only test
+      `_report` still exits 2 on `level_reason` (`test_level_in_force.py:151-154`, the only test
       that bites when it is dropped).
       Plan: none — the PC's `status` is Day 7's and Day 11's; the split serves C23.14.
       broken: `report_lines` drops its refusals line → <report recorded in Track C2>
+      broken: `_report`'s `if level_reason: return 2` dropped → <report recorded in Track C2>
 - [ ] C23.17 **hold** — After a run with a `telegram` file whose token is a known string, in which
       a `/status` was answered and then a `/stop` halted it (both asserted first): no file under
       the state folder, no fake gh call (comment bodies included), no fake docker call and no
@@ -513,6 +516,11 @@ python tooling/gates/plan-links.py
   C23.10's Red today did not say the fake's 30-second give-up exits 1, nor that reading a missing
   halt file raises `FileNotFoundError`; the test checks `exists()` first (fixed in this
   spec-change PR).
+- **Defect** D23.33 — found: auditor · at: recheck · cause: spec · made: Day 23 · catchable: self ·
+  C23.16's new `level_reason` half had no `broken:` line of its own; C23.12's `issue_code`
+  window was `POLL_FAILS`'s 2 seconds, so a late read could mirror after the reset; and two
+  citations were off (`once.py:508` takes the lock, `test_level_in_force.py` starts at 151)
+  (fixed in this spec-change PR).
 - **Hand-off** H23.1 → the maintainer: `once.wait_limit` (`driver/once.py:905-919`) reads only
   the halt file during the usage limit's wait of up to 6 hours: neither a `STOP` issue nor a
   `/stop` stops it there; `halt` at the PC does.
