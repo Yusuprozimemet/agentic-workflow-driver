@@ -52,7 +52,8 @@ The maintainer chose, when asked at this spec's start (2026-12-16):
   - exit not 0 and that line holds `(HTTP 401)`:
     `cannot start: GitHub refuses the token in <secrets>: <that line>`;
   - any other exit not 0 (no `GH_TOKEN` in the file exits 4; no network exits 1, Notes):
-    `` cannot start: `gh api user` in the box failed (exit <n>): <that line> ``;
+    `` cannot start: `gh api user` in the box failed (exit <n>): <that line> ``, `<that line>`
+    being `no output` when stderr holds none;
   - past the bound: the container is killed by name, and
     `` cannot start: `gh api user` in the box gave no answer in <BOUND_SECONDS> s ``.
   No line holds the token: `gh` does not print it, and the secrets file is passed by path.
@@ -212,6 +213,12 @@ the break again with `break.py --record`, and says which in its PR:
 A is independent and lands first. B before C1 and C2: they read with B's client and its fake
 server. C2 after C1: its `/status` is read where C1 reads `/stop`.
 
+A test file imports what its track adds inside its tests, never at its top, and in the form
+that gives the criterion's red: `import driver.telegram` or `from driver.telegram import ...`
+(`from driver import telegram` raises `ImportError` instead), and `status.report_lines` read
+as an attribute of `driver.status` (an `AttributeError` today), not imported by name: `track-red.py` ("Track tests seen red") counts a module that does not
+load as no red at all (D23.35).
+
 ## Acceptance criteria
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
@@ -224,8 +231,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       gh: Bad credentials (HTTP 401)`; the docker calls hold one
       `run --rm --name driver-gh-U --env-file <secrets> <image> gh api user`, no run of the
       session's container follows it, and the fake gh logs no issue read. Red today:
-      `AssertionError: 0 != 2` (the run goes on to the session). Test:
-      `driver/tests/test_token_check.py`.
+      `AssertionError: 0 != 2` (the run goes on to the session). Test: `TokenCheckTest.test_refused_token_stops_the_run` (`driver/tests/test_token_check.py`).
       Plan: none — Hand-off H22.1 (H21.1); no commitment of `plan.md` names a check of the
       session's token.
 - [ ] C23.2 **new** — The same run with the `driver-gh-U` run exiting 4 with stderr ending
@@ -236,7 +242,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `` cannot start: `gh api user` in the box gave no answer in 1 s `` and the docker calls hold
       `kill driver-gh-U`; with exit 0, the session's run follows, as today. `run-steps.py
       preflight` with the 401 answer exits 2 with C23.1's line. Red today:
-      `AssertionError: 0 != 2`. Test: `driver/tests/test_token_check.py`.
+      `AssertionError: 0 != 2`. Test: `TokenCheckTest.test_no_token_stops_the_run`, `TokenCheckTest.test_token_check_bounded`, `TokenCheckTest.test_preflight_refuses_the_token`, `TokenCheckTest.test_silent_failure_says_so` (`driver/tests/test_token_check.py`). The last: an exit 1 with nothing on stderr gives `` cannot start: `gh api user` in the box failed (exit 1): no output ``. `TokenCheckTest.test_good_token_goes_on` holds its last sentence (the session follows) and is green today.
       Plan: none — as C23.1.
 - [ ] C23.3 **hold** — Without `container_image`, a `--once` run makes no `driver-gh-` docker run
       and no docker call at all (`driver/tests/test_token_check.py`, the unboxed case).
@@ -246,33 +252,31 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `cannot start: ` line naming the key and exits 2 before the lock; a file whose JSON lacks
       `token` or holds a `chat_id` that is not an integer prints a line naming that key, and the
       token's text is in no output. Red today: `AssertionError: 0 != 2` (the key is ignored).
-      Test: `driver/tests/test_telegram_config.py`.
+      Test: `TelegramConfigTest.test_bad_key_refused` (`driver/tests/test_telegram_config.py`).
       Plan: N45 "takes commands from the maintainer's own bot"
 - [ ] C23.5 **new** — A `telegram` file that is `container_secrets`, or lies under the project, the
       state folder or `<home>/driver` (a subfolder, and a path spelt with a `..`, included; a
       path spelt in another case, on Windows only, skipped elsewhere), prints `cannot start:
       <path> is inside <folder>, which a session's container mounts` (`<path> is the secrets
       file` for the first) and exits 2 before the lock; a file beside them passes. Red today:
-      `AssertionError: 0 != 2`. Test: `driver/tests/test_telegram_config.py`.
+      `AssertionError: 0 != 2`. Test: `TelegramConfigTest.test_file_in_a_mounted_folder_refused` (`driver/tests/test_telegram_config.py`).
       Plan: N54 "the bot's token is never in the container's secrets file nor in a folder the
       container mounts"
 - [ ] C23.6 **new** — `telegram.read` against the fake server holding updates 10-13 (one from
       another chat, one dated before `since`, `/stop@AgenticDriver_bot`, `/status`) returns
       `[("/stop", d), ("/status", d)]`, asks with no `offset` the first time, writes `14` to
       `<state>/telegram-offset`, and a second read asks with `offset=14` and returns `[]`. Red
-      today: `ModuleNotFoundError: No module named 'driver.telegram'`. Test:
-      `driver/tests/test_telegram.py`.
+      today: `ModuleNotFoundError: No module named 'driver.telegram'` (raised inside the test, which imports `driver.telegram` in its body, not at the file's top: a module that does not load is not red for `track-red.py`). Test: `TelegramReadTest.test_read_keeps_the_chats_commands` (`driver/tests/test_telegram.py`).
       Plan: N54 "a command sent before the run started is dropped"
 - [ ] C23.7 **new** — A read against a refused port, an HTTP 401, a body that is not JSON, one
       with `"ok": false`, and a server that answers after the bound each returns `([], reason)`,
       raises nothing, leaves `<state>/telegram-offset` as it was, and no reason holds the token.
-      Red today: `ModuleNotFoundError: No module named 'driver.telegram'`. Test:
-      `driver/tests/test_telegram.py`.
+      Red today: `ModuleNotFoundError: No module named 'driver.telegram'` (raised inside the test, which imports `driver.telegram` in its body, not at the file's top: a module that does not load is not red for `track-red.py`). Test: `TelegramReadTest.test_failed_read_returns_a_reason` (`driver/tests/test_telegram.py`).
       Plan: N54 "the running driver reads the bot at its poll"
 - [ ] C23.8 **new** — `telegram.answer` sends one `sendMessage` with `chat_id` and the text; a
       5000-character text arrives as its first 4095 characters and `…`; a failed send returns a
       reason that holds no token and raises nothing. Red today: `ModuleNotFoundError: No module
-      named 'driver.telegram'`. Test: `driver/tests/test_telegram.py`.
+      named 'driver.telegram'` (raised inside the test, which imports `driver.telegram` in its body, not at the file's top: a module that does not load is not red for `track-red.py`). Test: `TelegramAnswerTest.test_answer_sends_one_message` (`driver/tests/test_telegram.py`).
       Plan: N45 "takes commands from the maintainer's own bot"
 - [ ] C23.9 **hold** — With no `telegram` key, a `--once` run and an `on` run make the same gh and
       docker calls as today, the fake server gets no request, and the state folder holds no
@@ -289,15 +293,16 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       docker calls end with the `kill` of the session's container; the exit is 1. The test checks the halt file with `exists()` before it reads it. Red today:
       `AssertionError` (no halt file; nothing kills the `until_kill` run, so the fake gives up
       after its 30 seconds and exits 1, `driver/tests/fake_docker.py:16-18`: the red run takes
-      about 30 seconds). Test: `driver/tests/test_telegram_stop.py`.
+      about 30 seconds). Test: `TelegramStopTest.test_stop_during_a_session` (`driver/tests/test_telegram_stop.py`).
       Plan: N54 "`/stop` halts as a `STOP` issue does"; N45 "each mirrored to the run's issue, so
       GitHub stays the record"
 - [ ] C23.11 **new** — A `/stop` read by `on` between steps, and one read during the merge wait:
       the halt file says `Telegram /stop`, the run's issue gets the report and is closed as for a
       `STOP` issue, the mirror comment and the answer follow, the line is `halt: Telegram /stop;
       nothing more starts`, exit 1, and no further step starts. With a `STOP` issue open at the
-      same poll, one halt, naming Telegram. Red today: `AssertionError` (the next step starts).
-      Test: `driver/tests/test_telegram_stop.py`.
+      same poll, one halt, naming Telegram. Red today: `AssertionError` (the next step starts;
+      `test_stop_and_stop_issue_one_halt` on the halt's reason, which names `STOP issue #N` today).
+      Test: `TelegramStopTest.test_stop_between_steps`, `TelegramStopTest.test_stop_in_the_merge_wait`, `TelegramStopTest.test_stop_and_stop_issue_one_halt` (`driver/tests/test_telegram_stop.py`).
       Plan: N54 "`/stop` halts as a `STOP` issue does"
 - [ ] C23.12 **new** — A `/stop` while every issue call fails (the fake gh's `issue_code`,
       switched on after the session starts as `test_once_stop.py:32-41`'s `POLL_FAILS` does:
@@ -309,7 +314,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       phase end's audit at a run's first step halts it, with no comment, and the answer ends
       `(no run's issue to mirror on)`. With the fake server's port refused and a `STOP` issue
       open, the session halts on the `STOP` issue as today. Red today: `AssertionError` (the
-      first two do not halt). Test: `driver/tests/test_telegram_stop.py`.
+      first two do not halt). Test: `TelegramStopTest.test_stop_with_issue_calls_failing`, `TelegramStopTest.test_stop_in_the_audit` (`driver/tests/test_telegram_stop.py`). The refused port with a `STOP` issue open is green today: `TelegramStopTest.test_refused_port_stop_issue_halts`, outside `Test:`.
       Plan: N54 "the running driver reads the bot at its poll"
 - [ ] C23.13 **hold** — A `STOP` issue still halts with `STOP issue #N` as its reason: the halt
       file's text after its stamp and the printed line, compared with the stamp cut, in a run
@@ -325,13 +330,13 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       state folder after the session; it is mirrored as `` Telegram `/status` from the maintainer, sent <date>: answered ``; two
       `/status` in one read give two answers and two comments; the session goes on and ends as
       the fake claude ends, with no halt file. Red today: `AssertionError` (the fake server gets
-      no `sendMessage`). Test: `driver/tests/test_telegram_status.py`.
+      no `sendMessage`). Test: `TelegramStatusTest.test_status_answered_during_a_session` (`driver/tests/test_telegram_status.py`).
       Plan: N45 "each mirrored to the run's issue, so GitHub stays the record"
 - [ ] C23.15 **new** — A `/stop` dated one second before the lock's `started` (the fake server
       dates it at the request, from the lock file's `started`, which exists by the first poll), a `/stop` from
       another chat, and `hello` from the maintainer's chat: no halt, no comment; only `hello` is
       answered, with `this driver takes /status and /stop`; the offset moves past all three. Red
-      today: `AssertionError` (no `sendMessage`). Test: `driver/tests/test_telegram_status.py`.
+      today: `AssertionError` (no `sendMessage`). Test: `TelegramStatusTest.test_old_foreign_and_other_text` (`driver/tests/test_telegram_status.py`).
       Plan: N54 "a command sent before the run started is dropped"
 - [ ] C23.16 **hold** — `run-steps.py status` prints what it prints today after the split
       (`test_status.py`, `test_status_trial.py`, `test_status_level.py`, frozen, C22.22), and
@@ -348,8 +353,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       container mounts"
       broken: the mirror comment carries `conf["token"]` → <report recorded in Track C2>
 - [ ] C23.18 **new** — `plan.md`'s "The switches" table names `/stop` in "Emergency stop"'s and
-      `/status` in "Where am I"'s "From the phone" cells. Red today: `grep -c "to the bot"
-      plan.md` prints `0`. Test: `grep -n "to the bot" plan.md` prints the two table rows.
+      `/status` in "Where am I"'s "From the phone" cells. Red today: `AssertionError` (neither
+      cell holds its command). Test: `PlanSwitchesTest.test_phone_cells_name_the_commands` (`driver/tests/test_telegram_status.py`), which reads `plan.md`, picks the rows by their switch, "Emergency stop" and "Where am I", and asserts that the first's "From the phone" cell holds `/stop` and the second's `/status`.
       Plan: none — Phase 4 asks each Telegram Day to bring the column up to its commands; the
       behaviour is C23.10's and C23.14's.
 
@@ -528,6 +533,19 @@ python tooling/gates/plan-links.py
   window was `POLL_FAILS`'s 2 seconds, so a late read could mirror after the reset; and two
   citations were off (`once.py:508` takes the lock, `test_level_in_force.py` starts at 151)
   (fixed in this spec-change PR).
+- **Defect** D23.34 — found: self · at: Track A diff · cause: spec · made: Day 23 · catchable: auditor ·
+  every `new` criterion's `Test:` named a test file, not a test (`specs/README.md`, "Give every
+  `new` criterion a `Test:` field with backticked test names"), and C23.18's named a `grep`, so
+  `track-red.py` ("Track tests seen red") matched 0 tests and failed Track A's pre-push; three
+  spec-auditor rechecks did not flag it. Each now names its test methods, chosen before the
+  tests are written; C23.18's is a unittest that reads `plan.md` (fixed in a second spec-change
+  PR, `day-23/spec-test-names`). The briefs of Tracks B, C1 and C2 use these names.
+- **Defect** D23.35 — found: auditor · at: recheck · cause: spec · made: Day 23 · catchable: auditor ·
+  the recheck of D23.34's fix: C23.6-C23.8's red, a `ModuleNotFoundError`, would read to
+  `track-red.py` as a module that did not load if the test imported `driver.telegram` at its top;
+  C23.11's red did not fit its `STOP`-issue test; C23.18's test could pick 0 rows and pass;
+  the import's form was not named (`from driver import telegram` raises `ImportError`);
+  Track A's `no output` line and its test were in no criterion (fixed in this spec-change PR).
 - **Hand-off** H23.1 → the maintainer: `once.wait_limit` (`driver/once.py:905-919`) reads only
   the halt file during the usage limit's wait of up to 6 hours: neither a `STOP` issue nor a
   `/stop` stops it there; `halt` at the PC does.
