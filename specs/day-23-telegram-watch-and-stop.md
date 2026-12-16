@@ -286,8 +286,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       session is stopped`; the fake gh logs the report on the run's issue as for a `STOP` issue,
       then one comment `` Telegram `/stop` from the maintainer, sent <date>: halted ``; the fake
       server gets one `sendMessage`, `halted: Telegram /stop`, and none for the `/status`; the
-      docker calls end with the `kill` of the session's container; the exit is 1. Red today: `AssertionError` (no halt file; the session ends as the fake claude
-      ends). Test: `driver/tests/test_telegram_stop.py`.
+      docker calls end with the `kill` of the session's container; the exit is 1. The test checks the halt file with `exists()` before it reads it. Red today:
+      `AssertionError` (no halt file; nothing kills the `until_kill` run, so the fake gives up
+      after its 30 seconds and exits 1, `driver/tests/fake_docker.py:16-18`: the red run takes
+      about 30 seconds). Test: `driver/tests/test_telegram_stop.py`.
       Plan: N54 "`/stop` halts as a `STOP` issue does"; N45 "each mirrored to the run's issue, so
       GitHub stays the record"
 - [ ] C23.11 **new** — A `/stop` read by `on` between steps, and one read during the merge wait:
@@ -300,7 +302,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
 - [ ] C23.12 **new** — A `/stop` while every issue call fails (the fake gh's `issue_code`,
       switched on after the session starts as `test_once_stop.py:32-41`'s `POLL_FAILS` does:
       set from the start, `once.ready` refuses first, `driver/once.py:602-604`) still halts the
-      session, and the answer ends `(no mirror on #N: exit 1)`. A `/stop` in the
+      session; the fake server hands out the `/stop` only at a `getUpdates` when the fake gh's
+      `fake.json` holds `issue_code` 1, read at the request, as C23.15 reads the lock, and the answer ends `(no mirror on #N: exit 1)`. A `/stop` in the
       phase end's audit at a run's first step halts it, with no comment, and the answer ends
       `(no run's issue to mirror on)`. With the fake server's port refused and a `STOP` issue
       open, the session halts on the `STOP` issue as today. Red today: `AssertionError` (the
@@ -314,8 +317,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       broken: `stop_session`'s `why` defaulted to `"Telegram /stop"` → <report recorded in Track C1>
 - [ ] C23.14 **new** — A `/status` during a session is answered with the lines
       `status.report_lines` returns, joined by newlines: the answer holds an `in progress:
-      <step> (session ` line, and its lines that do not depend on the live session (mode, level,
-      halt, the run's issue, parks) equal those of the `run-steps.py status` run on the same
+      <step> (session ` line and a `mode: on (pid ` line (the lock is released after the run,
+      `driver/once.py:508, :523`, so `status` then prints `mode: off`), and its lines that do not
+      depend on the live session (level, halt, the run's issue, parks) equal those of the `run-steps.py status` run on the same
       state folder after the session; it is mirrored as `` Telegram `/status` from the maintainer, sent <date>: answered ``; two
       `/status` in one read give two answers and two comments; the session goes on and ends as
       the fake claude ends, with no halt file. Red today: `AssertionError` (the fake server gets
@@ -328,7 +332,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       today: `AssertionError` (no `sendMessage`). Test: `driver/tests/test_telegram_status.py`.
       Plan: N54 "a command sent before the run started is dropped"
 - [ ] C23.16 **hold** — `run-steps.py status` prints what it prints today after the split
-      (`test_status.py`, `test_status_trial.py`, `test_status_level.py`, frozen, C22.22).
+      (`test_status.py`, `test_status_trial.py`, `test_status_level.py`, frozen, C22.22), and
+      `_report` still exits 2 on `level_reason` (`test_level_in_force.py:150-154`, the only test
+      that bites when it is dropped).
       Plan: none — the PC's `status` is Day 7's and Day 11's; the split serves C23.14.
       broken: `report_lines` drops its refusals line → <report recorded in Track C2>
 - [ ] C23.17 **hold** — After a run with a `telegram` file whose token is a known string, in which
@@ -351,6 +357,7 @@ python tooling/gates/test-parallel.py "test_telegram*.py"
 python tooling/gates/test-parallel.py "test_once_stop.py"
 python tooling/gates/test-parallel.py "test_wait.py"
 python tooling/gates/test-parallel.py "test_status*.py"
+python tooling/gates/test-parallel.py "test_level_in_force.py"
 python tooling/gates/test-parallel.py "test_box_session.py"
 python tooling/gates/test-parallel.py "test_reach_check.py"
 python tooling/gates/test-parallel.py "test_review_*.py"
@@ -491,6 +498,21 @@ python tooling/gates/plan-links.py
   `driver-gh-U` goes first in `test_box_session.py`'s list, not before the session's run, and a
   patched `BOUND_SECONDS` needs `token_line` to read it at the call (fixed in this spec-change
   PR).
+- **Defect** D23.29 — found: auditor · at: recheck · cause: spec · made: Day 23 · catchable: self ·
+  C23.14 counted `mode` among the lines that do not depend on the live session, but the lock
+  is held during it and released after, so the two could never be equal; `mode: on (pid ` is
+  asserted on its own (fixed in this spec-change PR).
+- **Defect** D23.30 — found: auditor · at: recheck · cause: spec · made: Day 23 · catchable: seen red ·
+  C23.16 named test files that stay green when `_report`'s `level_reason` exit is broken; only
+  `test_level_in_force.py` bites, so it is named and run in Verify (fixed in this spec-change PR).
+- **Defect** D23.31 — found: auditor · at: recheck · cause: spec · made: Day 23 · catchable: self ·
+  C23.12 did not say when the fake server gives the `/stop`, so its `exit 1` half hung on timing
+  against `POLL_FAILS`; the server hands it out only once `fake.json` holds `issue_code` 1
+  (fixed in this spec-change PR).
+- **Defect** D23.32 — found: auditor · at: recheck · cause: spec · made: Day 23 · catchable: self ·
+  C23.10's Red today did not say the fake's 30-second give-up exits 1, nor that reading a missing
+  halt file raises `FileNotFoundError`; the test checks `exists()` first (fixed in this
+  spec-change PR).
 - **Hand-off** H23.1 → the maintainer: `once.wait_limit` (`driver/once.py:905-919`) reads only
   the halt file during the usage limit's wait of up to 6 hours: neither a `STOP` issue nor a
   `/stop` stops it there; `halt` at the PC does.
