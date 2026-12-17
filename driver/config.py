@@ -4,8 +4,9 @@ pass. The optional container_image and container_secrets come as a pair, and a s
 needs both. The optional stale_minutes, a number above 0 (10 when absent), is how long a session may
 go without an event before the run's issue says so. The optional review, true or false, turns the
 reviewer on; absent is off. The optional level, 1, 2 or 3, is 1 when absent. The optional waived_checks, a
-list of the kit's check names each once, is [] when absent. Plain stdlib: the file is read as UTF-8 bytes,
-and a problem is never raised."""
+list of the kit's check names each once, is [] when absent. The optional telegram, an absolute path to
+the bot's file (its token and chat id), must name a file that exists. Plain stdlib: the file is read
+as UTF-8 bytes, and a problem is never raised."""
 
 import json
 import os
@@ -81,6 +82,12 @@ def problems(path, config):
         lines.append(f"cannot start: {path}'s container_image must be an image name")
     if secrets and not is_abs_path(config["container_secrets"]):
         lines.append(f"cannot start: {path}'s container_secrets must be an absolute path")
+    # Absent is no bot: nothing reads one and nothing changes.
+    bot = config.get("telegram")
+    if "telegram" in config and not is_abs_path(bot):
+        lines.append(f"cannot start: {path}'s telegram must be an absolute path")
+    elif "telegram" in config and not os.path.isfile(bot):
+        lines.append(f"cannot start: {path}'s telegram names no file")
     # Absent is fine: the driver then uses 10 minutes, as once.run sets it.
     if "stale_minutes" in config and not is_budget(config["stale_minutes"]):
         lines.append(f"cannot start: {path}'s stale_minutes must be a number above 0")
