@@ -150,7 +150,8 @@ class TelegramAnswerTest(TelegramCase):
         self.assertIsInstance(body, dict)
         self.assertIn("text", body)
         text = body["text"]
-        self.assertEqual((len(text), text[0], text[-1]), (4096, "a", "…"))
+        # The last character as a bool: a report holding "…" reads differently on a cp1252 console.
+        self.assertEqual((len(text), text[0], text[-1] == "…"), (4096, "a", True))
         failures = [
             (("status", 401), "telegram: HTTP 401", True),
             ("not_ok", "telegram: the answer is not ok", True),
