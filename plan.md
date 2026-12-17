@@ -246,8 +246,8 @@ stateDiagram-v2
 |---|---|---|---|
 | Mode: on | `python run-steps.py on` | | the driver takes the next step; refused while a manual branch is unmerged or a halt is set |
 | Mode: off | `python run-steps.py off` | close the run's issue | the current step finishes its PR, then the driver exits; nothing new starts |
-| Emergency stop | `python run-steps.py halt` | open an issue whose title starts with `STOP` | everything stops now, see below |
-| Where am I | `python run-steps.py status`, or `status --watch` while a session runs | the run's issue, and its heartbeat comment | mode, level, the step in progress, its cost so far; while a session runs, how long it has run, its last event and how long ago (from Day 11, "Where am I, while a session runs") |
+| Emergency stop | `python run-steps.py halt` | open an issue whose title starts with `STOP`, or `/stop` to the bot | everything stops now, see below |
+| Where am I | `python run-steps.py status`, or `status --watch` while a session runs | the run's issue, and its heartbeat comment, or `/status` to the bot | mode, level, the step in progress, its cost so far; while a session runs, how long it has run, its last event and how long ago (from Day 11, "Where am I, while a session runs") |
 | Level: raise | `python run-steps.py raise` | PC only (decided 2026-12-10) | after an escape lowered the level (Levels, "Back one level"), the level `driver.json` names is in force again, and the switch log records it |
 | Clear a halt | `python run-steps.py clear` | PC only (decided 2026-12-10) | the halt is lifted and the driver is back in manual mode, see below |
 

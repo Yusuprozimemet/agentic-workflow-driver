@@ -3,7 +3,7 @@ step in progress, one line per step, the parks by reason, the refusals and the c
 pull request, and the tools the driver refused, the reviewer's sessions and the Level 2 count.
 While a session is live it adds three progress lines, and with --watch it prints again at each poll
 until no session is live. It reads the state folder and the project's open issues, takes no lock
-and writes nothing."""
+and writes nothing. report_lines gives the lines without printing them, for the bot's /status."""
 
 import collections
 import json
@@ -48,6 +48,20 @@ def run(project, gh, state, watch=None, level=1) -> int:
 def _report(project, gh, state, seen=None, level=1) -> int:
     # seen, when given, receives the live session this report read, or None. level is the config's,
     # 1 when the config has none or none was read.
+    lines, gh_reason, reason, level_reason = report_lines(project, gh, state, seen, level)
+    for line in lines:
+        print(line)
+    if gh_reason:
+        print(f"cannot read the project: {gh_reason}", file=sys.stderr)
+    # A switch log that cannot be read leaves the level unknown, so the report is not a whole one.
+    if level_reason:
+        return 2
+    return 2 if gh_reason or reason else 0
+
+
+def report_lines(project, gh, state, seen=None, level=1):
+    # Returns (lines, gh_reason, reason, level_reason): the report's lines, printed by nothing here,
+    # and why the issues, the run log and the switch log could not be read, each None when it could.
     listed, gh_reason = issues.open_issues(project, gh)
     mode, live = _mode(state)
     level_shown, level_reason = _level(state, level)
@@ -90,14 +104,7 @@ def _report(project, gh, state, seen=None, level=1) -> int:
                     f"level 3: {level_3_run(records, switches)} of {LEVEL_3_RUN} phases in a row at "
                     "level 2 with no escape, no merge by hand and no step at level 1"
                 )
-    for line in lines:
-        print(line)
-    if gh_reason:
-        print(f"cannot read the project: {gh_reason}", file=sys.stderr)
-    # A switch log that cannot be read leaves the level unknown, so the report is not a whole one.
-    if level_reason:
-        return 2
-    return 2 if gh_reason or reason else 0
+    return lines, gh_reason, reason, level_reason
 
 
 def _level(state, level):
