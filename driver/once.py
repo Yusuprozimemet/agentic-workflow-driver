@@ -46,6 +46,7 @@ from driver import (
     status,
     stream,
     switchlog,
+    telegram,
     tree,
 )
 from driver import home as driver_home
@@ -486,6 +487,22 @@ def run(args, home, read_facts, body=None):
     args.stale_minutes = config.get("stale_minutes", 10)
     # The config is read even when --project is given: later tracks need its budget_usd.
     project = args.project if args.project is not None else config["project"]
+    # The bot's file is checked before the lock and before any docker, so a refused start takes no
+    # lock and runs nothing. The folders are those a session's container mounts (driver/box.py),
+    # checked with or without container_image: N54 names the folder, not the run's kind.
+    args.telegram = None
+    if "telegram" in config:
+        conf, line = telegram.load(config["telegram"])
+        if line:
+            return refuse([line])
+        line = telegram.where(
+            config["telegram"],
+            config.get("container_secrets"),
+            [project, args.state, os.path.join(home, "driver")],
+        )
+        if line:
+            return refuse([line])
+        args.telegram = conf
     # With the container keys every git command on the checkout runs in the session's image from
     # here until the run returns, so no hook or key a session planted runs on the host (C21.1).
     if "container_image" in config:
@@ -512,6 +529,9 @@ def locked(args, home, project, read_facts, config, body):
     if refusal:
         return refuse([refusal])
     try:
+        # The lock's stamp is whole UTC seconds, as Telegram's date, and both --once and on write it.
+        held = lock.read(args.state)
+        args.started = int(lock.stamp_time(held[1]).timestamp()) if held else None
         old = lock.took_over(args.state)
         if old is not None:
             print(f"lock: taken over from pid {old}, which is gone", flush=True)
