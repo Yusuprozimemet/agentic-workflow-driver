@@ -323,7 +323,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       about 30 seconds). Test: `TelegramStopTest.test_stop_during_a_session` (`driver/tests/test_telegram_stop.py`).
       Plan: N54 "`/stop` halts as a `STOP` issue does"; N45 "each mirrored to the run's issue, so
       GitHub stays the record"
-      Evidence: `TelegramStopTest.test_stop_during_a_session` passes on `main` at `60c009a1` (#391); seen red at Track C1's start: `AssertionError: differs: 0, 1, 2, 3, 4, 5`.
+      Evidence: `TelegramStopTest.test_stop_during_a_session` passes on `main` at `60c009a1` (#391); seen red at Track C1's start: `AssertionError: differs: 0, 1, 2, 3, 4, 5`; broken once by the close (D23.86, below).
+      broken: C23.10 the session poll reads no /stop → AssertionError: differs: 0, 1, 2, 3, 4, 5
 
 - [x] C23.11 **new** — A `/stop` read by `on` between steps, and one read during the merge wait:
       the halt file says `Telegram /stop`, the run's issue gets the report and is closed as for a
@@ -333,7 +334,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `test_stop_and_stop_issue_one_halt` on the halt's reason, which names `STOP issue #N` today).
       Test: `TelegramStopTest.test_stop_between_steps`, `TelegramStopTest.test_stop_in_the_merge_wait`, `TelegramStopTest.test_stop_and_stop_issue_one_halt` (`driver/tests/test_telegram_stop.py`).
       Plan: N54 "`/stop` halts as a `STOP` issue does"
-      Evidence: its three tests pass on `main` at `60c009a1` (#391); seen red at Track C1's start: `differs: 0, 1, 3, 4, 5, 6` (between steps, the merge wait) and `differs: 0, 1, 2, 4, 5` (one halt).
+      Evidence: its three tests pass on `main` at `60c009a1` (#391); seen red at Track C1's start: `differs: 0, 1, 3, 4, 5, 6` (between steps, the merge wait) and `differs: 0, 1, 2, 4, 5` (one halt); broken once by the close (D23.86, below).
+      broken: C23.11 read_switches reads no /stop → AssertionError: differs: 4, 6
 
 - [x] C23.12 **new** — A `/stop` while every issue call fails (the fake gh's `issue_code`,
       switched on after the session starts as `test_once_stop.py:32-41`'s `POLL_FAILS` does:
@@ -347,7 +349,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       open, the session halts on the `STOP` issue as today. Red today: `AssertionError` (the
       first two do not halt). Test: `TelegramStopTest.test_stop_with_issue_calls_failing`, `TelegramStopTest.test_stop_in_the_audit` (`driver/tests/test_telegram_stop.py`). The refused port with a `STOP` issue open is green today: `TelegramStopTest.test_refused_port_stop_issue_halts`, outside `Test:`.
       Plan: N54 "the running driver reads the bot at its poll"
-      Evidence: its two tests pass on `main` at `60c009a1` (#391); seen red at Track C1's start: `differs: 0, 1, 2` (issue calls failing) and `differs: 0, 2` (the audit). The fake claude keeps `issue_code` 1 until the kill, not until the halt file exists (Departure below, D23.65).
+      Evidence: its two tests pass on `main` at `60c009a1` (#391); seen red at Track C1's start: `differs: 0, 1, 2` (issue calls failing) and `differs: 0, 2` (the audit). The fake claude keeps `issue_code` 1 until the kill, not until the halt file exists (Departure below, D23.65); broken once by the close (D23.86, below).
+      broken: C23.12 a failed mirror says nothing → AssertionError: differs: 2
 
 - [x] C23.13 **hold** — A `STOP` issue still halts with `STOP issue #N` as its reason: the halt
       file's text after its stamp and the printed line, compared with the stamp cut, in a run
@@ -367,7 +370,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       the fake claude ends, with no halt file. Red today: `AssertionError` (the fake server gets
       no `sendMessage`). Test: `TelegramStatusTest.test_status_answered_during_a_session` (`driver/tests/test_telegram_status.py`).
       Plan: N45 "each mirrored to the run's issue, so GitHub stays the record"
-      Evidence: `TelegramStatusTest.test_status_answered_during_a_session` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `AssertionError: 0 != 2`. The run's issue line is checked against the run's issue, not a later `status` (Departure below).
+      Evidence: `TelegramStatusTest.test_status_answered_during_a_session` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `AssertionError: 0 != 2`. The run's issue line is checked against the run's issue, not a later `status` (Departure below); broken once by the close (D23.86, below).
+      broken: C23.14 a /status not mirrored → AssertionError: 0 != 2
 
 - [x] C23.15 **new** — A `/stop` dated one second before the lock's `started` (the fake server
       dates it at the request, from the lock file's `started`, which exists by the first poll), a `/stop` from
@@ -375,7 +379,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       answered, with `this driver takes /status and /stop`; the offset moves past all three. Red
       today: `AssertionError` (no `sendMessage`). Test: `TelegramStatusTest.test_old_foreign_and_other_text` (`driver/tests/test_telegram_status.py`).
       Plan: N54 "a command sent before the run started is dropped"
-      Evidence: `TelegramStatusTest.test_old_foreign_and_other_text` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `Lists differ: [] != [{'chat_id': 42, 'text': 'this driver takes /status and /stop'}]`.
+      Evidence: `TelegramStatusTest.test_old_foreign_and_other_text` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `Lists differ: [] != [{'chat_id': 42, 'text': 'this driver takes /status and /stop'}]`; broken once by the close (D23.86, below).
+      broken: C23.15 a command sent before the run kept → AssertionError: Lists differ: [{'chat_id': 42, 'text': 'halted: Telegram /stop'}] != [{'chat_id': 42, 'text': 'this driver takes /status and /stop'}]
 
 - [x] C23.16 **hold** — `run-steps.py status` prints what it prints today after the split
       (`test_status.py`, `test_status_trial.py`, `test_status_level.py`, frozen, C22.22), and
@@ -400,7 +405,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       cell holds its command). Test: `PlanSwitchesTest.test_phone_cells_name_the_commands` (`driver/tests/test_telegram_status.py`), which reads `plan.md`, picks the rows by their switch, "Emergency stop" and "Where am I", and asserts that the first's "From the phone" cell holds `/stop` and the second's `/status`.
       Plan: none — Phase 4 asks each Telegram Day to bring the column up to its commands; the
       behaviour is C23.10's and C23.14's.
-      Evidence: `PlanSwitchesTest.test_phone_cells_name_the_commands` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `Tuples differ: (False, False) != (True, True)`.
+      Evidence: `PlanSwitchesTest.test_phone_cells_name_the_commands` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `Tuples differ: (False, False) != (True, True)`; broken once by the close (D23.86, below).
+      broken: C23.18 the phone cell names no /stop → AssertionError: Tuples differ: (False, True) != (True, True)
 
 ## Verify
 ```bash
@@ -796,3 +802,9 @@ python tooling/gates/plan-links.py
 - **Defect** D23.85 — found: track-reviewer · at: Track C2 diff · cause: process · made: Day 23 · catchable: review ·
   the three breaks were recorded without their criterion in the name, unlike every other Day 23
   entry; recorded again as `C23.16 …` and `C23.17 …` (#392).
+- **Defect** D23.86 — found: rehearsal · at: rehearsal · cause: process · made: Day 23 · catchable: auditor ·
+  the close's first rehearsal failed six `new` criteria, C23.10, C23.11, C23.12, C23.14, C23.15
+  and C23.18, as `a new criterion with no break the replay can run`: the spec gave `broken:`
+  lines to its holds only, and Tracks C1 and C2 recorded breaks for their holds only (Tracks A
+  and B broke their `new` criteria too). The close recorded one break for each with
+  `break.py --record`, on the code of `5561683c`; each bit.
