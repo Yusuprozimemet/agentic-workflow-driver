@@ -67,9 +67,16 @@ class TelegramConfigTest(unittest.TestCase):
 
     def test_bad_key_refused(self):
         # (name, what the key holds, the file written first or None, the key the line names). The
-        # first exits 0 today, which ignores the key, so the red is the exit code alone.
+        # first exits 0 today, which ignores the key, so the red is the exit code alone. It names a
+        # file that exists from the run's working directory (once() sets none, so it is this
+        # process's), so only the absolute-path check refuses it.
         cases = [
-            ("relative", lambda folder: "telegram.json", None, "telegram"),
+            (
+                "relative",
+                lambda folder: os.path.relpath(folder / "bot" / "telegram.json"),
+                GOOD,
+                "telegram",
+            ),
             ("no file", lambda folder: str(folder / "bot" / "none.json"), None, "telegram"),
             ("no token", lambda folder: str(folder / "bot" / "bot.json"), {"chat_id": 1}, "token"),
             (
@@ -88,6 +95,9 @@ class TelegramConfigTest(unittest.TestCase):
             self.assertEqual(code, 2)
             no_gh, no_claude = self.calls(folder)
             lines = err.splitlines()
+            # The relative key's line exactly, driver.json's path put back as <path>.
+            shown = err.replace(str(folder / "driver.json"), "<path>").splitlines()
+            relative = ["cannot start: <path>'s telegram must be an absolute path"]
             same(
                 self,
                 {
@@ -99,6 +109,7 @@ class TelegramConfigTest(unittest.TestCase):
                     f"{name} claude": no_claude,
                     f"{name} state": not (folder / "state").exists(),
                     f"{name} token": TOKEN not in out + err,
+                    f"{name} line": name != "relative" or shown == relative,
                 },
                 {
                     f"{name} {check}": True
@@ -111,6 +122,7 @@ class TelegramConfigTest(unittest.TestCase):
                         "claude",
                         "state",
                         "token",
+                        "line",
                     )
                 },
             )
@@ -137,8 +149,10 @@ class TelegramConfigTest(unittest.TestCase):
             return str(path), path, os.path.join(str(copy.resolve()), "driver"), {}
 
         def dotted(folder, copy):
-            # Through a folder that exists: on Linux isfile fails through a missing one.
-            written = folder / "project" / "scripts" / ".." / "telegram.json"
+            # Out of the project and back, through a folder that exists (on Linux isfile fails
+            # through a missing one): only the resolved path lies inside the project.
+            (folder / "bot").mkdir(exist_ok=True)
+            written = folder / "bot" / ".." / "project" / "telegram.json"
             path = folder / "project" / "telegram.json"
             return str(written), path, str((folder / "project").resolve()), {}
 

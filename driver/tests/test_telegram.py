@@ -56,42 +56,74 @@ class TelegramReadTest(TelegramCase):
     def test_read_keeps_the_chats_commands(self):
         import driver.telegram
 
+        # Out of update_id order, so a read that does not sort them keeps them in another order.
         updates = [
             update(10, OTHER, "/stop", SINCE),
-            update(11, CHAT, "/status", SINCE - 1),
-            update(12, CHAT, "/stop@AgenticDriver_bot", SINCE),
             update(13, CHAT, "/status", SINCE + 5),
+            update(12, CHAT, "/stop@AgenticDriver_bot", SINCE),
+            update(11, CHAT, "/status", SINCE - 1),
         ]
         fake = self.fake(updates=updates)
         state = self.state()
         offset = Path(state) / "telegram-offset"
         first = caught(driver.telegram.read, state, conf(fake), SINCE)
-        self.assertEqual(first, ([("/stop", SINCE), ("/status", SINCE + 5)], None))
+        self.assertIsInstance(first, tuple)
+        self.assertEqual(len(first), 2)
+        commands, reason = first
+        # The names and the dates as seconds after since, each short, so a report is never cut.
+        self.assertEqual([command for command, _ in commands], ["/stop", "/status"])
+        self.assertEqual([date - SINCE for _, date in commands], [0, 5])
+        self.assertIsNone(reason)
         self.assertEqual(len(fake.requests), 1)
+        query = fake.requests[0][2]
         self.assertEqual(
-            ("offset" in fake.requests[0][2], offset.exists() and offset.read_bytes()),
-            (False, b"14"),
+            ("offset" in query, query.get("timeout"), offset.exists() and offset.read_bytes()),
+            (False, "0", b"14"),
         )
         second = caught(driver.telegram.read, state, conf(fake), SINCE)
         self.assertEqual(second, ([], None))
         self.assertEqual(len(fake.requests), 2)
         self.assertIn("offset", fake.requests[1][2])
         self.assertEqual(fake.requests[1][2]["offset"], "14")
+        # An update read but not kept, from another chat, is still acknowledged.
+        fake.updates.append(update(14, OTHER, "/stop", SINCE + 9))
+        third = caught(driver.telegram.read, state, conf(fake), SINCE)
+        self.assertEqual((third, offset.read_bytes()), (([], None), b"15"))
 
     def test_failed_read_returns_a_reason(self):
+        import driver.telegram  # noqa: F401 - first, so a missing module is this test's red
+
+        # Each mode and its reason: exact, or a fixed prefix where it holds the OS's error.
+        modes = [
+            ("refused", "telegram: ", False),
+            (("status", 401), "telegram: HTTP 401", True),
+            ("not_json", "telegram: the answer is not JSON", True),
+            ("not_ok", "telegram: the answer is not ok", True),
+            ("late", "telegram: ", False),
+        ]
+        for mode, expected, exact in modes:
+            fake = self.fake(updates=[update(20, CHAT, "/stop", SINCE)], mode=mode, late=2.0)
+            found = self.failed_read(conf(fake), expected, exact)
+            self.assertEqual((mode, *found), (mode, [], True, False, b"7"))
+        # No scheme: urllib's error quotes the whole URL, the token in its path, which is hidden.
+        bad = {"token": TOKEN, "chat_id": CHAT, "api": "127.0.0.1-no-scheme"}
+        found = self.failed_read(bad, "telegram: ", False)
+        self.assertEqual(("no scheme", *found), ("no scheme", [], True, False, b"7"))
+
+    def failed_read(self, bot, expected, exact):
+        # (commands, the reason as expected, the token in it, the offset file after the read).
         import driver.telegram
 
-        modes = ["refused", ("status", 401), "not_json", "not_ok", "late"]
-        for mode in modes:
-            fake = self.fake(updates=[update(20, CHAT, "/stop", SINCE)], mode=mode, late=2.0)
-            state = self.state()
-            offset = Path(state) / "telegram-offset"
-            offset.write_bytes(b"7")
-            with mock.patch.object(driver.telegram, "BOUND_SECONDS", 0.5):
-                result = caught(driver.telegram.read, state, conf(fake), SINCE)
-            commands, reason = result if isinstance(result, tuple) else (result, None)
-            found = (mode, commands, bool(reason), has_token(reason), offset.read_bytes())
-            self.assertEqual(found, (mode, [], True, False, b"7"))
+        state = self.state()
+        offset = Path(state) / "telegram-offset"
+        offset.write_bytes(b"7")
+        with mock.patch.object(driver.telegram, "BOUND_SECONDS", 0.5):
+            result = caught(driver.telegram.read, state, bot, SINCE)
+        commands, reason = result if isinstance(result, tuple) else (result, None)
+        good = isinstance(reason, str) and (
+            reason == expected if exact else reason.startswith(expected)
+        )
+        return commands, good, has_token(reason), offset.read_bytes()
 
 
 class TelegramAnswerTest(TelegramCase):
@@ -105,19 +137,44 @@ class TelegramAnswerTest(TelegramCase):
         self.assertEqual(
             (method, name, body), ("POST", "sendMessage", {"chat_id": CHAT, "text": "hello"})
         )
-        self.assertIsNone(caught(driver.telegram.answer, conf(fake), "x" * 5000))
+        # A text of the limit exactly arrives as it was sent.
+        self.assertIsNone(caught(driver.telegram.answer, conf(fake), "y" * 4096))
         self.assertEqual(len(fake.requests), 2)
         body = fake.requests[1][3]
         self.assertIsInstance(body, dict)
         self.assertIn("text", body)
-        self.assertEqual((len(body["text"]), body["text"][-1]), (4096, "…"))
-        for mode in [("status", 401), "refused"]:
+        self.assertEqual(body["text"] == "y" * 4096, True)
+        self.assertIsNone(caught(driver.telegram.answer, conf(fake), "a" + "x" * 4999))
+        self.assertEqual(len(fake.requests), 3)
+        body = fake.requests[2][3]
+        self.assertIsInstance(body, dict)
+        self.assertIn("text", body)
+        text = body["text"]
+        self.assertEqual((len(text), text[0], text[-1]), (4096, "a", "…"))
+        failures = [
+            (("status", 401), "telegram: HTTP 401", True),
+            ("not_ok", "telegram: the answer is not ok", True),
+            ("not_json", "telegram: the answer is not JSON", True),
+            ("refused", "telegram: ", False),
+        ]
+        for mode, expected, exact in failures:
             failing = self.fake(mode=mode)
-            reason = caught(driver.telegram.answer, conf(failing), "hello")
-            self.assertEqual(
-                (mode, isinstance(reason, str) and reason != "", has_token(reason)),
-                (mode, True, False),
-            )
+            found = self.failed_answer(conf(failing), expected, exact)
+            self.assertEqual((mode, *found), (mode, True, False))
+        bad = {"token": TOKEN, "chat_id": CHAT, "api": "127.0.0.1-no-scheme"}
+        found = self.failed_answer(bad, "telegram: ", False)
+        self.assertEqual(("no scheme", *found), ("no scheme", True, False))
+
+    def failed_answer(self, bot, expected, exact):
+        # (the reason as expected, the token in it); bounded as the reads, so refused takes no 10 s.
+        import driver.telegram
+
+        with mock.patch.object(driver.telegram, "BOUND_SECONDS", 0.5):
+            reason = caught(driver.telegram.answer, bot, "hello")
+        good = isinstance(reason, str) and (
+            reason == expected if exact else reason.startswith(expected)
+        )
+        return good, has_token(reason)
 
 
 if __name__ == "__main__":

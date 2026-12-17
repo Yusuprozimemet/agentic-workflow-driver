@@ -141,7 +141,7 @@ def read(state, conf, since):
             return [], reason
         updates = answer.get("result")
         if not isinstance(updates, list):
-            return [], "telegram: the answer is not ok"
+            return [], "telegram: the answer holds no list of updates"
         updates = [u for u in updates if isinstance(u, dict) and is_id(u.get("update_id"))]
         kept = []
         for update in sorted(updates, key=lambda u: u["update_id"]):
