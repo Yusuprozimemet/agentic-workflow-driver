@@ -223,7 +223,7 @@ load as no red at all (D23.35).
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
 
-- [ ] C23.1 **new** — With `container_image` and `container_secrets` set, the fake docker
+- [x] C23.1 **new** — With `container_image` and `container_secrets` set, the fake docker
       answering as `test_box_session.py`'s passing run does (`VERSION`, `HELP_ANSWER`,
       `PROBE_ANSWER` and the session's answer, suffix patched to `U`: a run that exits 0 today),
       and the `driver-gh-U` run with exit 1 and stderr ending `gh: Bad credentials (HTTP 401)`, `--once`
@@ -234,7 +234,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `AssertionError: 0 != 2` (the run goes on to the session). Test: `TokenCheckTest.test_refused_token_stops_the_run` (`driver/tests/test_token_check.py`).
       Plan: none — Hand-off H22.1 (H21.1); no commitment of `plan.md` names a check of the
       session's token.
-- [ ] C23.2 **new** — The same run with the `driver-gh-U` run exiting 4 with stderr ending
+      Evidence: `TokenCheckTest.test_refused_token_stops_the_run` passes on `main` at `125ccacb` (#389); seen red at Track A's start: `AssertionError: 0 != 2`.
+      broken: C23.1 a refused token read as any other failure → AssertionError: Tuples differ: (False, True, True, False) != (True, True, True, False)
+
+- [x] C23.2 **new** — The same run with the `driver-gh-U` run exiting 4 with stderr ending
       `Alternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.`
       (gh's last line with no token, Notes) exits 2 with
       `` cannot start: `gh api user` in the box failed (exit 4): Alternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token. ``;
@@ -244,17 +247,27 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       preflight` with the 401 answer exits 2 with C23.1's line. Red today:
       `AssertionError: 0 != 2`. Test: `TokenCheckTest.test_no_token_stops_the_run`, `TokenCheckTest.test_token_check_bounded`, `TokenCheckTest.test_preflight_refuses_the_token`, `TokenCheckTest.test_silent_failure_says_so` (`driver/tests/test_token_check.py`). The last: an exit 1 with nothing on stderr gives `` cannot start: `gh api user` in the box failed (exit 1): no output ``. `TokenCheckTest.test_good_token_goes_on` holds its last sentence (the session follows) and is green today.
       Plan: none — as C23.1.
-- [ ] C23.3 **hold** — Without `container_image`, a `--once` run makes no `driver-gh-` docker run
+      Evidence: its four tests pass on `main` at `125ccacb` (#389); each seen red at Track A's start: `AssertionError: 0 != 2`.
+      broken: C23.2 --once runs no token check → AssertionError: 0 != 2
+      broken: C23.2 the bound's line names no bound → AssertionError: Tuples differ: (False, True, False) != (True, True, False)
+      broken: C23.2 run-steps.py preflight runs no token check → AssertionError: 0 != 2
+
+- [x] C23.3 **hold** — Without `container_image`, a `--once` run makes no `driver-gh-` docker run
       and no docker call at all (`driver/tests/test_token_check.py`, the unboxed case).
       Plan: none — as C23.1.
-      broken: `token_line` called whatever `container_image` says → <report recorded in Track A>
-- [ ] C23.4 **new** — A `driver.json` whose `telegram` is relative, or names no file, prints one
+      Evidence: the unboxed case of `test_token_check.py` passes on `main` at `125ccacb` (#389); broken once (below).
+      broken: C23.3 token_line called without container_image → AssertionError: Tuples differ: (0, False) != (0, True)
+
+- [x] C23.4 **new** — A `driver.json` whose `telegram` is relative, or names no file, prints one
       `cannot start: ` line naming the key and exits 2 before the lock; a file whose JSON lacks
       `token` or holds a `chat_id` that is not an integer prints a line naming that key, and the
       token's text is in no output. Red today: `AssertionError: 0 != 2` (the key is ignored).
       Test: `TelegramConfigTest.test_bad_key_refused` (`driver/tests/test_telegram_config.py`).
       Plan: N45 "takes commands from the maintainer's own bot"
-- [ ] C23.5 **new** — A `telegram` file that is `container_secrets`, or lies under the project, the
+      Evidence: `TelegramConfigTest.test_bad_key_refused` passes on `main` at `096ae89b` (#390); seen red at Track B's start: `AssertionError: 0 != 2`.
+      broken: C23.4 a relative telegram path not refused as relative → AssertionError: 0 != 2
+
+- [x] C23.5 **new** — A `telegram` file that is `container_secrets`, or lies under the project, the
       state folder or `<home>/driver` (a subfolder, and a path spelt with a `..`, included; a
       path spelt in another case, on Windows only, skipped elsewhere), prints `cannot start:
       <path> is inside <folder>, which a session's container mounts` (`<path> is the secrets
@@ -262,28 +275,42 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `AssertionError: 0 != 2`. Test: `TelegramConfigTest.test_file_in_a_mounted_folder_refused` (`driver/tests/test_telegram_config.py`).
       Plan: N54 "the bot's token is never in the container's secrets file nor in a folder the
       container mounts"
-- [ ] C23.6 **new** — `telegram.read` against the fake server holding updates 10-13 (one from
+      Evidence: `TelegramConfigTest.test_file_in_a_mounted_folder_refused` passes on `main` at `096ae89b` (#390); seen red at Track B's start: `AssertionError: 0 != 2`.
+      broken: C23.5 the bot's file not checked against the mounted folders → AssertionError: 0 != 2
+
+- [x] C23.6 **new** — `telegram.read` against the fake server holding updates 10-13 (one from
       another chat, one dated before `since`, `/stop@AgenticDriver_bot`, `/status`) returns
       `[("/stop", d), ("/status", d)]`, asks with no `offset` the first time, writes `14` to
       `<state>/telegram-offset`, and a second read asks with `offset=14` and returns `[]`. Red
       today: `ModuleNotFoundError: No module named 'driver.telegram'` (raised inside the test, which imports `driver.telegram` in its body, not at the file's top: a module that does not load is not red for `track-red.py`). Test: `TelegramReadTest.test_read_keeps_the_chats_commands` (`driver/tests/test_telegram.py`).
       Plan: N54 "a command sent before the run started is dropped"
-- [ ] C23.7 **new** — A read against a refused port, an HTTP 401, a body that is not JSON, one
+      Evidence: `TelegramReadTest.test_read_keeps_the_chats_commands` passes on `main` at `096ae89b` (#390); seen red at Track B's start: `FAILED (errors=1)`, the `ModuleNotFoundError` inside the test.
+      broken: C23.6 the @bot suffix not cut → AssertionError: Lists differ: ['/stop@AgenticDriver_bot', '/status'] != ['/stop', '/status']
+
+- [x] C23.7 **new** — A read against a refused port, an HTTP 401, a body that is not JSON, one
       with `"ok": false`, and a server that answers after the bound each returns `([], reason)`,
       raises nothing, leaves `<state>/telegram-offset` as it was, and no reason holds the token.
       Red today: `ModuleNotFoundError: No module named 'driver.telegram'` (raised inside the test, which imports `driver.telegram` in its body, not at the file's top: a module that does not load is not red for `track-red.py`). Test: `TelegramReadTest.test_failed_read_returns_a_reason` (`driver/tests/test_telegram.py`).
       Plan: N54 "the running driver reads the bot at its poll"
-- [ ] C23.8 **new** — `telegram.answer` sends one `sendMessage` with `chat_id` and the text; a
+      Evidence: `TelegramReadTest.test_failed_read_returns_a_reason` passes on `main` at `096ae89b` (#390); seen red at Track B's start: `FAILED (errors=1)`, the `ModuleNotFoundError` inside the test.
+      broken: C23.7 a reason's token not hidden → AssertionError: Tuples differ: ('no scheme', [], True, True, b'7') != ('no scheme', [], True, False, b'7')
+
+- [x] C23.8 **new** — `telegram.answer` sends one `sendMessage` with `chat_id` and the text; a
       5000-character text arrives as its first 4095 characters and `…`; a failed send returns a
       reason that holds no token and raises nothing. Red today: `ModuleNotFoundError: No module
       named 'driver.telegram'` (raised inside the test, which imports `driver.telegram` in its body, not at the file's top: a module that does not load is not red for `track-red.py`). Test: `TelegramAnswerTest.test_answer_sends_one_message` (`driver/tests/test_telegram.py`).
       Plan: N45 "takes commands from the maintainer's own bot"
-- [ ] C23.9 **hold** — With no `telegram` key, a `--once` run and an `on` run make the same gh and
+      Evidence: `TelegramAnswerTest.test_answer_sends_one_message` passes on `main` at `096ae89b` (#390); seen red at Track B's start: `FAILED (errors=1)`, the `ModuleNotFoundError` inside the test.
+      broken: C23.8 a long text cut without its ellipsis → AssertionError: Tuples differ: (4096, 'a', False) != (4096, 'a', True)
+
+- [x] C23.9 **hold** — With no `telegram` key, a `--once` run and an `on` run make the same gh and
       docker calls as today, the fake server gets no request, and the state folder holds no
       `telegram-offset` (`driver/tests/test_telegram_off.py`).
       Plan: none — keeps every driver without a bot as it is; no commitment names that.
-      broken: the read sites read with a conf pointing at the fake server when `args.telegram` is `None` → <report recorded in Track C1>
-- [ ] C23.10 **new** — A `/stop` sent during a boxed session, in the in-process harness of
+      Evidence: `test_telegram_off.py` passes on `main` at `60c009a1` (#391); broken once (below).
+      broken: C23.9 the bot read with no telegram key → AssertionError: differs: 0, 1, 2
+
+- [x] C23.10 **new** — A `/stop` sent during a boxed session, in the in-process harness of
       `test_box_kill.py:67-98` (`os.killpg` patched, the session's run held by `until_kill`), the
       fake server giving it at the second poll with a `/status` after it in the same read: the halt
       file reads `halted at <stamp>: Telegram /stop`; stdout holds `halt: Telegram /stop; the
@@ -296,7 +323,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       about 30 seconds). Test: `TelegramStopTest.test_stop_during_a_session` (`driver/tests/test_telegram_stop.py`).
       Plan: N54 "`/stop` halts as a `STOP` issue does"; N45 "each mirrored to the run's issue, so
       GitHub stays the record"
-- [ ] C23.11 **new** — A `/stop` read by `on` between steps, and one read during the merge wait:
+      Evidence: `TelegramStopTest.test_stop_during_a_session` passes on `main` at `60c009a1` (#391); seen red at Track C1's start: `AssertionError: differs: 0, 1, 2, 3, 4, 5`.
+
+- [x] C23.11 **new** — A `/stop` read by `on` between steps, and one read during the merge wait:
       the halt file says `Telegram /stop`, the run's issue gets the report and is closed as for a
       `STOP` issue, the mirror comment and the answer follow, the line is `halt: Telegram /stop;
       nothing more starts`, exit 1, and no further step starts. With a `STOP` issue open at the
@@ -304,7 +333,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `test_stop_and_stop_issue_one_halt` on the halt's reason, which names `STOP issue #N` today).
       Test: `TelegramStopTest.test_stop_between_steps`, `TelegramStopTest.test_stop_in_the_merge_wait`, `TelegramStopTest.test_stop_and_stop_issue_one_halt` (`driver/tests/test_telegram_stop.py`).
       Plan: N54 "`/stop` halts as a `STOP` issue does"
-- [ ] C23.12 **new** — A `/stop` while every issue call fails (the fake gh's `issue_code`,
+      Evidence: its three tests pass on `main` at `60c009a1` (#391); seen red at Track C1's start: `differs: 0, 1, 3, 4, 5, 6` (between steps, the merge wait) and `differs: 0, 1, 2, 4, 5` (one halt).
+
+- [x] C23.12 **new** — A `/stop` while every issue call fails (the fake gh's `issue_code`,
       switched on after the session starts as `test_once_stop.py:32-41`'s `POLL_FAILS` does:
       set from the start, `once.ready` refuses first, `driver/once.py:602-604`) still halts the
       session; the fake server hands out the `/stop` only at a `getUpdates` when the fake gh's
@@ -316,13 +347,17 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       open, the session halts on the `STOP` issue as today. Red today: `AssertionError` (the
       first two do not halt). Test: `TelegramStopTest.test_stop_with_issue_calls_failing`, `TelegramStopTest.test_stop_in_the_audit` (`driver/tests/test_telegram_stop.py`). The refused port with a `STOP` issue open is green today: `TelegramStopTest.test_refused_port_stop_issue_halts`, outside `Test:`.
       Plan: N54 "the running driver reads the bot at its poll"
-- [ ] C23.13 **hold** — A `STOP` issue still halts with `STOP issue #N` as its reason: the halt
+      Evidence: its two tests pass on `main` at `60c009a1` (#391); seen red at Track C1's start: `differs: 0, 1, 2` (issue calls failing) and `differs: 0, 2` (the audit). The fake claude keeps `issue_code` 1 until the kill, not until the halt file exists (Departure below, D23.65).
+
+- [x] C23.13 **hold** — A `STOP` issue still halts with `STOP issue #N` as its reason: the halt
       file's text after its stamp and the printed line, compared with the stamp cut, in a run
       with a `telegram` file and in one without (`driver/tests/test_telegram_why.py`; the frozen
       `test_once_stop.py` and `test_wait.py:177-190` stay green too, C22.22).
       Plan: N54 "`/stop` halts as a `STOP` issue does"
-      broken: `stop_session`'s `why` defaulted to `"Telegram /stop"` → <report recorded in Track C1>
-- [ ] C23.14 **new** — A `/status` during a session is answered with the lines
+      Evidence: `test_telegram_why.py`, `test_once_stop.py` and `test_wait.py` pass on `main` at `60c009a1` (#391); broken once (below).
+      broken: C23.13 stop_session's why defaulted to Telegram /stop → AssertionError: differs: 0, 1
+
+- [x] C23.14 **new** — A `/status` during a session is answered with the lines
       `status.report_lines` returns, joined by newlines: the answer holds an `in progress:
       <step> (session ` line and a `mode: on (pid ` line (the lock is taken at
       `driver/once.py:508` and released after the run at `:523`, so `status` then prints `mode: off`), and its lines that do not
@@ -332,31 +367,40 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       the fake claude ends, with no halt file. Red today: `AssertionError` (the fake server gets
       no `sendMessage`). Test: `TelegramStatusTest.test_status_answered_during_a_session` (`driver/tests/test_telegram_status.py`).
       Plan: N45 "each mirrored to the run's issue, so GitHub stays the record"
-- [ ] C23.15 **new** — A `/stop` dated one second before the lock's `started` (the fake server
+      Evidence: `TelegramStatusTest.test_status_answered_during_a_session` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `AssertionError: 0 != 2`. The run's issue line is checked against the run's issue, not a later `status` (Departure below).
+
+- [x] C23.15 **new** — A `/stop` dated one second before the lock's `started` (the fake server
       dates it at the request, from the lock file's `started`, which exists by the first poll), a `/stop` from
       another chat, and `hello` from the maintainer's chat: no halt, no comment; only `hello` is
       answered, with `this driver takes /status and /stop`; the offset moves past all three. Red
       today: `AssertionError` (no `sendMessage`). Test: `TelegramStatusTest.test_old_foreign_and_other_text` (`driver/tests/test_telegram_status.py`).
       Plan: N54 "a command sent before the run started is dropped"
-- [ ] C23.16 **hold** — `run-steps.py status` prints what it prints today after the split
+      Evidence: `TelegramStatusTest.test_old_foreign_and_other_text` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `Lists differ: [] != [{'chat_id': 42, 'text': 'this driver takes /status and /stop'}]`.
+
+- [x] C23.16 **hold** — `run-steps.py status` prints what it prints today after the split
       (`test_status.py`, `test_status_trial.py`, `test_status_level.py`, frozen, C22.22), and
       `_report` still exits 2 on `level_reason` (`test_level_in_force.py:151-154`, the only test
       that bites when it is dropped).
       Plan: none — the PC's `status` is Day 7's and Day 11's; the split serves C23.14.
-      broken: `report_lines` drops its refusals line → <report recorded in Track C2>
-      broken: `_report`'s `if level_reason: return 2` dropped → <report recorded in Track C2>
-- [ ] C23.17 **hold** — After a run with a `telegram` file whose token is a known string, in which
+      Evidence: `test_status.py`, `test_status_trial.py`, `test_status_level.py` and `test_level_in_force.py` pass on `main` at `5561683c` (#392), the first three unchanged; broken twice (below).
+      broken: C23.16 report_lines drops its refusals line → AssertionError: 'refusals: 3' not found in ['mode: off', 'level: 1', 'halt: none', "run's issue: none", 'open parks: none', 'in progress: none', 'steps:', '  2026-11-08T10:00:00Z Step A: opened: #20, $0.10, refusals 2, session `s1`', '  2026-11-08T10:00:00Z Step B: opened: #20, $0.10, refusals 1, session `s2`', 'parks by reason: none', '  2 Bash: {"command": "git push --force"}', '  1 Edit: {}', 'cost: $0.20, merged pull requests 0 (baseline $1.86)', 'level 2: 0 of 15 pull requests in a row merged without a change asked']
+      broken: C23.16 _report's if level_reason: return 2 dropped → AssertionError: differs: 0
+
+- [x] C23.17 **hold** — After a run with a `telegram` file whose token is a known string, in which
       a `/status` was answered and then a `/stop` halted it (both asserted first): no file under
       the state folder, no fake gh call (comment bodies included), no fake docker call and no
       printed line holds the token (`driver/tests/test_telegram_secret.py`).
       Plan: N54 "the bot's token is never in the container's secrets file nor in a folder the
       container mounts"
-      broken: the mirror comment carries `conf["token"]` → <report recorded in Track C2>
-- [ ] C23.18 **new** — `plan.md`'s "The switches" table names `/stop` in "Emergency stop"'s and
+      Evidence: `test_telegram_secret.py` passes on `main` at `5561683c` (#392); broken once (below). On the code before Track C2 it failed on its first assertion, the `/status` answered (`1 != 2`), not on the token.
+      broken: C23.17 the mirror comment carries conf["token"] → AssertionError: Lists differ: ['folder/gh/bodies.jsonl'] != []
+
+- [x] C23.18 **new** — `plan.md`'s "The switches" table names `/stop` in "Emergency stop"'s and
       `/status` in "Where am I"'s "From the phone" cells. Red today: `AssertionError` (neither
       cell holds its command). Test: `PlanSwitchesTest.test_phone_cells_name_the_commands` (`driver/tests/test_telegram_status.py`), which reads `plan.md`, picks the rows by their switch, "Emergency stop" and "Where am I", and asserts that the first's "From the phone" cell holds `/stop` and the second's `/status`.
       Plan: none — Phase 4 asks each Telegram Day to bring the column up to its commands; the
       behaviour is C23.10's and C23.14's.
+      Evidence: `PlanSwitchesTest.test_phone_cells_name_the_commands` passes on `main` at `5561683c` (#392); seen red at Track C2's start: `Tuples differ: (False, False) != (True, True)`.
 
 ## Verify
 ```bash
@@ -549,3 +593,206 @@ python tooling/gates/plan-links.py
 - **Hand-off** H23.1 → the maintainer: `once.wait_limit` (`driver/once.py:905-919`) reads only
   the halt file during the usage limit's wait of up to 6 hours: neither a `STOP` issue nor a
   `/stop` stops it there; `halt` at the PC does.
+- **Departure** — C23.12 (#391, D23.65): the spec has the test's fake claude reset `issue_code`
+  once the halt file exists; the halt file is written before the report and the mirror, so the
+  mirror could then succeed and the `(no mirror on #N: exit 1)` half would go unseen. The fake
+  claude keeps `issue_code` at 1 until the kill.
+- **Departure** — C23.14 (#392): its "run's issue" line is not compared with a later
+  `run-steps.py status`, since `once.finish` closes the run's issue at the step's end
+  (`driver/once.py:1144-1151`) and `status` then prints `run's issue: none`; the test asserts
+  the answer's line is `run's issue: #<the run's issue>`. The lines compared (`level:`, `halt:`,
+  `open parks:`) are `level: 1`, `halt: none` and `open parks: none` in that run: a weak
+  comparison.
+- **Departure** — the implementers' small ones, each in its PR's "Where to look": the `/status`
+  answer ends with the mirror's note as `/stop`'s does, and a failed answer prints `telegram: no
+  answer: <reason>` (#392); `mirror` turns an exception into `(no mirror on #N:
+  <ExceptionName>)` and `stop_session` prints `halt: no answer in Telegram: <ExceptionName>`
+  (#391); C23.16's refusals break is replayed on `test_status_trial.py`, since `break.py`
+  refused `test_status.py`'s report, which unittest shortens to `[N chars]` (#392); on `on`
+  runs the mirror is not the run's issue's last comment, as `finish` closes the issue again
+  after the halt (#391, D23.69).
+- **Known limit: branches no test fails without.** Track C1: `halted_answer`'s failed answer,
+  `mirror`'s `timed out`, `report_closed`'s `no report on #N:` (D23.72). Track C2:
+  `telegram: no answer: <reason>`, a `/status` whose mirror fails, `args.status_level` (every
+  case's `driver.json` has no `level`), and a `/status` between steps or in a wait (only `/stop`
+  is sent there). Track B: a failure after a successful request (the offset file not writable).
+- **Known limit: no real Bot API, `gh` or Docker ran** in the tracks' tests: the fakes answer as
+  Track 0's live checks and the documentation say (Assumed, above). The no-token test's first
+  stderr line was written from memory; only the last line is read (#389).
+- **Known limit: the upper-case spelling of the project** in C23.5 is tested on Windows only
+  (#390); C23.9's literal call lists were recorded on Windows and C23.17 runs in process with
+  `os.killpg` patched on POSIX: CI's Linux runs of #391 and #392 were their first there, and
+  passed.
+- **Hand-off** H23.2 → the maintainer: Day 07's recorded break whose `find` is `ends[-1].get`
+  (`specs/breaks/day-07.json`) is not unique in `driver/status.py` on `main`, before Track C2
+  and unchanged by it, so `break.py` cannot replay that entry as it stands (#392).
+- H20.3 (a light area PR for `tooling/counts/driver-runs.py`'s pattern) is still owed.
+- **The tracks' defects stayed in their PR bodies**, not the spec's Notes, as on Day 22; the
+  close copies the 50 of them below (D23.36 to D23.85). Track C2's twelve (D23.74 to
+  D23.85) carried only `found:` in #392; the close gave them `at:` (brief or diff, from the
+  section they stood in), `cause: process`, `made: Day 23` and `catchable: review`, as Tracks A to
+  C1 tagged theirs. D23.38's `catchable: script` is off the list; the close made it `review`
+  (the list has no value for a script; the main session's read of the brief was next).
+- **Defect** D23.36 — found: track-reviewer · at: Track A brief · cause: process · made: Day 23 · catchable: review ·
+  the brief named no `uuid.uuid4` patch; the session's run would park and today's red read `1 !=
+  2` (#389).
+- **Defect** D23.37 — found: track-reviewer · at: Track A brief · cause: process · made: Day 23 · catchable: review ·
+  the brief's `--expect "0 != 2"` fails on tuple asserts, and one match passes a whole module; the
+  exit code asserted first and alone, seen red per method (#389).
+- **Defect** D23.38 — found: track-reviewer · at: Track A brief · cause: process · made: Day 23 · catchable: review ·
+  wrong lines in the brief (`test_box_session` :195-198 has no tuple; `test_reach_check` :138 not
+  :135; `test_review_loop` :627) (#389).
+- **Defect** D23.39 — found: track-reviewer · at: Track A brief · cause: process · made: Day 23 · catchable: review ·
+  the brief said to copy a boxed `run-steps.py preflight` test that does not exist;
+  `BoxPreflightTest.run_steps` named (#389).
+- **Defect** D23.40 — found: track-reviewer · at: Track A brief · cause: process · made: Day 23 · catchable: review ·
+  the brief expected `<secrets>` as the config's path; `hidden()` writes the literal `<secrets>`
+  (#389).
+- **Defect** D23.41 — found: track-reviewer · at: Track A brief · cause: process · made: Day 23 · catchable: review ·
+  modelling the test by subclass would rerun `BoxSessionTest`'s 4 tests (#389).
+- **Defect** D23.42 — found: track-reviewer · at: Track A brief · cause: process · made: Day 23 · catchable: review ·
+  `BOUND_SECONDS=1` bounds every helper on `main`; the `until_kill` test seen red alone (#389).
+- **Defect** D23.43 — found: track-reviewer · at: Track A brief · cause: process · made: Day 23 · catchable: review ·
+  the module docstrings of `preflight.py` and `containers.py` list the named runs without gh
+  (#389).
+- **Defect** D23.44 — found: track-reviewer · at: Track A diff · cause: process · made: Day 23 · catchable: review ·
+  the tests compared long tuples, which unittest cuts to `[N chars]` and `break.py` refuses to
+  record; every check after the exit code is now a bool (#389).
+- **Defect** D23.45 — found: track-reviewer · at: Track A diff · cause: spec · made: Day 23 · catchable: auditor ·
+  the no-stderr branch (`no output`) had no test; `test_silent_failure_says_so` added, seen red on
+  `main` (#389).
+- **Defect** D23.46 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  C23.5's first sub-case was the project one, which parks today (exit 1, an untracked file), so
+  the red would be `1 != 2`; the state-subfolder case goes first (#390).
+- **Defect** D23.47 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  a file left in the copy's `driver/` makes later runs exit 2 ("the driver's repository has
+  changes"); each sub-case has its own copy (#390).
+- **Defect** D23.48 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  `<home>/driver` is resolved by the driver, and a Windows temp path may be spelt short
+  (`HACKYO~1`); the expected line is built from the resolved copy (#390).
+- **Defect** D23.49 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  `project/sub/../telegram.json` with no `sub` is no file on Linux, so the test would fail in CI
+  only; the `..` goes through `scripts` (#390).
+- **Defect** D23.50 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  `build` without `drift=drift_of(DASHED)` runs the START step, not the run that exits 0 with
+  `OPENED` (#390).
+- **Defect** D23.51 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  the secrets sub-case would call the real docker today or under a break; every run passes a
+  `--docker` that does not exist (#390).
+- **Defect** D23.52 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  `test_recovery_holds.py` walks every `driver/*.py` and was not among the related runs (#390).
+- **Defect** D23.53 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  the late mode printed a server traceback, and a caught `HTTPError` left a ResourceWarning;
+  `handle_error` silenced, the error closed (#390).
+- **Defect** D23.54 — found: track-reviewer · at: Track B brief · cause: process · made: Day 23 · catchable: review ·
+  `mock.patch.object(driver.telegram, ...)` as a decorator would load the module when the file
+  loads and hide the red; a `with` in the body. The brief also named line 488 for line 487 (#390).
+- **Defect** D23.55 — found: track-reviewer · at: Track B diff · cause: process · made: Day 23 · catchable: review ·
+  C23.6 compared a long tuple, so a date-filter break's report was cut to `[N chars]`, which
+  `break.py` refuses; commands and dates compared as short values (#390).
+- **Defect** D23.56 — found: track-reviewer · at: Track B diff · cause: process · made: Day 23 · catchable: review ·
+  no test reason held the token, so removing the token guard passed; an `api` with no scheme puts
+  the token in urllib's error, now tested for `read` and `answer` (#390).
+- **Defect** D23.57 — found: track-reviewer · at: Track B diff · cause: process · made: Day 23 · catchable: review ·
+  two checks returned the same reason ("the answer is not ok") and the tests read only
+  `bool(reason)`, so either check, the not-JSON one, or an except branch could go unseen; the
+  result check has its own text and each reason is compared (#390).
+- **Defect** D23.58 — found: track-reviewer · at: Track B diff · cause: process · made: Day 23 · catchable: review ·
+  the relative-path check of `telegram` was seen by no test (a relative name of no file falls to
+  "names no file"); the case now names an existing file by a relative path (#390).
+- **Defect** D23.59 — found: track-reviewer · at: Track B diff · cause: process · made: Day 23 · catchable: review ·
+  the `..` path stayed inside the project as written, so `realpath` was untested; it now leaves
+  and comes back (#390).
+- **Defect** D23.60 — found: track-reviewer · at: Track B diff · cause: process · made: Day 23 · catchable: review ·
+  the fake's updates came in order and the last one was kept, so neither the sort nor "every
+  update read is acknowledged" (spec, Track B) was pinned; out of order, plus a read of an unkept
+  update only (#390).
+- **Defect** D23.61 — found: track-reviewer · at: Track B diff · cause: process · made: Day 23 · catchable: review ·
+  the 4096 boundary and the cut's first characters were unasserted, and `answer`'s refused case
+  waited the full 10 s bound; now tested and patched (#390).
+- **Defect** D23.62 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief gated `test_stop_between_steps` on the fake claude's call log, written when a session
+  starts, so the `/stop` would be read inside the session; gated on the evidence wait's `run list`
+  after the first `pr view` instead (#391).
+- **Defect** D23.63 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief's merge-wait test kept the pull request OPEN, so on `main` the run never ends and the
+  red is a 120 s `TimeoutExpired`, not `AssertionError`; the views are OPEN then MERGED, gated on
+  the first `pr view` (#391).
+- **Defect** D23.64 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief put the one-halt test in an `on` run, whose fake gh cannot add a `STOP` issue between
+  steps and whose `finish` closes the run's issue a second time; moved to the in-process `wait_pr`
+  harness with absolute dates (#391).
+- **Defect** D23.65 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief, and the spec's C23.12 (lines 311-313), reset `issue_code` once the halt file exists,
+  but the halt file is written before the report and the mirror, so the mirror could succeed; the
+  fake claude keeps `issue_code` 1 until the kill (a departure from the spec's wording) (#391).
+- **Defect** D23.66 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief both kept and reshaped switch-log's `write_halt(... stop_number ...)` find; it moves
+  under `if why is None:` unchanged (the find has no leading spaces) (#391).
+- **Defect** D23.67 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief's list of finds to keep missed Day 06's closed-run's-issue find, switch-log's `off`
+  find and nine `run_session` finds, and its `grep -c` ignored leading spaces; replaced by a
+  script counting all 207 recorded finds of both files (#391).
+- **Defect** D23.68 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief asked `test_telegram_off` for literal call lists from a session of several polls,
+  which vary with timing; it normalises repeats and paths and names the boxed harness for the
+  docker calls (#391).
+- **Defect** D23.69 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief expected one `issue comment` on the run's issue in C23.10, but the heartbeat and the
+  report comment too; the mirror is the last comment after the `issue close` (#391).
+- **Defect** D23.70 — found: track-reviewer · at: Track C1 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief let the fake's gate run under the server's lock (a deadlock for a gate that counts
+  requests) and did not say a `fake.json` read mid-write is false; it also marks the exception
+  note as the brief's own addition and gives the audit test its gate (the `pids` file) (#391).
+- **Defect** D23.71 — found: track-reviewer · at: Track C1 diff · cause: process · made: Day 23 · catchable: review ·
+  this description said C23.11's between-steps `/stop` is read at the evidence wait's
+  `read_switches`; the evidence wait returns after its first read and the gate opens after it, so
+  the read is the next step's `read_switches` (`driver/loop.py:650`); the test does test "between
+  steps", the text was wrong (#391).
+- **Defect** D23.72 — found: track-reviewer · at: Track C1 diff · cause: process · made: Day 23 · catchable: review ·
+  three branches no test reaches (`halted_answer`'s failed answer, `mirror`'s `timed out`,
+  `report_closed`'s failed report) were not named under "Where to look"; now named (#391).
+- **Defect** D23.73 — found: track-reviewer · at: Track C1 diff · cause: process · made: Day 23 · catchable: review ·
+  "the poll reads the bot after the heartbeat" could be read as the heartbeat comment, which comes
+  after the issue read; now "after `stream.beat`" (#391).
+- **Defect** D23.74 — found: track-reviewer · at: Track C2 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief's C23.14 `run-steps.py status` run named no `--gh`, so it would have called the real
+  gh and printed `unknown`; it now passes the case's fake gh (#392).
+- **Defect** D23.75 — found: track-reviewer · at: Track C2 brief · cause: process · made: Day 23 · catchable: review ·
+  C23.17's `/stop` was handed out only once the `/status` was answered; on `main` that never
+  happens, and the borrowed 5-minute session bound made its red a 5-minute end rather than an
+  assertion (D12.33); the session is now bounded at 0.3 minutes (#392).
+- **Defect** D23.76 — found: track-reviewer · at: Track C2 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief took C23.14's date from the fake server's `started()`, which reads the lock the run
+  removes at its end; it now comes from the value kept when the gate first opens (#392).
+- **Defect** D23.77 — found: track-reviewer · at: Track C2 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief expected exactly two `issue comment` calls on the run's issue, ignoring the
+  heartbeat's and the close's comments, and comment bodies are logged in `bodies.jsonl`, not
+  `calls.jsonl`; the test now counts the mirror body twice (#392).
+- **Defect** D23.78 — found: track-reviewer · at: Track C2 brief · cause: process · made: Day 23 · catchable: review ·
+  borrowing C1's `serve` left C23.17 one gate for two updates, and the borrowed methods without
+  the attributes `OnCase` and C1's `setUp` give; the test classes now subclass `OnCase` with that
+  `setUp`, and C23.17 builds its two gates directly (#392).
+- **Defect** D23.79 — found: track-reviewer · at: Track C2 brief · cause: process · made: Day 23 · catchable: review ·
+  the brief named C23.16's refusals break by part of its line, which replaced with `pass` is a
+  syntax error, not a red; it now names the whole statement (#392).
+- **Defect** D23.80 — found: track-reviewer · at: Track C2 diff · cause: process · made: Day 23 · catchable: review ·
+  C23.17 handed out its `/stop` only after the `/status` was answered, under an 18-second session
+  bound: on a loaded machine the bound could end the run first; the `/stop` now comes from the
+  bot's third read and the bound is 5 minutes (#392).
+- **Defect** D23.81 — found: track-reviewer · at: Track C2 diff · cause: process · made: Day 23 · catchable: review ·
+  C23.14's and C23.15's 15-second wait started with the driver, covering its whole start-up; now
+  30 s, and the fake claude's own limit 60 s (#392).
+- **Defect** D23.82 — found: track-reviewer · at: Track C2 diff · cause: process · made: Day 23 · catchable: review ·
+  C23.17 searched the state folder and the fake gh's and docker's folders, not the container's
+  secrets file nor the mounted project its Plan line names; it now searches the whole case folder
+  but the bot's file (#392).
+- **Defect** D23.83 — found: track-reviewer · at: Track C2 diff · cause: process · made: Day 23 · catchable: review ·
+  this description did not name two branches no test reaches (`args.status_level`,
+  `read_switches`' new arguments); now under "Where to look" (#392).
+- **Defect** D23.84 — found: track-reviewer · at: Track C2 diff · cause: process · made: Day 23 · catchable: review ·
+  this description cited `finish`'s close at main's line numbers and said `/status` is answered
+  "in every wait"; the usage limit's wait reads only the halt file (#392).
+- **Defect** D23.85 — found: track-reviewer · at: Track C2 diff · cause: process · made: Day 23 · catchable: review ·
+  the three breaks were recorded without their criterion in the name, unlike every other Day 23
+  entry; recorded again as `C23.16 …` and `C23.17 …` (#392).
