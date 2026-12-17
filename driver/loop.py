@@ -34,7 +34,7 @@ def read_switches(args, project, record):
     if os.path.exists(halt):
         return f"halt: `{halt}` exists; nothing more starts", 1, None
     # The bot before the issues, as at a session's poll: a /stop acts even when they cannot be read.
-    date = once.bot_stop(args)
+    date = once.bot_stop(args, project, record["issue"])
     if date is not None:
         once.write_halt(args.state, "Telegram /stop")
         report_closed(args, project, record)
