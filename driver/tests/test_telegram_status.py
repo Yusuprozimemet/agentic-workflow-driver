@@ -37,9 +37,9 @@ from driver.tests.test_telegram_stop import (
 
 OTHER_TEXT = "this driver takes /status and /stop"
 # Run by the fake claude inside a session: it lasts until the test writes `go` beside it, at most
-# 30 s, and then ends as the step's session does, opening the step's pull request (no park).
+# 60 s, and then ends as the step's session does, opening the step's pull request (no park).
 WAITS_FOR_GO = """import time
-deadline = time.monotonic() + 30
+deadline = time.monotonic() + 60
 while not (folder / "go").exists() and time.monotonic() < deadline:
     time.sleep(0.05)
 """
@@ -67,10 +67,10 @@ class TelegramStatusTest(OnCase, unittest.TestCase):
 
     def session(self, folder, fake, answers):
         # The --once run, its session held until the fake server got `answers` sendMessage requests
-        # (at most 15 s), then let go; returns the driver's exit code.
+        # (at most 30 s), then let go; returns the driver's exit code.
         driver = self.popen([*self.flags, "--poll", "0.05"])
         self.addCleanup(kill_left_over, folder / "claude")
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + 30
         while len(sent(fake)) < answers and time.monotonic() < deadline:
             time.sleep(0.05)
         (folder / "claude" / "go").write_bytes(b"")

@@ -1,6 +1,7 @@
 """The bot's token stays out of everything the driver writes or prints (Day 23, C23.17): after a run
-in which a /status was answered and then a /stop halted it, no file under the state folder, no fake
-gh call or comment body, no fake docker call and no printed line holds the token. The boxed
+in which a /status was answered and then a /stop halted it, no file of the case holds the token
+(the state folder, the fake gh's calls and comment bodies, the fake docker's calls, the container's
+secrets file and the project it mounts; the bot's own file aside), nor does any printed line. The boxed
 in-process harness is that of tests/test_box_kill.py, and the bot's helpers those of
 tests/test_telegram_stop.py, borrowed, not inherited. The token is in the fake server's request
 paths, which are not checked: they are the Bot API's, not the driver's."""
@@ -35,11 +36,16 @@ from driver.tests.test_telegram_stop import (
 TOKEN = "123:never-shown-7f3a"
 
 
-def holding(folder, label):
-    # The files under folder whose bytes hold the token, each named by label and its relative path.
+def holding(folder, label, skip=None):
+    # The files under folder whose bytes hold the token, each named by label and its relative path;
+    # skip, the bot's own file, is left out.
     found = []
     for path in sorted(Path(folder).rglob("*")):
-        if path.is_file() and TOKEN in path.read_bytes().decode("utf-8", errors="replace"):
+        if (
+            path != skip
+            and path.is_file()
+            and TOKEN in path.read_bytes().decode("utf-8", errors="replace")
+        ):
             found.append(f"{label}/{path.relative_to(folder).as_posix()}")
     return found
 
@@ -60,9 +66,10 @@ class TelegramSecretTest(OnCase, unittest.TestCase):
             "secret",
             run=[{"tail": ["--session-id", U], "until_kill": f"driver-{U}", "code": 137}],
         )
-        # On main the /status is never answered, so the /stop is never handed out and the bound
-        # ends the run: 0.3 minutes, not 5.
-        self.flags = [*self.flags, "--session-minutes", "0.3", "--poll", "0.05"]
+        # The /stop is handed out from the third read: the /status's answer is sent at the second
+        # read, before the third, so the order holds; on main the /status is dropped and the /stop
+        # still halts, so the red is one answer, not a run that waits for its bound.
+        self.flags = [*self.flags, "--session-minutes", "5", "--poll", "0.05"]
         fake = FakeTelegram(
             [
                 update(10, CHAT, "/status", {"after_started": 1}),
@@ -71,7 +78,7 @@ class TelegramSecretTest(OnCase, unittest.TestCase):
             state=str(self.state),
             gates={
                 10: self.gate(fake_of=lambda: fake, test=lambda: gets(fake) >= 2),
-                11: self.gate(fake_of=lambda: fake, test=lambda: len(sent(fake)) >= 1),
+                11: self.gate(fake_of=lambda: fake, test=lambda: gets(fake) >= 3),
             },
         )
         fake.start()
@@ -98,11 +105,9 @@ class TelegramSecretTest(OnCase, unittest.TestCase):
             ),
             (True, HALTED, "Telegram /stop"),
         )
-        places = [
-            *holding(self.state, "state"),
-            *holding(self.folder / "gh", "gh"),
-            *holding(self.folder / "docker", "docker"),
-        ]
+        # The whole case folder: the state folder, the fake gh's and the fake docker's logs, the
+        # container's secrets file and the project the container mounts (N54), all but the bot's file.
+        places = [*holding(self.folder, "folder", skip=bot)]
         if TOKEN in out:
             places.append("stdout")
         if TOKEN in err:
