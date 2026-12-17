@@ -335,7 +335,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `TelegramStopTest.test_stop_between_steps`, `TelegramStopTest.test_stop_in_the_merge_wait`, `TelegramStopTest.test_stop_and_stop_issue_one_halt` (`driver/tests/test_telegram_stop.py`).
       Plan: N54 "`/stop` halts as a `STOP` issue does"
       Evidence: its three tests pass on `main` at `60c009a1` (#391); seen red at Track C1's start: `differs: 0, 1, 3, 4, 5, 6` (between steps, the merge wait) and `differs: 0, 1, 2, 4, 5` (one halt); broken once by the close (D23.86, below).
-      broken: C23.11 read_switches reads no /stop → AssertionError: differs: 4, 6
+      broken: C23.11 the between-steps halt exits 0 → AssertionError: differs: 5
 
 - [x] C23.12 **new** — A `/stop` while every issue call fails (the fake gh's `issue_code`,
       switched on after the session starts as `test_once_stop.py:32-41`'s `POLL_FAILS` does:
@@ -808,3 +808,8 @@ python tooling/gates/plan-links.py
   lines to its holds only, and Tracks C1 and C2 recorded breaks for their holds only (Tracks A
   and B broke their `new` criteria too). The close recorded one break for each with
   `break.py --record`, on the code of `5561683c`; each bit.
+- **Defect** D23.87 — found: CI · at: close · cause: process · made: Day 23 · catchable: CI ·
+  the close's C23.11 break (`read_switches` reads no `/stop`) reported `differs: 4, 6` on Windows
+  and `differs: 4, 5, 6` on CI's Linux replay: once the break lets the second step start, the
+  run's exit code depends on the platform. The local rehearsal skips the breaks replay (it needs
+  Linux). Replaced with a break of the halt's exit code alone, `differs: 5` (#393).
