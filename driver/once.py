@@ -128,12 +128,60 @@ def write_halt(state, why, session=None):
     switchlog.append(state, "halt", why=why, session=session)
 
 
-def stop_session(proc, args, project, number, record, stop_number):
+def bot_stop(args):
+    # The date of the first /stop the maintainer's bot holds, or None. Without a bot nothing is read.
+    # A failed read is skipped, as a failed read of the issues is: the next poll reads again. The
+    # commands come in update_id order; every one but the /stop is dropped unanswered, its offset
+    # already written.
+    conf = getattr(args, "telegram", None)
+    if conf is None:
+        return None
+    commands, reason = telegram.read(args.state, conf, getattr(args, "started", None))
+    if reason:
+        return None
+    for word, date in commands:
+        if word == "/stop":
+            return date
+    return None
+
+
+def mirror(args, project, number, date, command="/stop", outcome="halted"):
+    # The command on the run's issue, so that GitHub stays the record. Returns the note the answer
+    # ends with: "" once mirrored, else why not. It raises nothing: the halt is written already.
+    if number is None:
+        return " (no run's issue to mirror on)"
+    sent = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(date))
+    body = f"Telegram `{command}` from the maintainer, sent {sent}: {outcome}"
+    try:
+        code = issues._comment(project, args.gh, number, body, timeout=10)
+    except Exception as exc:  # noqa: BLE001 - a failed mirror is a note, never a raise
+        return f" (no mirror on #{number}: {type(exc).__name__})"
+    if code is None:
+        return f" (no mirror on #{number}: timed out)"
+    if code != 0:
+        return f" (no mirror on #{number}: exit {code})"
+    return ""
+
+
+def halted_answer(args, project, number, date):
+    # The mirror first, so that the answer can say whether it was made.
+    note = mirror(args, project, number, date)
+    reason = telegram.answer(args.telegram, "halted: Telegram /stop" + note)
+    if reason:
+        print(f"halt: no answer in Telegram: {reason}", flush=True)
+
+
+def stop_session(proc, args, project, number, record, stop_number, why=None, *, date=None):
     # The halt file is written first, so that every tool call the session makes is refused from here
     # on. The report is written before the kill and cannot keep it: a report that fails or hangs
     # still ends in the kill. On POSIX the kill is --once's own group, so this does not return.
-    write_halt(args.state, f"STOP issue #{stop_number}", record.get("session"))
-    print(f"halt: the STOP issue #{stop_number} is open; the session is stopped", flush=True)
+    # why is the halt's reason when a STOP issue is not: "Telegram /stop", sent at date.
+    if why is None:
+        write_halt(args.state, f"STOP issue #{stop_number}", record.get("session"))
+        print(f"halt: the STOP issue #{stop_number} is open; the session is stopped", flush=True)
+    else:
+        write_halt(args.state, why, record.get("session"))
+        print(f"halt: {why}; the session is stopped", flush=True)
     try:
         # A session with no run's issue (the phase end's audit) has nothing to report on.
         if number is not None:
@@ -147,6 +195,12 @@ def stop_session(proc, args, project, number, record, stop_number):
     except Exception as exc:  # noqa: BLE001 - the kill comes next whatever the report raised
         print(f"halt: no report on #{number}: {type(exc).__name__}", flush=True)
     finally:
+        # The mirror and the answer go before the kill, which on POSIX does not return.
+        if why is not None:
+            try:
+                halted_answer(args, project, number, date)
+            except Exception as exc:  # noqa: BLE001 - nothing the answer raises skips the kill
+                print(f"halt: no answer in Telegram: {type(exc).__name__}", flush=True)
         sys.stdout.flush()
         sys.stderr.flush()
         if record.get("container"):
@@ -346,6 +400,12 @@ def run_session(command, prompt, args, project, number, record):
             kill_session(proc, args.docker, record.get("container"), reader)
             return PAST
         stream.beat(args.state, record["session"], record.get("step"), begun)
+        # The bot first: a /stop and a STOP issue at one poll halt once, naming Telegram, and a /stop
+        # acts even when the issues cannot be read.
+        date = bot_stop(args)
+        if date is not None:
+            stop_session(proc, args, project, number, record, None, "Telegram /stop", date=date)
+            return None
         open_list, reason = issues.open_issues(project, args.gh)
         if reason:
             # A read that fails is skipped; the next poll reads again.
