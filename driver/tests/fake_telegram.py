@@ -3,7 +3,9 @@ serves getUpdates from the updates it was given, honouring offset, and answers s
 records every request's method, path, query and JSON body. A mode makes every request fail one way:
 a refused port, an HTTP status, a body that is not JSON, "ok": false, or an answer after `late`
 seconds. An update's date may be {"after_started": n}, read at the request as the lock's started
-in <state>/lock plus n seconds, so a subprocess run's commands can fall after its own start."""
+in <state>/lock plus n seconds, so a subprocess run's commands can fall after its own start. An
+update whose update_id is in `gates` is served only at a request where its gate, called then, returns
+true, so that a test can hand a command out from a moment of the run on."""
 
 import http.server
 import json
@@ -37,8 +39,9 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 class FakeTelegram:
-    def __init__(self, updates=(), mode=None, state=None, late=2.0):
+    def __init__(self, updates=(), mode=None, state=None, late=2.0, gates=None):
         self.updates = list(updates)
+        self.gates = dict(gates or {})
         self.mode = mode
         self.state = state
         self.late = late
@@ -98,6 +101,17 @@ class FakeTelegram:
         message = {**item["message"], "date": self.started() + date["after_started"]}
         return {**item, "message": message}
 
+    def open(self, item):
+        # Called outside self.lock, as a gate may count the requests under it; a gate that raises
+        # (a fake.json read mid-write) is closed at this request.
+        gate = self.gates.get(item["update_id"])
+        if gate is None:
+            return True
+        try:
+            return bool(gate())
+        except Exception:  # noqa: BLE001 - a gate's failure is a closed gate, not a failed request
+            return False
+
     def handle(self, handler, method):
         parts = urllib.parse.urlsplit(handler.path)
         name = parts.path.rsplit("/", 1)[-1]
@@ -123,7 +137,7 @@ class FakeTelegram:
             result = [
                 self.dated(item)
                 for item in self.updates
-                if offset is None or item["update_id"] >= offset
+                if (offset is None or item["update_id"] >= offset) and self.open(item)
             ]
             answer = {"ok": True, "result": result}
         else:

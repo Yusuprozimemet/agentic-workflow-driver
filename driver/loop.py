@@ -33,6 +33,13 @@ def read_switches(args, project, record):
     halt = os.path.join(args.state, "halt")
     if os.path.exists(halt):
         return f"halt: `{halt}` exists; nothing more starts", 1, None
+    # The bot before the issues, as at a session's poll: a /stop acts even when they cannot be read.
+    date = once.bot_stop(args)
+    if date is not None:
+        once.write_halt(args.state, "Telegram /stop")
+        report_closed(args, project, record)
+        once.halted_answer(args, project, record["issue"], date)
+        return "halt: Telegram /stop; nothing more starts", 1, None
     open_list, reason = issues.open_issues(project, args.gh)
     if reason:
         return None, None, reason
@@ -53,6 +60,14 @@ def read_switches(args, project, record):
         switchlog.append(args.state, "off", issue=record["issue"])
         return f"off: the run's issue #{record['issue']} is closed; nothing new starts", 0, None
     return None, None, None
+
+
+def report_closed(args, project, record):
+    # The halt's report on the run's issue, which it closes, as a STOP issue's halt reports.
+    number = record["issue"]
+    failed = issues.close(project, args.gh, number, issues.report(project, record), timeout=10)
+    done = f"reported on #{number}" if failed is None else f"no report on #{number}: {failed}"
+    print("halt: " + done, flush=True)
 
 
 # Absent is off, so the tests' own driver.json files keep their call lists.
