@@ -52,7 +52,7 @@ from driver import home as driver_home
 from driver import settings as driver_settings
 from driver.config import load as load_config
 from driver.decide import decide
-from driver.preflight import box_line, cli_lines, image_claude, kit_lines
+from driver.preflight import box_line, cli_lines, image_claude, kit_lines, token_line
 from driver.steps import classify
 
 
@@ -389,9 +389,12 @@ def preflight(args, project, config):
         # The keys come as a pair (driver.config.load), and only the first of Docker, the image and
         # the secrets file that fails is printed; the image's Claude Code is checked in place of
         # the PC's. Boxed, the kit's reads run in that container, so it is checked first, and a
-        # failure refuses alone, before any spec-drift.py runs (C21.8).
+        # failure refuses alone, before any spec-drift.py runs (C21.8). The token is tried in the
+        # image after the box and before the image's claude (H22.1).
         image = config["container_image"]
         line = box_line(args.docker, image, config["container_secrets"])
+        if line is None:
+            line = token_line(args.docker, image, config["container_secrets"], args.state)
         first = (
             [line]
             if line

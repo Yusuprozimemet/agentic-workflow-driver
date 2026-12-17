@@ -1,8 +1,8 @@
 """The checks run before a dry run or a session: the project's kit (spec-drift.py, pr-names.py,
 evidence.yml and the fields of spec-drift.py's JSON), the remote origin, and the Claude Code CLI
 (`--version` and `--help` only), and Docker, the image and the secrets file of a container. Each
-check returns the lines of what is missing, none when nothing is. The image's claude and the boxed
-reads run as containers named, recorded and bounded by driver.containers (Day 22)."""
+check returns the lines of what is missing, none when nothing is. The image's claude, its gh and the
+boxed reads run as containers named, recorded and bounded by driver.containers (Day 22)."""
 
 import json
 import os
@@ -265,3 +265,22 @@ def box_line(docker, image, secrets):
     if not os.path.isfile(secrets):
         return f"cannot start: the secrets file `{secrets}` does not exist"
     return None
+
+
+def token_line(docker, image, secrets, state=None):
+    # The session's token, tried in the image before a step (H22.1): a line when GitHub refuses it
+    # or gh fails, else None. Named and bounded as Day 22's runs are.
+    name = containers.name("gh")
+    command = [shutil.which(docker) or docker, "run", "--rm", "--name", name]
+    command += ["--env-file", secrets, image, "gh", "api", "user"]
+    seconds = containers.BOUND_SECONDS
+    done = containers.run(command, seconds, state, **CLI)
+    if done.returncode == 0:
+        return None
+    if done.returncode is None:
+        return f"cannot start: `gh api user` in the box gave no answer in {seconds} s"
+    errors = [line.strip() for line in done.stderr.splitlines() if line.strip()]
+    last = errors[-1] if errors else "no output"
+    if "(HTTP 401)" in last:
+        return f"cannot start: GitHub refuses the token in {secrets}: {last}"
+    return f"cannot start: `gh api user` in the box failed (exit {done.returncode}): {last}"

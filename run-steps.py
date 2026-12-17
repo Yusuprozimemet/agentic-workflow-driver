@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from driver import boxgit, hostgit, issues, livecheck, loop, once, runlog, status, switches
 from driver.config import load as load_config
 from driver.decide import Facts, decide
-from driver.preflight import box_line, cli_lines, git, kit_lines
+from driver.preflight import box_line, cli_lines, git, kit_lines, token_line
 
 
 def sha_of(done, ref):
@@ -211,8 +211,8 @@ def box_keys(args, config, config_given):
 
 def commands(args, status_extra, box=None):
     # Boxed (box is the image and the secrets file), every git command on the checkout runs in the
-    # session's image, and preflight and the dry run check Docker, the image and the secrets file
-    # first: their kit's reads would run that docker (C21.8).
+    # session's image, and preflight and the dry run check Docker, the image, the secrets file and
+    # the token first: their kit's reads would run that docker (C21.8).
     if args.command == "off":
         return switches.off(args.project, args.gh)
     if args.command == "status":
@@ -225,6 +225,8 @@ def commands(args, status_extra, box=None):
         )
     if box is not None and (args.command == "preflight" or args.dry_run):
         line = box_line(args.docker, *box)
+        if line is None:
+            line = token_line(args.docker, *box, args.state)
         if line:
             print(line, file=sys.stderr)
             return 2
