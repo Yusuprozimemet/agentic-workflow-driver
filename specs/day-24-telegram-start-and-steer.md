@@ -297,7 +297,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       as without a bot and stdout holds `telegram: no park message: `. Red today:
       `AssertionError` (C23.15's answer; no `sendMessage`).
       Test: `TelegramMergeTest.test_merge_only_when_waited`, `TelegramParkTest.test_park_sends_its_buttons`.
-      Plan: N50 "`/merge`"; N50 "the park's answers as buttons"
+      Plan: N50 "the park's answers as buttons, `/merge`"
 - [ ] C24.10 **new** — `run-steps.py listen` with no `telegram` in `driver.json` exits 2 with
       `cannot listen: driver.json names no telegram file`; with the bot's file under the state
       folder, exits 2 with `telegram.where`'s line; with a second listener holding
