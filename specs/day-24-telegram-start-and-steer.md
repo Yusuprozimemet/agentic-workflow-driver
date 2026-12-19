@@ -54,7 +54,13 @@ before the track it names (D24.18):
   or the error's text ("query is too old"), since a running driver reads at `--poll`.
 - Before Track C: on Windows, a `run-steps.py --dry-run` started with `DETACHED_PROCESS |
   CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW` from a terminal opens no console window for its
-  `gh` and `git` children, and goes on after that terminal is closed.
+  `gh` and `git` children, and goes on after that terminal is closed. (Run with the flags as
+  first written; Track C uses `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`, D24.24. The
+  maintainer closes a terminal by hand on a listener-started run before Track L.)
+
+Run 2026-12-19, before any track; what each found is an `Assumed` line in Notes, and two of
+them changed the tracks below: a press is answered too late at 60 s (D24.23), and
+`DETACHED_PROCESS` gives each console child a console of its own (D24.24).
 
 ### Track A — the client (C24.1-C24.2)
 - **`driver/telegram.py`**: `read` (`driver/telegram.py:132-157`) keeps its signature and return,
@@ -65,6 +71,9 @@ before the track it names (D24.18):
   a new `button(update, conf)`, for an update whose `callback_query` has `from.id` and
   `message.chat.id` both the conf's `chat_id` and `data` `close:<n>` or `on:<n>` (`n` a
   positive integer), else nothing. A button has no date filter (Track 0: it has none).
+  - `since` filters commands as `command()` does today (`:126`, `date < since` dropped);
+    `since=None` keeps a command of any date, which `bot_stop` passes, comparing each date
+    with the lock's `started` itself (B1); `read` keeps its `since` (D24.25).
   - `timeout` is `getUpdates`' long poll, and the request's bound is `timeout +
     telegram.BOUND_SECONDS` (`:15`, `:90`), so a long poll is not a client timeout (D24.2).
   - `unless`, a callable read once the answer has come: when it returns true, `read_all` keeps
@@ -73,15 +82,23 @@ before the track it names (D24.18):
 - **`telegram.ask(conf, text, number)`**: `sendMessage` with Track 0's two buttons for the parked
   issue `number`; returns `None` or the reason, as `answer` does (`:160-169`).
 - **`telegram.pressed(conf, query_id, text)`**: `answerCallbackQuery` with `text`; `None` or the
-  reason. Nothing here raises; no reason holds the token (`hidden`, `:77-79`).
-- **`driver/tests/fake_telegram.py`** gains `press(update_id, chat_id, data, from_id=None)`,
+  reason. Nothing here raises; no reason holds the token (`hidden`, `:77-79`). It only stops
+  the phone's spinner: Track 0 found a press answered 60 s after it was made refused (`400 Bad
+  Request: query is too old ...`), so a press's answer is always also sent as a message
+  (`answer`), and `pressed`'s reason is printed, never acted on (D24.23).
+- Track A's diff is estimated at about 250 lines with its tests (D24.28).
+- **`driver/tests/fake_telegram.py`** gains `press(update_id, chat_id, data, from_id=None)` and
+  a `fail` set of method names it answers `{"ok": false}`, which `request` reports as
+  `telegram: the answer is not ok` (`:104-105`; the real refusal is `telegram: HTTP 400`)
+  (C24.5, D24.23),
   written with the tests before the red; it already answers every other method `ok` and records
   its body (`:119-123`, `:143-144`), and it serves an update with no `message` undated.
 
 ### Track B1 — the running driver's commands and buttons (C24.3-C24.6)
 `once.bot_stop` (`driver/once.py:131-160`) reads with `read_all` at every poll, between steps
-(`driver/loop.py:37`) and in a session (`driver/once.py:419`). Each command before a `/stop` is
-acted on in `update_id` order; what follows the `/stop` is dropped, as today.
+(`driver/loop.py:37`) and in a session (`driver/once.py:419`), with `since=None` (D24.25). Each
+command and press before a `/stop` is acted on in `update_id` order; a command or a press that
+follows the `/stop` is dropped, as today's commands are (D24.29).
 - **A command older than the run** (its `date` before the lock's `started`) from the maintainer's
   chat is answered `dropped: sent before this run started` and acted on in no other way; another
   chat's is answered nothing (D24.13).
@@ -97,26 +114,29 @@ acted on in `update_id` order; what follows the `/stop` is dropped, as today.
   `parked` and the maintainer's (`issues.open_issues`, `driver/issues.py:20-50`), with the
   comment `closed from Telegram at <stamp>`, answered `closed #<n>`; `on:<n>` does the same and
   answers `closed #<n>; a run is going, so nothing more starts`. An issue that is not an open
-  park of the maintainer's is not touched: answered `#<n> is not an open park`. Each press is
-  acknowledged with `pressed`, a failure printed `telegram: no press answer: <reason>`; the
-  closing comment is the record. A run meets an open park only when one is opened during it (by
+  park of the maintainer's is not touched: answered `#<n> is not an open park`. Each answer to
+  a press is a message (`answer`), since a running driver reads at `--poll` and Track 0 found a
+  press too old to answer at 60 s; `pressed` is sent too, a failure printed `telegram: no press
+  answer: <reason>` (D24.23); the closing comment is the record. A run meets an open park only when one is opened during it (by
   hand) or the button is stale: `once.ready` ends a run at an open park (`driver/once.py:728-733`)
   (D24.11).
-- **`/merge` before B2**: answered `no pull request waits for your merge`, merging nothing (B2
-  gives it its meaning).
+- **`/merge` before B2**: answered `no pull request waits for your merge`, merging nothing and
+  mirroring nothing (B2 gives it its meaning and its mirror, D24.26).
 - Every new parameter of `bot_stop`, `read_switches` or `poll` is keyword-only with a default,
   and `args.telegram` is read with `getattr`: frozen tests call them positionally on `args`
   with no `telegram` (D24.10).
+- Track B1's diff is estimated at about 400 lines with its tests: an `Oversized:` line if over
+  (D24.28).
 
 ### Track B2 — `/merge` and the park's buttons (C24.7-C24.9)
 - **The wiring** (D24.9): `wait_merge`'s `read()` (`driver/loop.py:381-428`) sets
-  `record["waited"] = (number, heads[0])` when the path check of an `OPEN` pull request has
+  `record["waited"] = (number, heads[0], head)`, `head` the head that read gave (`:385`), when the path check of an `OPEN` pull request has
   passed and the driver waits for the maintainer: with `level2` `None`, or with
   `level_2_merge` returning `None` and `asked[-1]` `False` (level 2 below its count,
   `:340-349`). It is removed on every return of `wait_merge`. `bot_stop` acts on `/merge` only
   while `record` holds `waited`; so a `/merge` acts at the poll after a path check passed
   (`read_switches` runs before `read()`, `:290-293`).
-- **`/merge`** with `waited` `(n, h)`: when the head the newest read gave is not `h`, answered
+- **`/merge`** with `waited` `(n, h, now)`: when `now`, the head the newest read gave, is not `h`, answered
   and mirrored `not merged: #<n> moved after its checks went green`, nothing merged (D24.4).
   Else `github.merge(project, gh, n, h)` (`driver/github.py:359-368`); a failed merge is
   answered `not merged: <reason>` and the wait goes on; a merge marks the wait so that its next
@@ -150,8 +170,10 @@ acted on in `update_id` order; what follows the `/stop` is dropped, as today.
   leaves them to the driver.
 - **`/on`**: with the halt file present, answered `halted: clear at the PC first`, nothing
   starts. Else `start_on` runs `run-steps.py on` detached (`start_new_session` on POSIX;
-  Track 0's flags on Windows) with the listener's own `--project`, `--config`, `--state`,
-  `--gh`, `--docker`, `--model`, `--poll`, `--wait-minutes`, `--session-minutes` and
+  `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW` on Windows, without `DETACHED_PROCESS`, which
+  Track 0 found gives each `git` and `gh` child a console of its own, D24.24) with the
+  listener's own `--project`, `--config`, `--state`, `--gh`, `--docker`, `--claude`, `--model`,
+  `--poll`, `--wait-minutes`, `--session-minutes` and
   `--limit-hours`, plus `--telegram-on <date>`, output appended to `<state>/on.log`; answered
   `on: started (pid <p>); its output in <state>/on.log`. A second `/on` in the same read is
   answered `a run is starting`.
@@ -174,6 +196,9 @@ acted on in `update_id` order; what follows the `/stop` is dropped, as today.
   (`driver/switchlog.py:19`). A `/note`'s text is not written.
 - **The switches table**: `plan.md`'s "Mode: on" row's "From the phone" cell names `/on` to the
   bot, with `run-steps.py listen` running at the PC.
+- Track C's diff is estimated at about 700 lines with its tests (a new module, a new `on`
+  option, nine criteria): it carries an `Oversized:` line, kept one track because every
+  criterion needs `driver.listen` (D24.28).
 
 ### Track L — the day of the trial's project, from the phone (C24.18)
 After Track C merges, before the close. The maintainer adds one Day spec to bearing by hand, as
@@ -183,6 +208,9 @@ whose `close and on` button goes on (D24.12). The maintainer writes `telegram` i
 `driver.json`, starts `run-steps.py listen` at the PC, and from then on sends every command from
 Telegram: `/on`, `/status` once in a session, `/note` once, `/merge` for each pull request the
 driver waits on, and a park's button. `raise` and `clear` stay at the PC (`plan.md`, Phase 4).
+The trial's `driver.json` says level 2, lowered to 1 (`switchlog.lowered`'s line ends
+`run-steps.py raise lifts it`; `status` prints `level 2: 3 of 15 ...`): at level 1 `/merge`
+acts at any count, after a `raise` only below 15, so no `raise` before the day (D24.30).
 The main session writes `docs/trial/day-24.md` (the run's issues, each command with its mirror
 comment's link, what was done at the PC instead and why) and copies beside it, read with no
 network: `run-24.jsonl` (the run log), `switches-24.jsonl` (the switch log) and
@@ -212,8 +240,8 @@ per run's issue).
 | L | maintainer, main session | C24.18: the live day on bearing, its record and test in the close |
 
 A, then B1, B2, C, each from fresh `main`; L after C. Holds already checkable are proved in this
-spec-change PR by a recorded break (C24.7, C24.19); C24.20's new test lands in Track C, which
-breaks it once (D24.6). A test imports what its track adds inside its tests, in the form that
+spec-change PR by a recorded break (C24.6, C24.19); C24.7's test lands in Track B2, which
+records its break (D24.27); C24.20 is `new`, its test red at Track C's start (D24.6, D24.31). A test imports what its track adds inside its tests, in the form that
 gives the criterion's red (`import driver.listen`: `ModuleNotFoundError: No module named
 'driver.listen'`), as Day 23's did (D23.35).
 
@@ -228,7 +256,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       reason `None`, and the offset file holds the last `update_id` plus one; with `unless`
       returning true, it returns nothing and the offset file is unchanged; with `timeout` 25,
       the request's query holds `timeout` 25 and a fake that answers after 12 s is no failure;
-      `telegram.read` on the same server returns `([("/note", <date>)], None)`. Red today:
+      `telegram.read` on the same server returns `([("/note", <date>)], None)`; a command dated
+      before `since` is dropped, and with `since=None` it is returned. Red today:
       `AttributeError: module 'driver.telegram' has no attribute 'read_all'`.
       Test: `TelegramButtonsTest.test_read_all` (`driver/tests/test_telegram_buttons.py`).
       Plan: N50 "`/on`, the park's answers as buttons, `/merge` and `/note`"
@@ -257,27 +286,31 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
 - [ ] C24.5 **new** — A running driver reads a press `close:<n>` on an open park of the
       maintainer's, added to the fake gh's `fake.json` after the session starts (as
       `test_telegram_stop.py:328-333` adds its `STOP` issue): the fake gh logs `issue close <n>`
-      with the comment `closed from Telegram at <stamp>`, one `answerCallbackQuery`, and the run
-      goes on; a press `on:<n>` closes it and is answered `closed #<n>; a run is going, so
+      with the comment `closed from Telegram at <stamp>`, one `answerCallbackQuery`, a message
+      `closed #<n>` (`sendMessage`), and the run goes on; with `answerCallbackQuery` in
+      the fake's `fail`, the close and the message are the same and stdout holds
+      `telegram: no press answer: ` (D24.23); a press `on:<n>` closes it and is answered `closed #<n>; a run is going, so
       nothing more starts`; a press `close:<m>` for an issue that is not an open park is
       answered `#<m> is not an open park` and closes nothing. Red today: `AssertionError` (no
       close). Test: `TelegramParkTest.test_buttons_while_a_run_goes` (`driver/tests/test_telegram_park.py`).
       Plan: N50 "the park's answers as buttons"
 - [ ] C24.6 **hold** — Day 23's Telegram tests pass, unedited but for C24.4's
       (`test_old_foreign_and_other_text`) and C24.17's (`PlanSwitchesTest`, extended by Track C
-      after B1's edit) in `test_telegram_status.py`: `test_telegram.py`,
+      after B1's edit) in `test_telegram_status.py`, whose
+      `test_status_answered_during_a_session` (C23.14) is held unedited too: `test_telegram.py`,
       `test_telegram_config.py`, `test_telegram_off.py`, `test_telegram_secret.py`,
       `test_telegram_stop.py`, `test_telegram_why.py`.
       Plan: N54 "`/stop` halts as a `STOP` issue does"
-      broken: (this PR) `chat.get("id") != conf["chat_id"]` made `==` in `driver/telegram.py` → AssertionError: Lists differ: ['/stop'] != ['/stop', '/status']
+      broken: (this PR) `chat.get("id") != conf["chat_id"]` made `==` in `driver/telegram.py` → AssertionError: 0 != 2
 - [ ] C24.7 **hold** — A `merged` line with `"by": "telegram"` is the maintainer's merge in both
       counts: `status.level_2_run` on three container-opened merges with `changed` false, the
       last with `"by": "telegram"`, counts 3, and a level 3 span holding it does not count
       (`driver/status.py:598`). True today: `level_2_run` reads no `by` (`:525-541`), the span
-      reads `by != "driver"` (auditor run 1, D24.3). Track B2 adds its test.
+      reads `by != "driver"` (auditor run 1, D24.3). Track B2 adds its test and records its
+      break (D24.27).
       Test: `TelegramMergeTest.test_merge_counts_as_the_maintainers` (`driver/tests/test_telegram_merge.py`).
       Plan: N49 "is the maintainer's merge in both counts: it counts toward level 2's 15"
-      broken: (this PR) `!= "driver"` made `not in ("driver", "telegram")` at `driver/status.py:598` → AssertionError: telegram merge counted
+      broken: (Track B2) `!= "driver"` made `not in ("driver", "telegram")` at `driver/status.py:598` → AssertionError: telegram merge counted
 - [ ] C24.8 **new** — At level 1, a `/merge` read at the poll after the waited pull request's
       path check passed, its head unchanged since the green: the fake gh logs one `pr merge <n>
       --merge --match-head-commit <h>`; the views (positional, the last repeated,
@@ -294,8 +327,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       answered and mirrored `no pull request waits for your merge`; the park as today (C20.7).
       A park with a bot sends one `sendMessage` with the two buttons for its issue, its text
       starting with the park's line; with the fake server refused, the park's issue and line are
-      as without a bot and stdout holds `telegram: no park message: `. Red today:
-      `AssertionError` (C23.15's answer; no `sendMessage`).
+      as without a bot and stdout holds `telegram: no park message: `. Red at Track B2's start:
+      `AssertionError` (B1 answers `/merge` but mirrors nothing; no `sendMessage` at a park)
+      (D24.26).
       Test: `TelegramMergeTest.test_merge_only_when_waited`, `TelegramParkTest.test_park_sends_its_buttons`.
       Plan: N50 "the park's answers as buttons, `/merge`"
 - [ ] C24.10 **new** — `run-steps.py listen` with no `telegram` in `driver.json` exits 2 with
@@ -339,8 +373,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `ListenTest.test_commands_while_off`.
       Plan: N54 "`/stop` halts as a `STOP` issue does"; N45 "each mirrored to"
 - [ ] C24.16 **new** — `listen.start_on` starts its program detached: on POSIX with
-      `start_new_session`, on Windows with Track 0's flags (the `Popen` patched to record its
-      keywords), stdout and stderr appended to the log it is given. Red today:
+      `start_new_session`, on Windows with `creationflags` `CREATE_NEW_PROCESS_GROUP |
+      CREATE_NO_WINDOW` (0x200 | 0x8000000) and no `DETACHED_PROCESS` (0x8) bit (D24.24; the
+      `Popen` patched to record its keywords), stdout and stderr appended to the log it is given. Red today:
       `ModuleNotFoundError`. Test: `ListenTest.test_start_on_detaches`.
       Plan: N50 "`/on`"
 - [ ] C24.17 **new** — `plan.md`'s "The switches" table names `/on` in "Mode: on"'s "From the
@@ -353,7 +388,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       of Track L (no network), the run's issues hold at least one `Telegram \`/on\` ...: started`,
       one `/status` mirror and one `/note` comment, and each `merged` line of the run log has
       `"by": "telegram"` and a `/merge` mirror for its pull request; `docs/trial/day-24.md` says
-      what was done at the PC and why. Red today: `FileNotFoundError` (no `docs/trial/day-24.md`).
+      what was done at the PC and why. Red today: `AssertionError: docs/trial/day-24.md does not
+      exist` (its `self.fail`, as `test_trial_eighteen.py:85`'s, reading `day-24.md` first) (D24.32).
       Test: `TrialTwentyFourTest.test_every_command_from_the_phone` (`driver/tests/test_trial_twenty_four.py`),
       as Day 18's `test_trial_eighteen.py` reads its copies.
       Plan: N45 "each mirrored to"; N50 "`/on`, the park's answers as buttons, `/merge` and `/note`"
@@ -362,11 +398,12 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `MergeWaitTest.test_merged_pulled_evidence_waited`) and C20.7's pass unedited.
       Plan: N15 "the level 2 merge is switched on in a run, and refuses otherwise"
       broken: (this PR) `if level2 is not None and state == "OPEN" and not asked:` made `if state == "OPEN" and not asked:` in `driver/loop.py` → FAILED (errors=1)
-- [ ] C24.20 **hold** — After a run with a `telegram` file whose token is a known string, in
+- [ ] C24.20 **new** — After a run with a `telegram` file whose token is a known string, in
       which a `/note`, a `/merge` and a press were acted on, and a listener run with `/on` and
       `/stop`: no file under the state folder (`on.log` and `listen.lock` included), no fake gh
       call and no printed line holds the token. Its test is new in Track C, beside C23.17's,
-      unedited, and broken once there (the token written into `on.log`).
+      unedited, and broken once there (the token written into `on.log`). Red at Track C's
+      start: `ModuleNotFoundError: No module named 'driver.listen'` (D24.31).
       Test: `TelegramSecretTest.test_steer_and_listen_keep_the_token` (`driver/tests/test_telegram_secret.py`).
       Plan: N54 "the bot's token is never in the container's secrets file nor in a folder the"
 
@@ -399,7 +436,7 @@ python tooling/gates/plan-links.py
   by the parked issue's closing comment. `plan.md` left this to the spec.
 - **Departure** — a `/stop` while the driver is off writes the halt file at once, where a `STOP`
   issue opened while off halts at the next `on`'s start (`once.ready`, `driver/once.py:694`,
-  its `STOP` check `:704-712`). Both end with nothing starting until `clear` at the PC.
+  its `STOP` check `:703-709`). Both end with nothing starting until `clear` at the PC.
 - **Departure** — N54's drop of a command older than the run is kept "until Day 24's listener";
   with the listener, such a command is now answered `dropped: sent before this run started`
   (C24.4), not acted on: it was either read by no one (the listener had not started) or left by
@@ -432,3 +469,35 @@ python tooling/gates/plan-links.py
 - **Defect** D24.20 — found: auditor · at: audit · cause: spec · made: Day 24 · catchable: auditor · `once.ready`'s and `mirror`'s line references were stale.
 - **Defect** D24.21 — found: auditor · at: audit · cause: spec · made: Day 24 · catchable: auditor · the fake already answers every method and its gates do not hold a request open.
 - **Defect** D24.22 — found: auditor · at: audit · cause: spec · made: Day 24 · catchable: auditor · the park's message would have read `parked: park: ...`; it now starts with the park's line.
+- **Assumed** — Track 0's live checks, 2026-12-19, by the main session with a scratch script
+  that read the bot's file and printed no token, the maintainer at the phone; no driver read the
+  bot meanwhile. `getUpdates` with `timeout` 25 and nothing sent: `ok`, no update, after 25.0 s;
+  a message sent during one: back after 3.0 s, an update with `message`. Two in flight, the
+  second started 2 s after the first: the **first** got `409` (`Conflict: terminated by other
+  getUpdates request ...`) after 2.1 s, the second `ok` after 20.0 s, so the newer reader wins.
+  `sendMessage` with Track 0's `inline_keyboard`: `ok`, and the phone showed the two buttons.
+  Three presses of `close`: each an update with `callback_query` and no `message`, query keys
+  `chat_instance`, `data`, `from`, `id`, `message`, `from.id` and `message.chat.id`
+  7517198878, `data` `close:1`, no `date`. `answerCallbackQuery` at once: `ok`; at 60 s and at
+  900 s: `400 Bad Request: query is too old and response timeout expired or query ID is
+  invalid` (D24.23).
+- **Assumed** — Windows' detached start, 2026-12-19: a child started by a parent that exits at
+  once, then running `git --version`, `gh --version` and a Python grandchild. With
+  `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`, the grandchild had a console
+  of its own (`GetConsoleWindow` non-zero, not visible on this PC; whether one shows depends on
+  the default terminal); with `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`, none. Both went on
+  after their parent's shell ended (D24.24). Closing a terminal window by hand was not tried:
+  the maintainer tries it before Track L.
+- **Defect** D24.23 — found: spec-change PR · at: spec-change PR · cause: spec · made: Day 24 · catchable: spec-change PR · a running driver answered a press with `answerCallbackQuery` alone, which Track 0 found refused at 60 s; the answer is now a message.
+- **Defect** D24.24 — found: spec-change PR · at: spec-change PR · cause: spec · made: Day 24 · catchable: spec-change PR · Track C's Windows flags held `DETACHED_PROCESS`, which gives each `git` and `gh` child a console; it is dropped.
+- **Defect** D24.25 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · the `since` `bot_stop` passes to `read_all` was unsaid, and `read_all` would have dropped a command older than the run unanswered.
+- **Defect** D24.26 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · B1 answered `/merge` with C24.9's line, so C24.9's red at B2's start was unsaid; B1 now mirrors nothing.
+- **Defect** D24.27 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · C24.7's break was recorded "(this PR)", but its test lands in Track B2.
+- **Defect** D24.28 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · only Track B2 had a size estimate; A, B1 and C now have one, C with an `Oversized:` line.
+- **Defect** D24.29 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · the order of a press after a `/stop` in one read was unsaid.
+- **Defect** D24.30 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · Track L did not say the trial's level is 1 lowered from 2, so `/merge` acts only with no `raise`.
+- **Defect** D24.31 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · C24.20 was a `hold` whose test needs `driver.listen`; now `new`.
+- **Defect** D24.32 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · C24.18's red was `FileNotFoundError`; its precedent's `self.fail` gives `AssertionError`.
+- **Defect** D24.33 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · `waited` held no head to compare a moved head with; `start_on` forwarded no `--claude`; C24.6's recorded report was another test's; C24.6 left `test_status_answered_during_a_session` unheld; the `STOP` check's lines were stale.
+- **Defect** D24.34 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · C24.6's recorded break did not run the test it newly holds (re-recorded with it); C24.16 still named the dropped `DETACHED_PROCESS`; Track L's level note and the fake's `fail` reason were misquoted; C24.18 did not say the test reads `day-24.md` first.
+- **Departure** — my own, 2026-12-19: I ran `break.py` on `driver/loop.py` while the spec-auditor's recheck was breaking the same line, then restored the file and deleted its `.break-active` while its break was live; its first run crashed at removing the lock and it reran clean. Breaks wait for any auditor that may run them.
