@@ -5,7 +5,9 @@ a refused port, an HTTP status, a body that is not JSON, "ok": false, or an answ
 seconds. An update's date may be {"after_started": n}, read at the request as the lock's started
 in <state>/lock plus n seconds, so a subprocess run's commands can fall after its own start. An
 update whose update_id is in `gates` is served only at a request where its gate, called then, returns
-true, so that a test can hand a command out from a moment of the run on."""
+true, so that a test can hand a command out from a moment of the run on. press() builds a button's
+press as Telegram sends it: a callback_query with no date and no top-level message. A method named
+in `fail` is answered "ok": false, as Telegram refuses a press answered too late."""
 
 import http.server
 import json
@@ -20,6 +22,19 @@ def update(update_id, chat_id, text, date):
     return {
         "update_id": update_id,
         "message": {"chat": {"id": chat_id}, "date": date, "text": text},
+    }
+
+
+def press(update_id, chat_id, data, from_id=None):
+    return {
+        "update_id": update_id,
+        "callback_query": {
+            "id": f"q{update_id}",
+            "chat_instance": "1",
+            "from": {"id": chat_id if from_id is None else from_id},
+            "message": {"message_id": 1, "chat": {"id": chat_id}},
+            "data": data,
+        },
     }
 
 
@@ -39,8 +54,9 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 class FakeTelegram:
-    def __init__(self, updates=(), mode=None, state=None, late=2.0, gates=None):
+    def __init__(self, updates=(), mode=None, state=None, late=2.0, gates=None, fail=()):
         self.updates = list(updates)
+        self.fail = set(fail)
         self.gates = dict(gates or {})
         self.mode = mode
         self.state = state
@@ -123,6 +139,12 @@ class FakeTelegram:
             self.requests.append((method, name, query, body))
         if self.mode == "late":
             time.sleep(self.late)
+        if name in self.fail:
+            description = (
+                "Bad Request: query is too old and response timeout expired or query ID is invalid"
+            )
+            answer = {"ok": False, "description": description}
+            return self.send(handler, 200, json.dumps(answer).encode("utf-8"))
         if isinstance(self.mode, tuple) and self.mode[0] == "status":
             code = self.mode[1]
             answer = {"ok": False, "error_code": code, "description": "Unauthorized"}
