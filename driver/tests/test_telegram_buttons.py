@@ -72,7 +72,12 @@ class TelegramButtonsTest(unittest.TestCase):
         # a. A command with its rest, this chat's press, the other two dropped, all acknowledged.
         state = self.state()
         got = caught(driver.telegram.read_all, str(state), conf(fake), SINCE)
-        self.assertEqual(got, ([("/note", SINCE + 5, "hello world")], [("close", 7, "q2")], None))
+        # Each part on its own, so a failure's report is short enough that unittest cuts nothing.
+        self.assertEqual(len(got), 3)
+        commands, buttons, reason = got
+        self.assertEqual(buttons, [("close", 7, "q2")])
+        self.assertEqual(commands, [("/note", SINCE + 5, "hello world")])
+        self.assertIsNone(reason)
         offset = state / "telegram-offset"
         self.assertTrue(offset.exists())
         self.assertEqual(offset.read_bytes(), b"5")
@@ -129,7 +134,9 @@ class TelegramButtonsTest(unittest.TestCase):
             "text": "park: x\n#7",
             "reply_markup": {"inline_keyboard": keyboard},
         }
-        self.assertEqual((method, name, body), ("POST", "sendMessage", expected))
+        self.assertEqual((method, name), ("POST", "sendMessage"))
+        self.assertEqual(sorted(body), ["chat_id", "reply_markup", "text"])
+        self.assertEqual(body, expected)
 
         # b. pressed answers the press by its id.
         got = caught(driver.telegram.pressed, conf(fake), "q1", "closed #7")
