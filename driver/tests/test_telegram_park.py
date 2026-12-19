@@ -6,8 +6,9 @@ nothing. Each answer is sent both as the press's answer and as a message; a refu
 only printed. The parks are added to the fake gh once the run's issue is open, as
 tests/test_telegram_stop.py adds its STOP issue. The --once harness and the bot's helpers are those
 of tests/test_telegram_status.py and tests/test_telegram_stop.py, borrowed, not inherited; the wait
-is this file's own, as the borrowed one drops the driver's stdout. No compared value holds a path or
-a pid."""
+is this file's own, as the borrowed one drops the driver's stdout. A park with a bot sends its line
+and the two buttons for its issue, and a refused send leaves the park as it is (C24.9). No compared
+value holds a path or a pid."""
 
 import json
 import re
@@ -28,7 +29,9 @@ from driver.tests.test_dry_run import drift_of
 from driver.tests.test_on import OnCase
 from driver.tests.test_once import DASHED
 from driver.tests.test_once_halt import kill_left_over
+from driver.tests.test_once_park_issues import CLOSE, PARKED, created_bodies, parked_issues
 from driver.tests.test_once_park_issues import build as once_build
+from driver.tests.test_review_loop import same
 from driver.tests.test_telegram_stop import (
     CHAT,
     bot_file,
@@ -51,6 +54,7 @@ ANSWERS = {
     "closed #43; a run is going, so nothing more starts": "closed 43, on",
     "#42 is not an open park": "42 no park",
 }
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 CLOSED = re.compile(r"closed from Telegram at \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 
 
@@ -68,6 +72,14 @@ def closes(folder):
 def named(text):
     # The answer by a short name, so that a failure line is short and the same on every run.
     return ANSWERS.get(text, "another text")
+
+
+def steady(text):
+    # A park's text with the session's id as <uuid>, and without the body's lines that differ by run:
+    # its session, last commit and stamp.
+    drop = ("session: ", "last commit: ", "at: ")
+    lines = [UUID.sub("<uuid>", line) for line in text.splitlines()]
+    return [line for line in lines if not line.startswith(drop)]
 
 
 class TelegramParkTest(OnCase, unittest.TestCase):
@@ -168,6 +180,68 @@ class TelegramParkTest(OnCase, unittest.TestCase):
                 halt_reason(folder / "state"),
             ),
             ((1, 1), 1, ["closed 41"], True, 0, None),
+        )
+
+    def parked(self, fail=()):
+        # A --once run whose session ends in a park, as test_once_park_issues's "parked" case, with a
+        # bot holding no update; returns the exit code, the driver's stdout lines, the folder and the
+        # fake server.
+        folder = Path(tempfile.mkdtemp(dir=self.root))
+        flags = once_build(folder, drift=drift_of(DASHED), result=PARKED)
+        fake = FakeTelegram(fail=fail)
+        fake.start()
+        self.addCleanup(fake.stop)
+        name_bot(folder / "driver.json", bot_file(folder, fake.api))
+        driver = self.popen(flags)
+        lines = self.ended(driver, 60)
+        return driver.returncode, lines, folder, fake
+
+    def test_park_sends_its_buttons(self):
+        # C24.9: the park's issue gets one message with its line and its two buttons.
+        code, lines, folder, fake = self.parked()
+        parks = parked_issues(folder)
+        self.assertEqual(len(parks), 1)
+        n, line = parks[0]["number"], parks[0]["title"]
+        buttons = {
+            "inline_keyboard": [
+                [
+                    {"text": "close", "callback_data": f"close:{n}"},
+                    {"text": "close and on", "callback_data": f"on:{n}"},
+                ]
+            ]
+        }
+        same(
+            self,
+            [
+                (b["text"].startswith(line), b["text"].endswith(f"\n#{n}"), b.get("reply_markup"))
+                for b in sent(fake)
+            ],
+            [(True, True, buttons)],
+        )
+
+        # A refused send: the park's issue, its body and its line are as with a sent one.
+        code_2, lines_2, folder_2, _ = self.parked(fail={"sendMessage"})
+        bodies = [steady(body) for body in created_bodies(folder) if CLOSE in body]
+        same(
+            self,
+            {
+                "parks": [
+                    (steady(i["title"]), i["state"], i["labels"]) for i in parked_issues(folder_2)
+                ],
+                "bodies": [steady(body) for body in created_bodies(folder_2) if CLOSE in body],
+                "park line": [steady(x) for x in lines_2 if x.startswith("park:")],
+                "code": code_2,
+                "no park message": any(
+                    x.startswith("telegram: no park message: ") for x in lines_2
+                ),
+            },
+            {
+                "parks": [(steady(line), "open", ["parked"])],
+                "bodies": bodies,
+                "park line": [steady(x) for x in lines if x.startswith("park:")],
+                "code": code,
+                "no park message": True,
+            },
         )
 
 

@@ -34,7 +34,7 @@ def read_switches(args, project, record):
     if os.path.exists(halt):
         return f"halt: `{halt}` exists; nothing more starts", 1, None
     # The bot before the issues, as at a session's poll: a /stop acts even when they cannot be read.
-    date = once.bot_stop(args, project, record["issue"])
+    date = once.bot_stop(args, project, record["issue"], record=record)
     if date is not None:
         once.write_halt(args.state, "Telegram /stop")
         report_closed(args, project, record)
@@ -375,7 +375,11 @@ def wait_merge(
     def merged(head):
         # The merge is in the run log; the wait ends and main is pulled.
         changed = None if head is None or heads[0] is None else head != heads[0]
-        runlog.merged(args.state, number, head, changed, "driver" if True in asked else None)
+        if True in asked:
+            by = "driver"
+        else:
+            by = "telegram" if record.get("telegram_merge") == number else None
+        runlog.merged(args.state, number, head, changed, by)
         return (None, 0), None
 
     def read():
@@ -416,9 +420,27 @@ def wait_merge(
                 if again or state != "MERGED":
                     return (f"park: the merge of #{number} failed: {failed}", 1), None
                 return merged(head)
+        # At level 1, or at level 2 below its count, the pull request waits for the maintainer: a
+        # /merge read at the next poll merges it at heads[0], the head its checks went green on,
+        # unless this read's head moved. With no head a merge could not name one, so nothing waits.
+        maintainers = level2 is None or (asked and asked[-1] is False)
+        if state == "OPEN" and heads[0] is not None and maintainers:
+            record["waited"] = (number, heads[0], head)
         return None, None
 
-    line, code = poll(args, project, record, read)
+    def newest():
+        # A failed read leaves nothing waited: a /merge acts only on the newest read's head.
+        result, reason = read()
+        if reason:
+            record.pop("waited", None)
+        return result, reason
+
+    try:
+        line, code = poll(args, project, record, newest)
+    finally:
+        # Nothing waits once this wait ends: a /merge read in the evidence wait merges nothing.
+        record.pop("waited", None)
+        record.pop("telegram_merge", None)
     if line is not None:
         return line, code, keys
     _, line = tree.to_main(project, read_facts(project), MERGED, git)
