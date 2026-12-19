@@ -2437,5 +2437,8 @@
 {"date":"2026-12-19","day":null,"agent":"main","from":"2026-12-19T21:00:53+01:00","to":"2026-12-19T21:01:53+01:00","replies":3,"ran":{"tests":2},"runs":[]},
 {"date":"2026-12-19","day":null,"agent":"main","from":"2026-12-19T21:04:56+01:00","to":"2026-12-19T21:08:00+01:00","replies":25,"ran":{"other":17,"tests":36},"runs":[]},
 {"date":"2026-12-19","day":24,"agent":"track-reviewer","from":"2026-12-19T21:07:03+01:00","to":"2026-12-19T21:14:51+01:00","replies":57,"ran":{"other":36,"tests":23},"runs":[]},
-{"date":"2026-12-19","day":null,"agent":"main","from":"2026-12-19T21:14:51+01:00","to":"2026-12-19T21:24:23+01:00","replies":27,"ran":{"other":29,"tests":79},"runs":[]}
+{"date":"2026-12-19","day":null,"agent":"main","from":"2026-12-19T21:14:51+01:00","to":"2026-12-19T21:24:23+01:00","replies":27,"ran":{"other":29,"tests":79},"runs":[]},
+{"date":"2026-12-19","day":null,"agent":"main","from":"2026-12-19T21:34:30+01:00","to":"2026-12-19T21:37:37+01:00","replies":5,"ran":{"other":11},"runs":[]},
+{"date":"2026-12-19","day":null,"agent":"main","from":"2026-12-19T21:44:14+01:00","to":"2026-12-19T21:44:42+01:00","replies":4,"ran":{"other":2,"tests":6},"runs":[]},
+{"date":"2026-12-19","day":null,"agent":"main","from":"2026-12-19T22:07:55+01:00","to":"2026-12-19T22:11:15+01:00","replies":4,"ran":{"checks":2,"other":1},"runs":[]}
 ]
