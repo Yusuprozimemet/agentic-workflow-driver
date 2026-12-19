@@ -66,21 +66,25 @@ class TelegramButtonsTest(unittest.TestCase):
                 press(2, CHAT, "close:7"),
                 press(3, CHAT, "close:8", from_id=OTHER),
                 press(4, CHAT, "drop:9"),
+                press(5, CHAT, "on:3"),
+                # The right person in another chat, and an issue number that is no number.
+                press(6, OTHER, "close:6", from_id=CHAT),
+                press(7, CHAT, "close:0"),
             ]
         )
 
-        # a. A command with its rest, this chat's press, the other two dropped, all acknowledged.
+        # a. A command with its rest, this chat's two presses, the other four dropped, all acknowledged.
         state = self.state()
         got = caught(driver.telegram.read_all, str(state), conf(fake), SINCE)
         # Each part on its own, so a failure's report is short enough that unittest cuts nothing.
         self.assertEqual(len(got), 3)
         commands, buttons, reason = got
-        self.assertEqual(buttons, [("close", 7, "q2")])
+        self.assertEqual(buttons, [("close", 7, "q2"), ("on", 3, "q5")])
         self.assertEqual(commands, [("/note", SINCE + 5, "hello world")])
         self.assertIsNone(reason)
         offset = state / "telegram-offset"
         self.assertTrue(offset.exists())
-        self.assertEqual(offset.read_bytes(), b"5")
+        self.assertEqual(offset.read_bytes(), b"8")
 
         # b. unless, true once the answer has come: nothing kept and the offset left as it was.
         state = self.state()
@@ -96,6 +100,14 @@ class TelegramButtonsTest(unittest.TestCase):
         state = self.state()
         got = caught(driver.telegram.read, str(state), conf(fake), SINCE)
         self.assertEqual(got, ([("/note", SINCE + 5)], None))
+        # With no run start, read asks nothing and keeps nothing: a command from before the run
+        # is never kept (D24.38).
+        before = len(self.updates_asked(fake))
+        got = caught(driver.telegram.read, str(self.state()), conf(fake), None)
+        self.assertEqual(len(got), 2)
+        self.assertEqual(got[0], [])
+        self.assertIsInstance(got[1], str)
+        self.assertEqual(len(self.updates_asked(fake)), before)
 
         # d. since None keeps a command from before the run; since drops it.
         old = self.fake(updates=[update(1, CHAT, "/note old", SINCE - 1)])

@@ -154,7 +154,8 @@ def button(update, conf):
     chat = message.get("chat") if isinstance(message, dict) else None
     if not isinstance(person, dict) or person.get("id") != conf["chat_id"]:
         return None
-    if not isinstance(chat, dict) or chat.get("id") != conf["chat_id"]:
+    # Written the other way round from command()'s chat check, which C24.6's break finds by its text.
+    if not isinstance(chat, dict) or conf["chat_id"] != chat.get("id"):
         return None
     query_id = query.get("id")
     data = query.get("data")
@@ -223,17 +224,21 @@ def _send(conf, method, payload):
     return reason
 
 
-def answer(conf, text):
-    # None, or the reason the message was not sent.
+def cut(text):
+    # The text within Telegram's limit, its last character an ellipsis when it was cut.
     if len(text) > LIMIT:
         text = text[: LIMIT - 1] + "…"
-    return _send(conf, "sendMessage", {"chat_id": conf["chat_id"], "text": text})
+    return text
+
+
+def answer(conf, text):
+    # None, or the reason the message was not sent.
+    return _send(conf, "sendMessage", {"chat_id": conf["chat_id"], "text": cut(text)})
 
 
 def ask(conf, text, number):
     # None, or the reason: a message with the two buttons for the parked issue number.
-    if len(text) > LIMIT:
-        text = text[: LIMIT - 1] + "…"
+    text = cut(text)
     keyboard = [
         [
             {"text": "close", "callback_data": f"close:{number}"},
