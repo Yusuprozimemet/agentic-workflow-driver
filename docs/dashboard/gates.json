@@ -307,6 +307,10 @@
 {"date":"2026-12-17","day":23,"gate":"track-reviewer","runs":6,"replies":249,"context":19355666,"output":172781,"cost":10.505},
 {"date":"2026-12-18","day":24,"gate":"auditors","runs":1,"replies":92,"context":12066022,"output":67132,"cost":4.6731},
 {"date":"2026-12-18","day":24,"gate":"break on purpose","runs":1,"replies":2,"context":356815,"output":993,"cost":0.2115},
+{"date":"2026-12-19","day":null,"gate":"seen red","runs":2,"replies":4,"context":365993,"output":3464,"cost":0.2185},
 {"date":"2026-12-19","day":24,"gate":"auditors","runs":3,"replies":74,"context":5520929,"output":48310,"cost":3.2088},
-{"date":"2026-12-19","day":24,"gate":"break on purpose","runs":9,"replies":16,"context":1801066,"output":7809,"cost":0.7014}
+{"date":"2026-12-19","day":24,"gate":"break on purpose","runs":14,"replies":25,"context":3050460,"output":16554,"cost":1.254},
+{"date":"2026-12-19","day":24,"gate":"hooks","runs":1,"replies":2,"context":67573,"output":236,"cost":0.0512},
+{"date":"2026-12-19","day":24,"gate":"seen red","runs":5,"replies":8,"context":891590,"output":5910,"cost":0.3811},
+{"date":"2026-12-19","day":24,"gate":"track-reviewer","runs":2,"replies":39,"context":2144803,"output":26515,"cost":1.6459}
 ]
