@@ -667,14 +667,7 @@ def run(args, home, read_facts, body=None):
     # checked with or without container_image: N54 names the folder, not the run's kind.
     args.telegram = None
     if "telegram" in config:
-        conf, line = telegram.load(config["telegram"])
-        if line:
-            return refuse([line])
-        line = telegram.where(
-            config["telegram"],
-            config.get("container_secrets"),
-            [project, args.state, os.path.join(home, "driver")],
-        )
+        conf, line = bot(config, project, args.state, home)
         if line:
             return refuse([line])
         args.telegram = conf
@@ -693,6 +686,22 @@ def run(args, home, read_facts, body=None):
         where = contextlib.nullcontext()
     with where:
         return locked(args, home, project, read_facts, config, body)
+
+
+def bot(config, project, state, home):
+    # (conf, None), or (None, the line that refuses): the bot's file loaded, and refused where a
+    # session's container could read it. run-steps.py listen checks it the same way.
+    conf, line = telegram.load(config["telegram"])
+    if line:
+        return None, line
+    line = telegram.where(
+        config["telegram"],
+        config.get("container_secrets"),
+        [project, state, os.path.join(home, "driver")],
+    )
+    if line:
+        return None, line
+    return conf, None
 
 
 def locked(args, home, project, read_facts, config, body):
@@ -922,8 +931,9 @@ def stopped(args, project, step, report=None, session=None):
     # A step that starts no session ends here: its line, and a park's issue, as Day 5's. A phase
     # end's audit passes its report and session.
     say(step.line, step.code)
+    number = None
     if step.kind == "park":
-        park_issue(
+        number = park_issue(
             project,
             args.gh,
             args.state,
@@ -934,6 +944,16 @@ def stopped(args, project, step, report=None, session=None):
             report=report,
             telegram=getattr(args, "telegram", None),
         )
+    date = getattr(args, "telegram_on", None)
+    if date is not None:
+        # A run the listener started for an /on that ends before any session: the /on goes on the
+        # park it opened, or on the first park it waits on (gh lists the newest first).
+        if number is None and step.line.startswith("wait: parked #"):
+            number = int(step.line[len("wait: parked #") :].split(",")[0])
+        note = mirror(args, project, number, date, "/on", "started")
+        args.telegram_on = None
+        if note:
+            print(f"telegram: /on{note}", flush=True)
     return step.code
 
 
@@ -944,6 +964,13 @@ def open_record(args, project, sentence, session, open_list):
     )
     if reason:
         return None, reason
+    date = getattr(args, "telegram_on", None)
+    if date is not None:
+        # The /on that started this run, as the run issue's first comment; once a run.
+        note = mirror(args, project, number, date, "/on", "started")
+        args.telegram_on = None
+        if note:
+            print(f"telegram: /on{note}", flush=True)
     record = {
         "project": os.path.realpath(project),
         "gh": shutil.which(args.gh),

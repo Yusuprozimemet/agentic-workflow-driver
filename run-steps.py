@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from driver import boxgit, hostgit, issues, livecheck, loop, once, runlog, status, switches
+from driver import boxgit, hostgit, issues, listen, livecheck, loop, once, runlog, status, switches
 from driver.config import load as load_config
 from driver.decide import Facts, decide
 from driver.preflight import box_line, cli_lines, git, kit_lines, token_line
@@ -66,8 +66,18 @@ def run_command(argv=None) -> int:
     parser.add_argument(
         "command",
         nargs="?",
-        choices=["preflight", "halt", "clear", "off", "status", "on", "live-check", "raise"],
-        help="check the kit and the Claude Code CLI, halt, clear or turn off the driver, print its status, run on, run the live check, or raise the level to driver.json's",
+        choices=[
+            "preflight",
+            "halt",
+            "clear",
+            "off",
+            "status",
+            "on",
+            "live-check",
+            "raise",
+            "listen",
+        ],
+        help="check the kit and the Claude Code CLI, halt, clear or turn off the driver, print its status, run on, run the live check, raise the level to driver.json's, or listen to the bot while no driver runs",
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="print the next action, change nothing"
@@ -130,12 +140,22 @@ def run_command(argv=None) -> int:
         default=6,
         help="hours to the usage limit's reset the driver waits for; further, the step parks",
     )
+    parser.add_argument(
+        "--telegram-on",
+        type=int,
+        default=None,
+        help="the Unix second of the Telegram /on that started this run (set by listen); its comment goes on the run's issue",
+    )
     args = parser.parse_args(argv)
     # Whether --config was given: beside --project, only a config given boxes off, status, preflight
     # and the dry run.
     config_given = args.config is not None
     if not config_given:
         args.config = Path(__file__).resolve().parent / "driver.json"
+    # Only `on` mirrors the /on that started it; --once would reach the mirror too, so it is refused.
+    if args.telegram_on is not None and (args.once or args.command != "on"):
+        print("run-steps.py: --telegram-on goes only with on", file=sys.stderr)
+        return 2
     if args.once:
         if args.dry_run or args.command:
             print("run-steps.py: --once goes alone", file=sys.stderr)
@@ -146,6 +166,12 @@ def run_command(argv=None) -> int:
             print("run-steps.py: on goes alone", file=sys.stderr)
             return 2
         return loop.run(args, Path(__file__).resolve().parent, read_facts)
+    # listen reads driver.json itself, as on does.
+    if args.command == "listen":
+        if args.dry_run:
+            print("run-steps.py: listen goes alone", file=sys.stderr)
+            return 2
+        return listen.run(args, Path(__file__).resolve().parent)
     # halt and clear touch only the state folder, so they run with no project and no config.
     if args.command == "halt":
         return switches.halt(args.state, args.docker, Path(__file__).resolve().parent)
