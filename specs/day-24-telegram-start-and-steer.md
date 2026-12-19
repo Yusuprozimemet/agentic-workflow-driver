@@ -89,7 +89,7 @@ them changed the tracks below: a press is answered too late at 60 s (D24.23), an
 - Track A's diff is estimated at about 250 lines with its tests (D24.28).
 - **`driver/tests/fake_telegram.py`** gains `press(update_id, chat_id, data, from_id=None)` and
   a `fail` set of method names it answers `{"ok": false}`, which `request` reports as
-  `telegram: the answer is not ok` (`:104-105`; the real refusal is `telegram: HTTP 400`)
+  `telegram: the answer is not ok` (`:103-104`; the real refusal is `telegram: HTTP 400`)
   (C24.5, D24.23),
   written with the tests before the red; it already answers every other method `ok` and records
   its body (`:119-123`, `:143-144`), and it serves an update with no `message` undated.
