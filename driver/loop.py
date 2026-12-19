@@ -390,8 +390,6 @@ def wait_merge(
         if reason is None and state not in ("MERGED", "CLOSED"):
             paths, reason, capped = github.pr_files(project, args.gh, number)
         if reason:
-            # A failed read leaves nothing waited: a /merge acts only on the newest read's head.
-            record.pop("waited", None)
             return None, reason
         # The head of the first successful read is kept: a commit pushed after the green changes it.
         if not heads:
@@ -430,8 +428,15 @@ def wait_merge(
             record["waited"] = (number, heads[0], head)
         return None, None
 
+    def newest():
+        # A failed read leaves nothing waited: a /merge acts only on the newest read's head.
+        result, reason = read()
+        if reason:
+            record.pop("waited", None)
+        return result, reason
+
     try:
-        line, code = poll(args, project, record, read)
+        line, code = poll(args, project, record, newest)
     finally:
         # Nothing waits once this wait ends: a /merge read in the evidence wait merges nothing.
         record.pop("waited", None)
