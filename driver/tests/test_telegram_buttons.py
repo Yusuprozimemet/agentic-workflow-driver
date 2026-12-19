@@ -92,7 +92,10 @@ class TelegramButtonsTest(unittest.TestCase):
         offset.write_bytes(b"1")
         before = len(self.updates_asked(fake))
         got = caught(driver.telegram.read_all, str(state), conf(fake), SINCE, unless=lambda: True)
-        self.assertEqual(got, ([], [], None))
+        self.assertEqual(len(got), 3)
+        self.assertEqual(got[1], [])
+        self.assertEqual(got[0], [])
+        self.assertIsNone(got[2])
         self.assertEqual(offset.read_bytes(), b"1")
         self.assertEqual((before, len(self.updates_asked(fake))), (1, 2))
 
