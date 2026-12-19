@@ -2,10 +2,11 @@
 driver.json's telegram, holds its token and the chat id the driver takes commands from, and may name
 another api base URL (the tests' fake server). load() checks the file, where() refuses one a session's
 container could read, read() takes the chat's commands since the run started, read_all() takes its
-commands with their text and its presses of a button, answer() sends one message, ask() sends one
-with the two buttons for a parked issue, pressed() answers a press. Every request is bounded and no
-function raises: a failure comes back as a reason. The token is in each request URL's path, so no
-line or reason this module returns holds it. Plain stdlib."""
+commands with their text and its presses of a button, read_each() takes both in the order they came,
+answer() sends one message, ask() sends one with the two buttons for a parked issue, pressed()
+answers a press. Every request is bounded and no function raises: a failure comes back as a reason.
+The token is in each request URL's path, so no line or reason this module returns holds it. Plain
+stdlib."""
 
 import http.client
 import json
@@ -167,11 +168,13 @@ def button(update, conf):
     return found.group(1), int(found.group(2)), query_id
 
 
-def read_all(state, conf, since, timeout=0, unless=None):
-    # (commands, buttons, reason). timeout is getUpdates' long poll, so the request's bound is it
-    # plus BOUND_SECONDS. unless is read once the answer has come: when true, nothing is kept and
-    # the offset is left as it was. Otherwise every update read is acknowledged, kept or not, before
-    # the caller acts on any, so none is read twice.
+def read_each(state, conf, since, timeout=0, unless=None):
+    # (items, reason), each item ("command", (word, date, rest)) or ("button", (action, number,
+    # query_id)) in update_id order, so that a caller can drop what follows a /stop, a press
+    # included. timeout is getUpdates' long poll, so the request's bound is it plus BOUND_SECONDS.
+    # unless is read once the answer has come: when true, nothing is kept and the offset is left as
+    # it was. Otherwise every update read is acknowledged, kept or not, before the caller acts on
+    # any, so none is read twice.
     query = {"timeout": timeout}
     offset = read_offset(state)
     if offset is not None:
@@ -179,30 +182,40 @@ def read_all(state, conf, since, timeout=0, unless=None):
     try:
         answer, reason = request(conf, "getUpdates", query, bound=timeout + BOUND_SECONDS)
         if reason:
-            return [], [], reason
+            return [], reason
         updates = answer.get("result")
         if not isinstance(updates, list):
-            return [], [], "telegram: the answer holds no list of updates"
+            return [], "telegram: the answer holds no list of updates"
         updates = [u for u in updates if isinstance(u, dict) and is_id(u.get("update_id"))]
         if unless is not None and unless():
-            return [], [], None
-        commands = []
-        buttons = []
+            return [], None
+        items = []
         for update in sorted(updates, key=lambda u: u["update_id"]):
             found = command(update, conf, since)
             if found is not None:
-                commands.append(found)
+                items.append(("command", found))
                 continue
             press = button(update, conf)
             if press is not None:
-                buttons.append(press)
+                items.append(("button", press))
         if updates:
             last = max(u["update_id"] for u in updates)
             with open(os.path.join(state, OFFSET), "wb") as f:
                 f.write(str(last + 1).encode("ascii"))
-        return commands, buttons, None
+        return items, None
     except Exception as error:  # noqa: BLE001 - a read never raises into the driver's poll
-        return [], [], hidden(f"telegram: {error}", conf)
+        return [], hidden(f"telegram: {error}", conf)
+
+
+def read_all(state, conf, since, timeout=0, unless=None):
+    # (commands, buttons, reason). timeout is getUpdates' long poll, so the request's bound is it
+    # plus BOUND_SECONDS. unless is read once the answer has come: when true, nothing is kept and
+    # the offset is left as it was. Otherwise every update read is acknowledged, kept or not, before
+    # the caller acts on any, so none is read twice.
+    items, reason = read_each(state, conf, since, timeout, unless)
+    commands = [x for k, x in items if k == "command"]
+    buttons = [x for k, x in items if k == "button"]
+    return commands, buttons, reason
 
 
 def read(state, conf, since):

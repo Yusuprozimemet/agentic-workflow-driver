@@ -308,7 +308,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `telegram-offset` (`driver/tests/test_telegram_off.py`).
       Plan: none — keeps every driver without a bot as it is; no commitment names that.
       Evidence: `test_telegram_off.py` passes on `main` at `60c009a1` (#391); broken once (below).
-      broken: C23.9 the bot read with no telegram key → AssertionError: differs: 0, 1, 2
+      broken: C23.9 the bot read with no telegram key → FAILED (errors=2)
 
 - [x] C23.10 **new** — A `/stop` sent during a boxed session, in the in-process harness of
       `test_box_kill.py:67-98` (`os.killpg` patched, the session's run held by `until_kill`), the

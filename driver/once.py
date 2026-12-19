@@ -129,34 +129,89 @@ def write_halt(state, why, session=None):
 
 
 def bot_stop(args, project, number):
-    # The date of the first /stop the maintainer's bot holds, or None. Without a bot nothing is read.
-    # A failed read is skipped, as a failed read of the issues is: the next poll reads again. The
-    # commands come in update_id order: each /status before the /stop is answered with the lines
-    # `status` prints and mirrored on the run's issue `number` (None: no mirror), any other text is
-    # answered with one line, and what follows the /stop is dropped unanswered, its offset already
-    # written. Nothing an answer does raises into the poll.
+    # The date of the first /stop the maintainer's bot holds, or None. Without a bot, or without the
+    # run's start, nothing is read. A failed read is skipped, as a failed read of the issues is: the
+    # next poll reads again. Commands and presses come in update_id order, each answered as it comes:
+    # a command sent before the run started is answered that it was dropped and does nothing more,
+    # and what follows the /stop is dropped unanswered, its offset already written. Another chat's
+    # command never reaches here. Nothing an answer, a mirror or a close does raises into the poll.
     conf = getattr(args, "telegram", None)
     if conf is None:
         return None
-    commands, reason = telegram.read(args.state, conf, getattr(args, "started", None))
+    started = getattr(args, "started", None)
+    if started is None:
+        return None
+    # Read from any date, so that a command older than the run can be answered (D24.25).
+    items, reason = telegram.read_each(args.state, conf, None)
     if reason:
         return None
-    for word, date in commands:
-        if word == "/stop":
-            return date
+    for kind, item in items:
         try:
-            if word == "/status":
-                level = getattr(args, "status_level", 1)
-                lines, _, _, _ = status.report_lines(project, args.gh, args.state, level=level)
-                note = mirror(args, project, number, date, "/status", "answered")
-                failed = telegram.answer(conf, "\n".join(lines) + note)
+            if kind == "button":
+                action, pressed_number, query_id = item
+                text = press_answer(args, project, action, pressed_number)
+                # The press's answer only stops the phone's spinner and is refused once the press
+                # is old, so the message below is the answer that counts (D24.23).
+                refused = telegram.pressed(conf, query_id, text)
+                if refused:
+                    print(f"telegram: no press answer: {refused}", flush=True)
             else:
-                failed = telegram.answer(conf, "this driver takes /status and /stop")
+                word, date, rest = item
+                if date < started:
+                    text = "dropped: sent before this run started"
+                elif word == "/stop":
+                    return date
+                else:
+                    text = command_answer(args, project, number, word, date, rest)
+            failed = telegram.answer(conf, text)
         except Exception as exc:  # noqa: BLE001 - an answer that fails never stops the run
             failed = type(exc).__name__
         if failed:
             print(f"telegram: no answer: {failed}", flush=True)
     return None
+
+
+def command_answer(args, project, number, word, date, rest):
+    # The answer to one of the maintainer's commands while a run goes; a /status, /note or /on is
+    # mirrored on the run's issue `number` first (None: no mirror), so that GitHub stays the record.
+    if word == "/status":
+        level = getattr(args, "status_level", 1)
+        lines, _, _, _ = status.report_lines(project, args.gh, args.state, level=level)
+        note = mirror(args, project, number, date, "/status", "answered")
+        return "\n".join(lines) + note
+    if word == "/note":
+        if rest == "":
+            return "/note takes a text"
+        if number is None:
+            return "no run's issue to note on"
+        note = mirror(args, project, number, date, "/note", rest)
+        return f"noted on #{number}" if note == "" else "not noted:" + note
+    if word == "/on":
+        note = mirror(args, project, number, date, "/on", "a run is going")
+        going = "a run is going" if number is None else f"a run is going: #{number}"
+        return going + note
+    if word == "/merge":
+        # Nothing waits for a merge while a run goes: Track B2 gives /merge its meaning (D24.26).
+        return "no pull request waits for your merge"
+    return "this driver takes /status, /stop, /note, /merge and /on"
+
+
+def press_answer(args, project, action, number):
+    # The answer to a press of a park's button: the issue closed when it is an open park, else
+    # nothing touched. open_issues lists only the maintainer's issues. A press has no date, so the
+    # closing comment's stamp is the time of the close.
+    open_list, reason = issues.open_issues(project, args.gh)
+    if reason:
+        return f"#{number} not closed: {reason}"
+    if not any(i["number"] == number and "parked" in i["labels"] for i in open_list):
+        return f"#{number} is not an open park"
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    reason = issues.close(project, args.gh, number, f"closed from Telegram at {stamp}", timeout=10)
+    if reason:
+        return f"#{number} not closed: {reason}"
+    if action == "on":
+        return f"closed #{number}; a run is going, so nothing more starts"
+    return f"closed #{number}"
 
 
 def mirror(args, project, number, date, command="/stop", outcome="halted"):
