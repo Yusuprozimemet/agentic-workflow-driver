@@ -1,13 +1,16 @@
 """The maintainer's own bot, read and answered through the Telegram Bot API. The bot's file, named by
 driver.json's telegram, holds its token and the chat id the driver takes commands from, and may name
 another api base URL (the tests' fake server). load() checks the file, where() refuses one a session's
-container could read, read() takes the chat's commands since the run started, answer() sends one
-message. Every request is bounded and no function raises: a failure comes back as a reason. The
-token is in each request URL's path, so no line or reason this module returns holds it. Plain stdlib."""
+container could read, read() takes the chat's commands since the run started, read_all() takes its
+commands with their text and its presses of a button, answer() sends one message, ask() sends one
+with the two buttons for a parked issue, pressed() answers a press. Every request is bounded and no
+function raises: a failure comes back as a reason. The token is in each request URL's path, so no
+line or reason this module returns holds it. Plain stdlib."""
 
 import http.client
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -79,15 +82,17 @@ def hidden(reason, conf):
     return reason.replace(conf["token"], "<token>")
 
 
-def request(conf, method, query=None, body=None):
+def request(conf, method, query=None, body=None, bound=None):
     # (answer, None) or (None, reason): one bounded request, its body read inside the same try.
+    # BOUND_SECONDS is read at the call, so a test that patches it bounds every request.
+    bound = BOUND_SECONDS if bound is None else bound
     url = f"{conf['api']}/bot{conf['token']}/{method}"
     if query:
         url += "?" + urllib.parse.urlencode(query)
     headers = {"Content-Type": "application/json"} if body is not None else {}
     try:
         call = urllib.request.Request(url, data=body, headers=headers)
-        with urllib.request.urlopen(call, timeout=BOUND_SECONDS) as response:
+        with urllib.request.urlopen(call, timeout=bound) as response:
             raw = response.read()
     except urllib.error.HTTPError as error:
         error.close()
@@ -114,7 +119,8 @@ def read_offset(state):
 
 
 def command(update, conf, since):
-    # (command, date) for a message of this chat from since on, with text; else None.
+    # (command, date, rest) for a message of this chat from since on, with text; else None. rest is
+    # the text after the command's word, stripped; since None keeps a message of any date.
     message = update.get("message")
     if not isinstance(message, dict):
         return None
@@ -123,47 +129,131 @@ def command(update, conf, since):
     text = message.get("text")
     if not isinstance(chat, dict) or chat.get("id") != conf["chat_id"]:
         return None
-    if not is_id(date) or date < since or not isinstance(text, str) or not text.split():
+    if not is_id(date) or (since is not None and date < since):
         return None
+    if not isinstance(text, str) or not text.split():
+        return None
+    parts = text.split(None, 1)
+    rest = parts[1].strip() if len(parts) > 1 else ""
     # "/stop@AgenticDriver_bot" is the same command, sent to the bot by name in a group.
-    return text.split()[0].split("@", 1)[0], date
+    return parts[0].split("@", 1)[0], date, rest
 
 
-def read(state, conf, since):
-    # (commands, reason). Every update read is acknowledged, kept or not, so none is read twice.
-    query = {"timeout": 0}
+# A button's data, as ask() builds it: the action and the parked issue's number.
+BUTTON = re.compile(r"(close|on):([1-9][0-9]*)")
+
+
+def button(update, conf):
+    # (action, number, query_id) for a press in this chat by this chat's own person; else None.
+    # A press carries no date (Track 0), so none is filtered by one.
+    query = update.get("callback_query")
+    if not isinstance(query, dict):
+        return None
+    person = query.get("from")
+    message = query.get("message")
+    chat = message.get("chat") if isinstance(message, dict) else None
+    if not isinstance(person, dict) or person.get("id") != conf["chat_id"]:
+        return None
+    # Written the other way round from command()'s chat check, which C24.6's break finds by its text.
+    if not isinstance(chat, dict) or conf["chat_id"] != chat.get("id"):
+        return None
+    query_id = query.get("id")
+    data = query.get("data")
+    if not isinstance(query_id, str) or query_id == "" or not isinstance(data, str):
+        return None
+    found = BUTTON.fullmatch(data)
+    if found is None:
+        return None
+    return found.group(1), int(found.group(2)), query_id
+
+
+def read_all(state, conf, since, timeout=0, unless=None):
+    # (commands, buttons, reason). timeout is getUpdates' long poll, so the request's bound is it
+    # plus BOUND_SECONDS. unless is read once the answer has come: when true, nothing is kept and
+    # the offset is left as it was. Otherwise every update read is acknowledged, kept or not, before
+    # the caller acts on any, so none is read twice.
+    query = {"timeout": timeout}
     offset = read_offset(state)
     if offset is not None:
         query["offset"] = offset
     try:
-        answer, reason = request(conf, "getUpdates", query)
+        answer, reason = request(conf, "getUpdates", query, bound=timeout + BOUND_SECONDS)
         if reason:
-            return [], reason
+            return [], [], reason
         updates = answer.get("result")
         if not isinstance(updates, list):
-            return [], "telegram: the answer holds no list of updates"
+            return [], [], "telegram: the answer holds no list of updates"
         updates = [u for u in updates if isinstance(u, dict) and is_id(u.get("update_id"))]
-        kept = []
+        if unless is not None and unless():
+            return [], [], None
+        commands = []
+        buttons = []
         for update in sorted(updates, key=lambda u: u["update_id"]):
             found = command(update, conf, since)
             if found is not None:
-                kept.append(found)
+                commands.append(found)
+                continue
+            press = button(update, conf)
+            if press is not None:
+                buttons.append(press)
         if updates:
             last = max(u["update_id"] for u in updates)
             with open(os.path.join(state, OFFSET), "wb") as f:
                 f.write(str(last + 1).encode("ascii"))
-        return kept, None
+        return commands, buttons, None
     except Exception as error:  # noqa: BLE001 - a read never raises into the driver's poll
-        return [], hidden(f"telegram: {error}", conf)
+        return [], [], hidden(f"telegram: {error}", conf)
+
+
+def read(state, conf, since):
+    # (commands, reason), the commands as (word, date). A press it reads is acknowledged and
+    # dropped. Without a run start nothing is asked: a command from before the run is never kept.
+    if since is None:
+        return [], "telegram: no run start to read commands from"
+    commands, _, reason = read_all(state, conf, since)
+    return [(word, date) for word, date, _ in commands], reason
+
+
+def _send(conf, method, payload):
+    # None, or the reason the request failed.
+    body = json.dumps(payload).encode("utf-8")
+    try:
+        _, reason = request(conf, method, body=body)
+    except Exception as error:  # noqa: BLE001 - a failed send is a reason, never a raise
+        reason = hidden(f"telegram: {error}", conf)
+    return reason
+
+
+def cut(text):
+    # The text within Telegram's limit, its last character an ellipsis when it was cut.
+    if len(text) > LIMIT:
+        text = text[: LIMIT - 1] + "…"
+    return text
 
 
 def answer(conf, text):
     # None, or the reason the message was not sent.
-    if len(text) > LIMIT:
-        text = text[: LIMIT - 1] + "…"
-    body = json.dumps({"chat_id": conf["chat_id"], "text": text}).encode("utf-8")
-    try:
-        _, reason = request(conf, "sendMessage", body=body)
-    except Exception as error:  # noqa: BLE001 - a failed answer is a reason, never a raise
-        reason = hidden(f"telegram: {error}", conf)
-    return reason
+    return _send(conf, "sendMessage", {"chat_id": conf["chat_id"], "text": cut(text)})
+
+
+def ask(conf, text, number):
+    # None, or the reason: a message with the two buttons for the parked issue number.
+    text = cut(text)
+    keyboard = [
+        [
+            {"text": "close", "callback_data": f"close:{number}"},
+            {"text": "close and on", "callback_data": f"on:{number}"},
+        ]
+    ]
+    payload = {
+        "chat_id": conf["chat_id"],
+        "text": text,
+        "reply_markup": {"inline_keyboard": keyboard},
+    }
+    return _send(conf, "sendMessage", payload)
+
+
+def pressed(conf, query_id, text):
+    # None, or the reason. It only stops the phone's spinner: a press answered 60 s after it was
+    # made is refused (D24.23), so a caller also sends the answer as a message and only prints this.
+    return _send(conf, "answerCallbackQuery", {"callback_query_id": query_id, "text": text})
