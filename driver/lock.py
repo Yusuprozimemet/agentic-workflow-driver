@@ -24,8 +24,9 @@ REPLACE_TRIES = 20
 REPLACE_PAUSE = 0.05
 
 
-def path(state):
-    return os.path.join(state, "lock")
+def path(state, name="lock"):
+    # name is the file's: the listener's lock is listen.lock beside the driver's (Day 24).
+    return os.path.join(state, name)
 
 
 def now():
@@ -36,8 +37,8 @@ def stamp_time(text):
     return datetime.datetime.strptime(text, STAMP).replace(tzinfo=datetime.UTC)
 
 
-def guard(state):
-    return path(state) + ".takeover"
+def guard(state, name="lock"):
+    return path(state, name) + ".takeover"
 
 
 def body(**extra):
@@ -45,67 +46,67 @@ def body(**extra):
     return json.dumps(record).encode("utf-8")
 
 
-def take(state):
+def take(state, name="lock"):
     os.makedirs(state, exist_ok=True)
     try:
-        fd = os.open(path(state), FLAGS)
+        fd = os.open(path(state, name), FLAGS)
     except (FileExistsError, PermissionError):
         # PermissionError is what Windows says while another start is replacing the file.
-        return takeover(state)
+        return takeover(state, name)
     with os.fdopen(fd, "wb") as f:
         f.write(body())
     return None
 
 
-def takeover(state):
+def takeover(state, name="lock"):
     # None when this start now holds the lock; otherwise the line that refuses.
-    held = read(state)
+    held = read(state, name)
     if held is None or lives(*held):
-        return refusal(state, held)
+        return refusal(state, held, name)
     try:
-        fd = os.open(guard(state), FLAGS)
+        fd = os.open(guard(state, name), FLAGS)
     except (FileExistsError, PermissionError):
         return (
-            f"cannot start: {guard(state)} exists: another start is taking the lock over; "
+            f"cannot start: {guard(state, name)} exists: another start is taking the lock over; "
             "run-steps.py clear removes it"
         )
     # Read again now no other start can replace it: one may have done so before this guard.
-    held = read(state)
+    held = read(state, name)
     stale = held is not None and not lives(*held)
     with os.fdopen(fd, "wb") as f:
         if stale:
             f.write(body(took_over=held[0]))
     if not stale:
-        os.remove(guard(state))
-        return refusal(state, held)
-    return replace(state)
+        os.remove(guard(state, name))
+        return refusal(state, held, name)
+    return replace(state, name)
 
 
-def replace(state):
+def replace(state, name="lock"):
     # The guard holds the new lock, so one os.replace swaps the lock and removes the guard.
     for _ in range(REPLACE_TRIES):
         try:
-            os.replace(guard(state), path(state))
+            os.replace(guard(state, name), path(state, name))
             return None
         except PermissionError:
             # Windows refuses while another start has the lock open to read it.
             time.sleep(REPLACE_PAUSE)
-    os.remove(guard(state))
-    return f"cannot start: {path(state)} cannot be replaced; run-steps.py clear removes it"
+    os.remove(guard(state, name))
+    return f"cannot start: {path(state, name)} cannot be replaced; run-steps.py clear removes it"
 
 
-def refusal(state, held):
+def refusal(state, held, name="lock"):
     # Nothing here writes or removes the lock: the person decides, with run-steps.py clear.
     if held is None:
-        return f"cannot start: {path(state)} cannot be read; run-steps.py clear removes it"
+        return f"cannot start: {path(state, name)} cannot be read; run-steps.py clear removes it"
     pid, started = held
     return f"cannot start: the driver is already running (pid {pid}, since {started})"
 
 
-def load(state):
+def load(state, name="lock"):
     # The lock's fields, or None: absent and unreadable both. A caller checks whether the file exists.
     try:
-        with open(path(state), "rb") as f:
+        with open(path(state, name), "rb") as f:
             lock = json.loads(f.read().decode("utf-8"))
     except (OSError, ValueError):
         return None
@@ -118,8 +119,8 @@ def good_pid(pid):
     return isinstance(pid, int) and not isinstance(pid, bool) and 0 < pid < 2**31
 
 
-def read(state):
-    lock = load(state)
+def read(state, name="lock"):
+    lock = load(state, name)
     if lock is None:
         return None
     pid = lock.get("pid")
@@ -133,9 +134,9 @@ def read(state):
     return pid, started
 
 
-def took_over(state):
+def took_over(state, name="lock"):
     # The pid this run's lock replaced, or None when the lock was free.
-    lock = load(state)
+    lock = load(state, name)
     pid = None if lock is None else lock.get("took_over")
     return pid if good_pid(pid) else None
 
@@ -236,13 +237,13 @@ def ps_started(pid):
     return now() - datetime.timedelta(days=days, seconds=seconds)
 
 
-def release(state):
-    held = read(state)
+def release(state, name="lock"):
+    held = read(state, name)
     # Only this process's lock is ours to remove; a lock naming another pid stays as it is.
     if held is not None and held[0] == os.getpid():
         for _try in range(REPLACE_TRIES):
             try:
-                os.remove(path(state))
+                os.remove(path(state, name))
                 return
             except PermissionError:
                 # Windows refuses while `status --watch` has the lock open to read it; a lock

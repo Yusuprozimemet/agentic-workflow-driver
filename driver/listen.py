@@ -1,0 +1,220 @@
+"""run-steps.py listen: the maintainer's bot read at the PC while no driver runs, so that an /on from
+the phone starts `on`. One reader at a time: while the driver's lock names a live driver the
+listener reads nothing, and a read the lock overtook keeps nothing and leaves the offset, so the
+updates are the driver's. Every update read is acknowledged before any is acted on, so a driver the
+listener starts never reads the same ones (D24.5). A command sent before the listener started is
+dropped unanswered; a press has no date and is always acted on (D24.13). `on` is started detached,
+its output appended to <state>/on.log: a session of its own on POSIX, a process group of its own
+with no console on Windows, without DETACHED_PROCESS, which gives each git and gh child a console of
+its own (D24.24). Two listeners cannot both run: each takes <state>/listen.lock as the driver takes
+its lock."""
+
+import contextlib
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+from driver import boxgit, hostgit, lock, once, status, switchlog, telegram
+
+# CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, as literals: subprocess has no CREATE_NO_WINDOW on
+# POSIX.
+WINDOWS_FLAGS = 0x200 | 0x8000000
+LOCK = "listen.lock"
+# getUpdates' longest poll, in seconds.
+LONGEST = 25
+# Read at each start, so that a test can take either branch on any OS.
+WINDOWS = os.name == "nt"
+STAMP = "%Y-%m-%dT%H:%M:%SZ"
+OTHER = "this driver takes /status, /stop, /note, /merge and /on"
+NO_RUN = "no run is going"
+HALTED = "halted: clear at the PC first"
+STARTING = "a run is starting"
+
+
+def run(args, home, turns=None) -> int:
+    # turns bounds the loop, each read or sleep one turn; None listens until Ctrl+C.
+    config, lines = once.load_config(args.config)
+    if lines:
+        return once.refuse(lines)
+    if "telegram" not in config:
+        return once.refuse(["cannot listen: driver.json names no telegram file"])
+    project = args.project if args.project is not None else config["project"]
+    conf, line = once.bot(config, project, args.state, home)
+    if line:
+        return once.refuse([line])
+    if lock.take(args.state, name=LOCK):
+        # The lock's own line names `clear`, which removes only the driver's lock.
+        held = lock.read(args.state, name=LOCK)
+        if held is not None and lock.lives(*held):
+            return once.refuse([f"cannot listen: a listener is already running (pid {held[0]})"])
+        if held is not None:
+            # A dead listener's lock is taken over, unless a takeover's guard was left behind.
+            where = lock.guard(args.state, name=LOCK)
+            return once.refuse([f"cannot listen: {where} exists; remove it by hand"])
+        where = lock.path(args.state, name=LOCK)
+        return once.refuse([f"cannot listen: {where} cannot be read; remove it by hand"])
+    try:
+        # Boxed as `on` is: /status reads the checkout, and its git then runs in the session's image.
+        if "container_image" in config:
+            box = boxgit.held(
+                shutil.which(args.docker) or args.docker,
+                config["container_image"],
+                config["container_secrets"],
+                project,
+                home,
+                state=args.state,
+            )
+        else:
+            box = contextlib.nullcontext()
+        with box:
+            return listen(args, home, project, config, conf, turns)
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        lock.release(args.state, name=LOCK)
+
+
+def driving(state):
+    held = lock.read(state)
+    return held is not None and lock.lives(*held)
+
+
+def listen(args, home, project, config, conf, turns):
+    since = int(time.time())
+    stamp = time.strftime(STAMP, time.gmtime(since))
+    print(f"listen: reading the bot from {stamp}; Ctrl+C stops", flush=True)
+    turn = 0
+    while turns is None or turn < turns:
+        turn += 1
+        if driving(args.state):
+            time.sleep(args.poll)
+            continue
+        # read_each keeps update order, so that a press after a /stop sees the halt. Its since is
+        # None: an old command is dropped here, by its date. getUpdates' timeout is an integer.
+        timeout = int(min(args.poll, LONGEST))
+        items, reason = telegram.read_each(
+            args.state,
+            conf,
+            None,
+            timeout=timeout,
+            unless=lambda: driving(args.state),
+        )
+        if reason:
+            print(f"listen: {reason}", flush=True)
+            time.sleep(args.poll)
+            continue
+        if not items and timeout == 0:
+            # A --poll under 1 s is no long poll: Telegram answers at once, so wait here instead.
+            time.sleep(args.poll)
+        act(args, home, project, config, conf, since, items)
+    return 0
+
+
+def act(args, home, project, config, conf, since, items):
+    # Each item answered as it comes, and one switch-log line for each acted on; nothing raises out.
+    starting = False
+    for kind, item in items:
+        try:
+            if kind == "button":
+                action, number, query_id = item
+                command = f"{action}:{number}"
+                # Always "close": press_answer's "on" says a run is going, and here none is.
+                text = once.press_answer(args, project, "close", number)
+                if action == "on" and text == f"closed #{number}":
+                    if halted(args.state):
+                        text += "; " + HALTED
+                    elif starting:
+                        text += "; " + STARTING
+                    else:
+                        started = start(args, home, int(time.time()))
+                        starting = started.startswith("on: started")
+                        text += "; " + started
+                refused = telegram.pressed(conf, query_id, text)
+                if refused:
+                    print(f"telegram: no press answer: {refused}", flush=True)
+            else:
+                command, date, _ = item
+                if date < since:
+                    continue
+                if command == "/on":
+                    if halted(args.state):
+                        text = HALTED
+                    elif starting:
+                        text = STARTING
+                    else:
+                        text = start(args, home, date)
+                        starting = text.startswith("on: started")
+                elif command == "/stop":
+                    once.write_halt(args.state, "Telegram /stop")
+                    text = "halted: nothing starts until clear at the PC"
+                elif command == "/status":
+                    level = config.get("level", 1)
+                    lines = status.report_lines(project, args.gh, args.state, level=level)[0]
+                    text = "\n".join(lines)
+                elif command in ("/note", "/merge"):
+                    # A /note's text is not kept anywhere: no run's issue takes it.
+                    text = NO_RUN
+                else:
+                    text = OTHER
+            failed = telegram.answer(conf, text)
+            switchlog.append(args.state, "telegram", command=command, outcome=text.split("\n")[0])
+        except Exception as exc:  # noqa: BLE001 - an answer that fails never stops the listener
+            failed = type(exc).__name__
+        if failed:
+            print(f"telegram: no answer: {failed}", flush=True)
+
+
+def halted(state):
+    return os.path.exists(os.path.join(state, "halt"))
+
+
+def start(args, home, date):
+    # `on` with the listener's own options and the /on's date; the answer, or why it did not start.
+    argv = [sys.executable, os.path.join(home, "run-steps.py"), "on"]
+    if args.project is not None:
+        argv += ["--project", str(args.project)]
+    for flag, value in (
+        ("--config", args.config),
+        ("--state", args.state),
+        ("--gh", args.gh),
+        ("--docker", args.docker),
+        ("--claude", args.claude),
+        ("--model", args.model),
+        ("--poll", args.poll),
+        ("--wait-minutes", args.wait_minutes),
+        ("--session-minutes", args.session_minutes),
+        ("--limit-hours", args.limit_hours),
+    ):
+        argv += [flag, str(value)]
+    argv += ["--telegram-on", str(date)]
+    log = os.path.join(args.state, "on.log")
+    try:
+        pid = start_on(argv, log)
+    except OSError as exc:
+        return f"on: not started: {type(exc).__name__}"
+    return f"on: started (pid {pid}); its output in {log}"
+
+
+def start_on(argv, log):
+    # The program detached from the listener, so that Ctrl+C or a closed window leaves it running.
+    # The log's first line names no value of argv, so no path or token is written there.
+    with open(log, "ab") as f:
+        f.write(f"started {time.strftime(STAMP, time.gmtime())}: on, from Telegram\n".encode())
+        f.flush()
+        # The listener runs inside main()'s hostgit.held(): `on` gets the environment main() was
+        # started with, not the settings that turn the project's hooks off (C20.3).
+        if WINDOWS:
+            detached = {"creationflags": WINDOWS_FLAGS}
+        else:
+            detached = {"start_new_session": True}
+        proc = subprocess.Popen(
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=f,
+            stderr=f,
+            env=hostgit.session_env(),
+            **detached,
+        )
+    return proc.pid

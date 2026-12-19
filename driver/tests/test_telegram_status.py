@@ -2,9 +2,10 @@
 of plan.md (C23.18). A /status read at a session's poll is answered with the lines `status` prints,
 mirrored on the run's issue as `answered`, and the session goes on; any other text from the
 maintainer's chat gets one fixed line naming the commands, and a /stop sent before the run started
-is answered that it was dropped, one from another chat nothing (Day 24, C24.4). The --once harness
-is that of tests/test_once_stop.py, and the bot's helpers those of tests/test_telegram_stop.py,
-borrowed, not inherited. No compared value holds a path or a pid."""
+is answered that it was dropped, one from another chat nothing (Day 24, C24.4). The table's "Mode:
+on" names /on, which run-steps.py listen answers (C24.17). The --once harness is that of
+tests/test_once_stop.py, and the bot's helpers those of tests/test_telegram_stop.py, borrowed, not
+inherited. No compared value holds a path or a pid."""
 
 import subprocess
 import sys
@@ -195,9 +196,15 @@ class PlanSwitchesTest(unittest.TestCase):
         cells = {row[0]: row[phone] for row in rows[2:] if len(row) > phone}
         self.assertIn("Emergency stop", cells)
         self.assertIn("Where am I", cells)
+        # C24.17: "Mode: on" names /on, which run-steps.py listen answers.
+        self.assertIn("Mode: on", cells)
         self.assertEqual(
-            ("`/stop`" in cells["Emergency stop"], "`/status`" in cells["Where am I"]),
-            (True, True),
+            (
+                "`/stop`" in cells["Emergency stop"],
+                "`/status`" in cells["Where am I"],
+                "`/on`" in cells["Mode: on"],
+            ),
+            (True, True, True),
         )
 
 
