@@ -1,9 +1,10 @@
 """The maintainer's /status and other text to the bot (Day 23, C23.14, C23.15) and the switches table
 of plan.md (C23.18). A /status read at a session's poll is answered with the lines `status` prints,
 mirrored on the run's issue as `answered`, and the session goes on; any other text from the
-maintainer's chat gets one fixed line; a /stop sent before the run started or from another chat is
-dropped. The --once harness is that of tests/test_once_stop.py, and the bot's helpers those of
-tests/test_telegram_stop.py, borrowed, not inherited. No compared value holds a path or a pid."""
+maintainer's chat gets one fixed line naming the commands, and a /stop sent before the run started
+is answered that it was dropped, one from another chat nothing (Day 24, C24.4). The --once harness
+is that of tests/test_once_stop.py, and the bot's helpers those of tests/test_telegram_stop.py,
+borrowed, not inherited. No compared value holds a path or a pid."""
 
 import subprocess
 import sys
@@ -35,7 +36,8 @@ from driver.tests.test_telegram_stop import (
     sent,
 )
 
-OTHER_TEXT = "this driver takes /status and /stop"
+OTHER_TEXT = "this driver takes /status, /stop, /note, /merge and /on"
+DROPPED = "dropped: sent before this run started"
 # Run by the fake claude inside a session: it lasts until the test writes `go` beside it, at most
 # 60 s, and then ends as the step's session does, opening the step's pull request (no park).
 WAITS_FOR_GO = """import time
@@ -138,7 +140,8 @@ class TelegramStatusTest(OnCase, unittest.TestCase):
         )
 
     def test_old_foreign_and_other_text(self):
-        # C23.15: a /stop sent before the run started, a /stop from another chat, and `hello`.
+        # C24.4, replacing C23.15: a /stop sent before the run started is answered that it was
+        # dropped, a /stop from another chat gets nothing, and `hello` the commands' line.
         folder = Path(tempfile.mkdtemp(dir=self.root))
         self.flags = once_build(folder, drift=drift_of(DASHED), do=WAITS_FOR_GO)
         fake = FakeTelegram(
@@ -152,8 +155,13 @@ class TelegramStatusTest(OnCase, unittest.TestCase):
         fake.start()
         self.addCleanup(fake.stop)
         name_bot(folder / "driver.json", bot_file(folder, fake.api))
-        self.session(folder, fake, 1)
-        self.assertEqual(sent(fake), [{"chat_id": CHAT, "text": OTHER_TEXT}])
+        self.session(folder, fake, 2)
+        # Each answer by a short name, so that a failure line is short and the same on every run.
+        names = {DROPPED: "dropped", OTHER_TEXT: "commands"}
+        self.assertEqual(
+            [(body["chat_id"], names.get(body["text"], "another text")) for body in sent(fake)],
+            [(CHAT, "dropped"), (CHAT, "commands")],
+        )
         self.assertIsNone(halt_reason(folder / "state"))
         bodies = []
         if (folder / "gh" / "bodies.jsonl").exists():
