@@ -101,7 +101,18 @@ def outcome(out, returncode, session, project, gh, sentence, since=None, record=
 
 
 def park_issue(
-    project, gh, state, line, sentence, session, open_list, pr=None, head=None, report=None
+    project,
+    gh,
+    state,
+    line,
+    sentence,
+    session,
+    open_list,
+    pr=None,
+    head=None,
+    report=None,
+    *,
+    telegram=None,
 ):
     # Every park --once prints is an issue (Day 5): the maintainer closes it to let the driver go on.
     # A park before a session names none, and loop.py's between-steps record the string "none":
@@ -117,6 +128,17 @@ def park_issue(
     number, reason = issues.park(project, gh, line, body, open_list)
     if reason:
         print(f"cannot open the park's issue: {reason}", file=sys.stderr)
+    if number is not None and telegram is not None:
+        # telegram is the bot's conf here and hides the module, so ask is imported by its name.
+        from driver.telegram import ask
+
+        # The park's line and its two buttons; a failed send leaves the park as it is (D24.22).
+        try:
+            reason = ask(telegram, f"{line}\n#{number}", number)
+        except Exception as exc:  # noqa: BLE001 - a park message that fails never stops the park
+            reason = type(exc).__name__
+        if reason:
+            print(f"telegram: no park message: {reason}", flush=True)
     return number
 
 
@@ -128,7 +150,7 @@ def write_halt(state, why, session=None):
     switchlog.append(state, "halt", why=why, session=session)
 
 
-def bot_stop(args, project, number):
+def bot_stop(args, project, number, *, record=None):
     # The date of the first /stop the maintainer's bot holds, or None. Without a bot, or without the
     # run's start, nothing is read. A failed read is skipped, as a failed read of the issues is: the
     # next poll reads again. Commands and presses come in update_id order, each answered as it comes:
@@ -162,7 +184,7 @@ def bot_stop(args, project, number):
                 elif word == "/stop":
                     return date
                 else:
-                    text = command_answer(args, project, number, word, date, rest)
+                    text = command_answer(args, project, number, word, date, rest, record=record)
             failed = telegram.answer(conf, text)
         except Exception as exc:  # noqa: BLE001 - an answer that fails never stops the run
             failed = type(exc).__name__
@@ -171,9 +193,10 @@ def bot_stop(args, project, number):
     return None
 
 
-def command_answer(args, project, number, word, date, rest):
-    # The answer to one of the maintainer's commands while a run goes; a /status, /note or /on is
-    # mirrored on the run's issue `number` first (None: no mirror), so that GitHub stays the record.
+def command_answer(args, project, number, word, date, rest, *, record=None):
+    # The answer to one of the maintainer's commands while a run goes; a /status, /note, /on or
+    # /merge is mirrored on the run's issue `number` first (None: no mirror), so that GitHub stays the
+    # record. record is the merge wait's, read by /merge; a session passes none.
     if word == "/status":
         level = getattr(args, "status_level", 1)
         lines, _, _, _ = status.report_lines(project, args.gh, args.state, level=level)
@@ -190,10 +213,32 @@ def command_answer(args, project, number, word, date, rest):
         note = mirror(args, project, number, date, "/on", "a run is going")
         going = "a run is going" if number is None else f"a run is going: #{number}"
         return going + note
-    if word == "/merge":
-        # Nothing waits for a merge while a run goes: Track B2 gives /merge its meaning (D24.26).
-        return "no pull request waits for your merge"
+    if word == "/merge" and rest == "":
+        return merge_answer(args, project, number, date, record)
     return "this driver takes /status, /stop, /note, /merge and /on"
+
+
+def merge_answer(args, project, number, date, record):
+    # The answer to a /merge: the waited pull request merged at the head its checks went green on,
+    # when the merge wait's record holds one (loop.wait_merge sets it) and its head has not moved.
+    # A failed merge keeps the wait, so a later /merge can try again; it is not mirrored.
+    waited = (record or {}).get("waited")
+    if waited is None:
+        text = "no pull request waits for your merge"
+        return text + mirror(args, project, number, date, "/merge", text)
+    pr, head, now = waited
+    if now != head:
+        text = f"not merged: #{pr} moved after its checks went green"
+        return text + mirror(args, project, number, date, "/merge", text)
+    reason = github.merge(project, args.gh, pr, head)
+    if reason:
+        return f"not merged: {reason}"
+    # The wait's next read sees MERGED and writes it as the maintainer's; a second /merge in the
+    # same read finds nothing waited.
+    record.pop("waited")
+    record["telegram_merge"] = pr
+    text = f"merged #{pr} at {head[:7]}"
+    return text + mirror(args, project, number, date, "/merge", text)
 
 
 def press_answer(args, project, action, number):
@@ -887,6 +932,7 @@ def stopped(args, project, step, report=None, session=None):
             session,
             step.open_list,
             report=report,
+            telegram=getattr(args, "telegram", None),
         )
     return step.code
 
@@ -1187,6 +1233,7 @@ def finish(
             pr,
             head,
             report,
+            telegram=getattr(args, "telegram", None),
         )
     _, reason = driver_home.check(home, started)
     if reason:
