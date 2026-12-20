@@ -70,7 +70,7 @@ class FreezeTest(unittest.TestCase):
         repo.merge({"plan.md": PLAN, "specs/day-04-a-day.md": SPEC})
         days = repo.inside(lambda blobs: sd.roadmap(repo.snaps, {}, blobs))[0]
         self.assertEqual(
-            [c["id"] for d in days for c in d["evidence"] if c["freeze"]], ["C04.1", "C04.5"]
+            [c["id"] for d in days for c in d["evidence"] if c.get("freeze")], ["C04.1", "C04.5"]
         )
 
     def test_the_two_patterns_are_the_gates(self):

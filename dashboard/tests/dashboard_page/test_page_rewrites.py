@@ -278,10 +278,13 @@ class RewritesPageTest(unittest.TestCase):
         # the head counts the line's own steps, the sentence every hold released on it
         self.assertEqual(flat(lines["C03.9"]["head"]), "C03.9 | in force since Day 3 | 2 planned releases")
         self.assertEqual(lines["C03.9"]["say"][1].split(". ")[0], "Holds released on it, those folded in included: 3")
+        self.assertEqual(lines["C03.9"]["say"][1].split(". ")[1], "Each was replaced by a later Day's frozen-file hold.")
         self.assertEqual(flat(lines["C02.1"]["head"]), "C02.1 | in force since Day 2 | rewritten 1 time")
         self.assertEqual(len(lines["C02.1"]["say"]), 3)
         nodes = {n["id"]: n for x in rew["lines"] for n in x["nodes"]}
         self.assertEqual(nodes["C01.9"]["say"][0].split(":")[0], "A planned release, by C02.9 on Day 2")
+        self.assertEqual(nodes["C01.9"]["say"][0].split(": ")[1].split(" at which ")[0], "each is a hold that names a commit")
+        self.assertEqual(nodes["C01.9"]["say"][0].split(" at which ")[1], "its Day holds files unchanged.")
         self.assertEqual(nodes["C01.1"]["say"][0], "Replaced by C02.1 on Day 2.")
 
     def test_a_planned_release_is_drawn_dashed_and_its_line_is_never_the_dark_one(self):

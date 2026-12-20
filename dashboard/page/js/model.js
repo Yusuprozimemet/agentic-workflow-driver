@@ -739,7 +739,7 @@ function model(DATA) {
         : other === 1 ? "the other one changed once" : `the other ${comma(other)} changed once`],
       [S.longest, S.longest === 1 ? "rewrite on the longest line" : "rewrites on the longest line", `it ends at ${top.sink}`],
       ...(L.replaced ? [[L.replaced, L.replaced === 1 ? "frozen-file hold released" : "frozen-file holds released",
-        `planned, and counted apart: ${L.sink}'s line was written again ${n(L.longest, "time")}`]] : [])]
+        `planned, and counted apart${L.longest ? `: ${L.sink}'s line was written again ${n(L.longest, "time")}` : ""}`]] : [])]
       .map(([num, what, sub]) => ({ num: String(num || 0), what, sub }));
     const lines = W.lines.map(ln => {
       const nodes = ln.nodes || [], by = Object.fromEntries(nodes.map(x => [x.id, x]));
@@ -756,7 +756,7 @@ function model(DATA) {
           release: gone(x.id),
           head: x.short ? `${x.label} · written between Days ${Math.floor(x.day)} and ${Math.ceil(x.day)}, in a short spec` : `${x.label} · written on Day ${x.day}`,
           say: [x.id === ln.sink ? `In force today: ${said(x.state)}.`
-            : gone(x.id) ? `A planned release, by ${who(x)}: both are holds that name a commit at which their Day holds files unchanged.`
+            : gone(x.id) ? `A planned release, by ${who(x)}: each is a hold that names a commit at which its Day holds files unchanged.`
             : `Replaced by ${who(x)}.`, plain(x.text)] })) });
     });
     // the whole Day holding the most wordings, the earliest on a tie; a short spec's wordings are no Day's
