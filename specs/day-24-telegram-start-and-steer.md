@@ -626,6 +626,14 @@ python tooling/gates/plan-links.py
 - **Hand-off** H24.10 → a later spec change: `test_telegram_off.py` patches `telegram.read`,
   which `bot_stop` no longer calls (it reads with `read_each`), so C23.9's break now goes red only
   through a crash in `hidden`; point the patch at `read_each` (D24.44, #396).
+- **Hand-off** H24.11 → Phase 4's end review: the freeze of earlier code and tests (C03.9 to
+  C22.22, 11 rewrites, with side freezes from Days 5, 7, 11, 14 and now C24.6) is a list re-written
+  in a criterion each time a Day releases a file. That has cost a criterion, a break and a recheck
+  each time, and three defects (D08.58, D15.1, D10.1). Two ways out: draw a planned release
+  apart from a real rewrite on the dashboard's rings (a light `dashboard/` PR), or keep the list,
+  with each file's commit and release reason, in one file `tooling/gates/invariants.py` reads from
+  `main` (a required check, so a full track with a brief and tests seen red). The second pays only
+  if many Days follow; `plan.md` names no driver Day after 24.
 - Also seen on Track L, no hand-off: the gaps of 7.5 to 10 minutes before each step are the
   `spec-drift.py` read in the container (not measured per step; Day 25 measures it first, the
   maintainer's choice of 2026-12-20); the Phase 18 end audit's `verdict: none` (its report's last

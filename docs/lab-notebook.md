@@ -739,8 +739,9 @@ change (#79), Track 0 (#85) and Tracks A to H (#88, #89, #95, #100, #101, #104, 
 - **Known limits left:** the listener's two races (a second `/on` in the next read, a `/stop`
   read after the started run took the lock) and a queued `on:<n>` press acted on; several new
   branches no test fails without (the spec's Notes).
-- **Hand-offs:** made H24.1 to H24.10, from the day from the phone and the tracks; H24.1, H24.6
-  and H24.7 go to Day 25, H24.5 is closed by bearing's D27.1.
+- **Hand-offs:** made H24.1 to H24.11, from the day from the phone, the tracks and the close;
+  H24.1, H24.6 and H24.7 go to Day 25, H24.5 is closed by bearing's D27.1, and H24.11 (the
+  freeze list re-written in a criterion at each release) goes to Phase 4's end review.
 - **While the Day was open,** no area PR merged.
 - **This is Phase 4's last close** (`plan.md`, "Phase 4: Days 19-24"; D24.78).
 - **Blind relabel, Phase 4 (Days 19 to 24):** the defect-rater agreed on 300 of 305 stages, 306
