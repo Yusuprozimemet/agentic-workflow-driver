@@ -16,7 +16,7 @@ import subprocess
 import sys
 import time
 
-from driver import boxgit, hostgit, lock, once, status, switchlog, telegram
+from driver import boxgit, hostgit, lock, notify, once, status, switchlog, telegram
 
 # CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, as literals: subprocess has no CREATE_NO_WINDOW on
 # POSIX.
@@ -153,6 +153,10 @@ def act(args, home, project, config, conf, since, items):
                     level = config.get("level", 1)
                     lines = status.report_lines(project, args.gh, args.state, level=level)[0]
                     text = "\n".join(lines)
+                elif command in ("/quiet", "/watch"):
+                    # No run's issue to mirror on: the switch log's line is the record.
+                    state = args.state
+                    text = notify.quiet(state) if command == "/quiet" else notify.watch(state)
                 elif command in ("/note", "/merge"):
                     # A /note's text is not kept anywhere: no run's issue takes it.
                     text = NO_RUN
