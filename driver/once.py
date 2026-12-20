@@ -216,6 +216,9 @@ def command_answer(args, project, number, word, date, rest, *, record=None):
         return going + note
     if word == "/merge" and rest == "":
         return merge_answer(args, project, number, date, record)
+    if word in ("/quiet", "/watch"):
+        text = notify.quiet(args.state) if word == "/quiet" else notify.watch(args.state)
+        return text + mirror(args, project, number, date, word, word[1:])
     return "this driver takes /status, /stop, /note, /merge and /on"
 
 
@@ -517,6 +520,8 @@ def run_session(command, prompt, args, project, number, record):
             kill_session(proc, args.docker, record.get("container"), reader)
             return PAST
         stream.beat(args.state, record["session"], record.get("step"), begun)
+        # Before the bot and the issues are read, so that a poll whose issue read fails still counts.
+        notify.still(args)
         # The bot first: a /stop and a STOP issue at one poll halt once, naming Telegram, and a /stop
         # acts even when the issues cannot be read.
         date = bot_stop(args, project, number)
@@ -1149,6 +1154,7 @@ def wait_limit(args, reset, session):
                 "halt: the halt file was set during the wait for the usage limit "
                 f"(session `{session}`)"
             )
+        notify.still(args)
 
 
 def halted_after(args, session):
@@ -1175,6 +1181,10 @@ def usage_limit(command, args, project, record, out, reset):
     line = f"limit: the usage limit was reached; waiting until {when} (session `{session}`)"
     say(line, 0)
     write_end(args.state, session, line, out)
+    # In UTC, so that the phone reads the same time wherever the PC is.
+    notify.tell(
+        args, f"waiting: the usage limit, until {time.strftime('%H:%M', time.gmtime(reset))}Z"
+    )
     halted = wait_limit(args, reset, session)
     if halted:
         say(halted, 1)

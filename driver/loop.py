@@ -153,6 +153,7 @@ def wait_pr(args, project, number, record, command=None):
         line, code, reason = read_switches(args, project, record)
         if line:
             return line, code
+        notify.still(args)
         # A failed read is skipped, as once.run_session skips one: one failed gh call in a night's
         # polling must not end the run, and nothing is acted on while blind. The wait is bounded by
         # --wait-minutes, so a gh that stays broken does not wait for ever.
@@ -309,6 +310,8 @@ def poll(args, project, record, read):
         line, code, reason = read_switches(args, project, record)
         if line:
             return line, code
+        # The merge's and the evidence run's waits send `still running` too.
+        notify.still(args)
         result, reason = (None, reason) if reason else read()
         if result:
             return result
