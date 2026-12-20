@@ -372,11 +372,19 @@ def freeze_shas(text):
     return [m.group(1) for line in (verify.group(1).splitlines() if verify else []) if (m := FREEZE.search(line.strip()))]
 
 
-def criteria(section_text, freezes=()):
+def mark_freezes(crit, shas):
+    """criteria()'s list with `freeze` on each: it is a `hold` whose own words name one of `shas`, the commits its
+    spec's Verify holds files at (invariants.py's reading, without the tick and the "in force": a replaced freeze was
+    one too). The rule reads no list of files: a hold that only names such a commit is one."""
+    for c in crit:
+        own = "\n".join(line for line in c["block"].splitlines() if not FREEZE_NOTE.match(line))
+        c["freeze"] = c["kind"] == "hold" and any(sha in own for sha in shas)
+    return crit
+
+
+def criteria(section_text):
     """Each criterion under "Acceptance criteria": its kind, whether it is ticked, and the PRs,
-    tests and `broken:` lines written into it. `freeze`: it is a `hold` whose own words name one of `freezes`, the
-    commits its spec's Verify holds files at, so it is a list of frozen files (invariants.py's reading, without the
-    tick and the "in force": a replaced freeze was one too)."""
+    tests and `broken:` lines written into it."""
     out = []
     for block in re.split(r"^(?=- \[[ x]\])", section_text, flags=re.M):
         if not block.startswith("- ["):
@@ -390,8 +398,6 @@ def criteria(section_text, freezes=()):
                         claim=claim, prs=cited_prs(block),
                         tests=sorted({c + ("." + m if m else "") for c, m in EVIDENCE_TEST.findall(block)}),
                         red=broke(block), broke_in=broke_in(block), block=block))
-        own = "\n".join(line for line in block.splitlines() if not FREEZE_NOTE.match(line))
-        out[-1]["freeze"] = out[-1]["kind"] == "hold" and any(sha in own for sha in freezes)
     return out
 
 
@@ -533,7 +539,7 @@ def roadmap(snaps, prs, blobs):
         exp0 = re.search(r"Expected PRs:\*\* *(\d+)", first)
         phase = re.search(r"\*\*Phase:\*\* *(\d+)", text)
         title = re.search(r"^# Day \d+ — (.+)$", text, re.M)
-        ev = criteria(crit, freeze_shas(text))
+        ev = mark_freezes(criteria(crit), freeze_shas(text))
         status = ("done" if total and ticked == total
                   else "cut" if "**Status:** cut" in text
                   else "provisional" if "**Status:** provisional" in text else "ready")

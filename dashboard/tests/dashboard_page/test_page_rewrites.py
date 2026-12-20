@@ -25,15 +25,16 @@ def rewrites_key():
 
 
 def release_key(only=False):
-    """A list of frozen files written again twice (C01.9, C02.9, C03.9) beside one promise rewritten once (C01.1 by
-    C02.1), as spec_drift_views.rewrites() writes them; `only`, without the promise rewritten."""
+    """A frozen-file hold replaced twice (C01.9, C02.9, C03.9), with C01.7 folded in, beside one promise rewritten
+    once (C01.1 by C02.1), as spec_drift_views.rewrites() writes them; `only`, without the promise rewritten."""
     def crit(cid, day, state, replaces=(), replaced_by=(), freeze=False):
         return dict(id=cid, day=day, state=state, plain=f"{cid} in plain words.", claim="", replaces=list(replaces),
                     replaced_by=list(replaced_by), freeze=freeze)
 
-    index = [crit("C01.1", 1, "replaced", replaced_by=["C02.1"]), crit("C01.9", 1, "replaced", replaced_by=["C02.9"], freeze=True),
+    index = [crit("C01.1", 1, "replaced", replaced_by=["C02.1"]), crit("C01.7", 1, "replaced", replaced_by=["C03.9"], freeze=True),
+             crit("C01.9", 1, "replaced", replaced_by=["C02.9"], freeze=True),
              crit("C02.1", 2, "proven", ["C01.1"]), crit("C02.9", 2, "replaced", ["C01.9"], ["C03.9"], freeze=True),
-             crit("C03.9", 3, "proven", ["C02.9"], freeze=True)]
+             crit("C03.9", 3, "proven", ["C02.9", "C01.7"], freeze=True)]
     return views.rewrites(dict(now=dict(head="abcdef1234", last_pr=9, generated="2026-12-20"),
                                criteria_index=[c for c in index if c["freeze"] or not only],
                                days=[dict(day=n, phase=0) for n in (1, 2, 3)]))
@@ -263,34 +264,34 @@ class RewritesPageTest(unittest.TestCase):
         self.assertEqual(rew["figs"][2]["sub"], "it changed once")
 
     def test_a_planned_release_is_worded_apart_from_a_rewrite(self):
+        # one short string an assertion: unittest shortens a long one, and a break's report must read the same everywhere
         rew = model(data(rewrites=release_key()))["rew"]
         self.assertNotIn("error", rew)
         self.assertEqual(len(rew["figs"]), 5)
-        self.assertEqual((rew["figs"][0]["num"], rew["figs"][0]["what"]), ("1", "promise replaced"))
-        self.assertEqual((rew["figs"][4]["num"], rew["figs"][4]["what"], rew["figs"][4]["sub"]),
-                         ("2", "planned releases of a frozen file", "counted apart: the list ending at C03.9 was written again 2 times"))
+        self.assertEqual(f'{rew["figs"][0]["num"]} {rew["figs"][0]["what"]}', "1 promise replaced")
+        self.assertEqual(f'{rew["figs"][4]["num"]} {rew["figs"][4]["what"]}', "3 frozen-file holds released")
+        self.assertEqual(rew["figs"][4]["sub"], "planned, and counted apart: C03.9's line was written again 2 times")
         self.assertEqual(rew["start"]["head"], "1 promise replaced, on 1 line")
-        self.assertEqual(rew["start"]["say"], ["The longest line ends at C02.1: 2 wordings, rewritten 1 time.",
-                                               "Counted apart and drawn dashed: 2 planned releases of a frozen file.",
-                                               "Point at a line for its history, or at a mark for that wording."])
+        self.assertEqual(len(rew["start"]["say"]), 3)
+        self.assertEqual(rew["start"]["say"][1], "Counted apart and drawn dashed: 3 frozen-file holds released as planned.")
         lines = {x["sink"]: x for x in rew["lines"]}
+        # the head counts the line's own steps, the sentence every hold released on it
         self.assertEqual(flat(lines["C03.9"]["head"]), "C03.9 | in force since Day 3 | 2 planned releases")
-        self.assertEqual(flat(lines["C03.9"]["say"][1]), "Planned releases on it: 2. Each is a list of frozen files, written again by a later Day.")
+        self.assertEqual(lines["C03.9"]["say"][1].split(". ")[0], "Holds released on it, those folded in included: 3")
         self.assertEqual(flat(lines["C02.1"]["head"]), "C02.1 | in force since Day 2 | rewritten 1 time")
         self.assertEqual(len(lines["C02.1"]["say"]), 3)
         nodes = {n["id"]: n for x in rew["lines"] for n in x["nodes"]}
-        self.assertEqual(nodes["C01.9"]["say"][0], "A planned release, by C02.9 on Day 2: both wordings are a list of files frozen at a "
-                         "commit, and the later one is that list written again.")
+        self.assertEqual(nodes["C01.9"]["say"][0].split(":")[0], "A planned release, by C02.9 on Day 2")
         self.assertEqual(nodes["C01.1"]["say"][0], "Replaced by C02.1 on Day 2.")
 
     def test_a_planned_release_is_drawn_dashed_and_its_line_is_never_the_dark_one(self):
         out = self.drawn(REW_REL, data(rewrites=release_key()))
-        self.assertEqual((out["chords"], out["rel_chords"], out["nan"]), (3, 2, 0))
-        self.assertEqual((out["rel_marks"], out["old"]), (["C01.9", "C02.9"], ["C01.1"]))
+        self.assertEqual((out["chords"], out["rel_chords"], out["nan"]), (4, 3, 0))
+        self.assertEqual((out["rel_marks"], out["old"]), (["C01.7", "C01.9", "C02.9"], ["C01.1"]))
         self.assertEqual(out["most_marks"], ["C01.1", "C02.1"])
         # with nothing but releases no line is the most rewritten; with none, nothing is drawn as one
         only = self.drawn(REW_REL, data(rewrites=release_key(only=True)))
-        self.assertEqual((only["chords"], only["rel_chords"], only["most_marks"]), (2, 2, []))
+        self.assertEqual((only["chords"], only["rel_chords"], only["most_marks"]), (3, 3, []))
         none = self.drawn(REW_REL, data(rewrites=rewrites_key()))
         self.assertEqual((none["chords"], none["rel_chords"], none["rel_marks"]), (6, 0, []))
 

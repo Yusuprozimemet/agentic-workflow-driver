@@ -719,7 +719,7 @@ function model(DATA) {
   }
   /* Graph 6's other view, the promises rewritten: every line, node and count is spec_drift_views.rewrites'; this words
      them. A line is a promise in force and every wording it replaced; its main chain is the longest way back. A
-     planned release (a list of frozen files written again) is the build's too: `released`, counted in `releases`. */
+     planned release (a frozen-file hold replaced by another) is the build's too: a line's `gone`, counted in `releases`. */
   function rewGraph() {
     const W = DATA.rewrites;
     if (!W || !(W.lines || []).length) return { empty: "no promise has been replaced yet, so there is no rewrite to draw." };
@@ -738,27 +738,25 @@ function model(DATA) {
       [S.multi, "rewritten more than once", !other ? "every line more than once" : !S.multi ? (other === 1 ? "it changed once" : "every line changed once")
         : other === 1 ? "the other one changed once" : `the other ${comma(other)} changed once`],
       [S.longest, S.longest === 1 ? "rewrite on the longest line" : "rewrites on the longest line", `it ends at ${top.sink}`],
-      ...(L.replaced ? [[L.replaced, L.replaced === 1 ? "planned release of a frozen file" : "planned releases of a frozen file",
-        `counted apart: the list ending at ${L.sink} was written again ${n(L.longest, "time")}`]] : [])]
+      ...(L.replaced ? [[L.replaced, L.replaced === 1 ? "frozen-file hold released" : "frozen-file holds released",
+        `planned, and counted apart: ${L.sink}'s line was written again ${n(L.longest, "time")}`]] : [])]
       .map(([num, what, sub]) => ({ num: String(num || 0), what, sub }));
     const lines = W.lines.map(ln => {
       const nodes = ln.nodes || [], by = Object.fromEntries(nodes.map(x => [x.id, x]));
       const label = id => (by[id] || { label: id }).label, off = nodes.filter(x => !x.main);
-      // a wording is released when every line from it is a planned release
-      const rel = ln.released || [], out = id => (ln.edges || []).filter(e => e[0] === id);
-      const gone = id => out(id).length > 0 && out(id).every(e => rel.some(r => r[0] === e[0] && r[1] === e[1]));
+      const gone = id => (ln.gone || []).includes(id), letGo = (ln.gone || []).length;
       const who = x => (x.by || []).map(id => by[id] && !by[id].short ? `${label(id)} on Day ${by[id].day}` : label(id)).join(", ");
       return Object.assign({}, ln, {
         head: `${label(ln.sink)} · in force since Day ${ln.day} · ${[ln.rewrites || !ln.releases ? `rewritten ${n(ln.rewrites, "time")}` : "", ln.releases ? n(ln.releases, "planned release") : ""].filter(Boolean).join(", ")}`,
         say: [`Its line: ${(ln.main || []).map(id => by[id] && !by[id].short ? `${label(id)} (Day ${by[id].day})` : label(id)).join(" → ")}.`
           + (off.length ? ` Folded in on the way: ${off.map(x => x.label).join(", ")}.` : ""),
-          ...(rel.length ? [`Planned releases on it: ${comma(rel.length)}. Each is a list of frozen files, written again by a later Day.`] : []),
+          ...(letGo ? [`Holds released on it, those folded in included: ${comma(letGo)}. Each was replaced by a later Day's frozen-file hold.`] : []),
           `Today: ${said(ln.state)}.`, plain(ln.text)],
         nodes: nodes.map(x => Object.assign({}, x, {
           release: gone(x.id),
           head: x.short ? `${x.label} · written between Days ${Math.floor(x.day)} and ${Math.ceil(x.day)}, in a short spec` : `${x.label} · written on Day ${x.day}`,
           say: [x.id === ln.sink ? `In force today: ${said(x.state)}.`
-            : gone(x.id) ? `A planned release, by ${who(x)}: both wordings are a list of files frozen at a commit, and the later one is that list written again.`
+            : gone(x.id) ? `A planned release, by ${who(x)}: both are holds that name a commit at which their Day holds files unchanged.`
             : `Replaced by ${who(x)}.`, plain(x.text)] })) });
     });
     // the whole Day holding the most wordings, the earliest on a tie; a short spec's wordings are no Day's
@@ -768,7 +766,7 @@ function model(DATA) {
     return { head: W.head, last_pr: W.last_pr, generated: W.generated, days: W.days || [], lines, stats: S, figs,
       start: { head: `${n(S.replaced || 0, "promise")} replaced, on ${n(S.lines || 0, "line")}`,
         say: [`The longest line ends at ${top.sink}: ${n(top.n, "wording")}, rewritten ${n(top.rewrites, "time")}.`,
-          ...(L.replaced ? [`Counted apart and drawn dashed: ${n(L.replaced, "planned release")} of a frozen file.`] : []),
+          ...(L.replaced ? [`Counted apart and drawn dashed: ${n(L.replaced, "frozen-file hold")} released as planned.`] : []),
           "Point at a line for its history, or at a mark for that wording."] },
       note: most == null ? "A Day's arc is as long as the wordings it holds." : `A Day's arc is as long as the wordings it holds. Day ${most} holds the most: ${held[most]}.` };
   }

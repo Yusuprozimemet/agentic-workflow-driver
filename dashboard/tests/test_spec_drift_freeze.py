@@ -39,42 +39,39 @@ git diff --exit-code 0000000 -- driver/never.py
 
 
 class FreezeTest(unittest.TestCase):
+    def marked(self):
+        return sd.mark_freezes(
+            sd.criteria(sd.section(SPEC, "Acceptance criteria")), sd.freeze_shas(SPEC)
+        )
+
     def test_the_verify_blocks_freeze_lines_give_their_commits(self):
         self.assertEqual(sd.freeze_shas(SPEC), ["abc1234", "def5678"])
         self.assertEqual(sd.freeze_shas("# Day 1 — no Verify\n"), [])
 
     def test_a_freeze_is_a_hold_whose_own_words_name_such_a_commit(self):
-        crit = sd.criteria(sd.section(SPEC, "Acceptance criteria"), sd.freeze_shas(SPEC))
         # C04.2 names it on its Evidence: line only, C04.3 is a `new`, C04.4 names it on its Replaces: line only
-        self.assertEqual(
-            {c["id"]: c["freeze"] for c in crit},
-            {"C04.1": True, "C04.2": False, "C04.3": False, "C04.4": False, "C04.5": True},
-        )
-
-    def test_read_with_no_commits_no_criterion_is_a_freeze(self):
-        crit = sd.criteria(sd.section(SPEC, "Acceptance criteria"))
-        self.assertEqual([c["freeze"] for c in crit], [False] * 5)
+        self.assertEqual([c["id"] for c in self.marked() if c["freeze"]], ["C04.1", "C04.5"])
+        self.assertEqual(len(self.marked()), 5)
 
     def test_the_index_carries_each_criterions_freeze(self):
         repo, path = Repo(), "specs/day-04-a-day.md"
         self.addCleanup(repo.close)
         repo.merge({"plan.md": PLAN, path: SPEC})
-        days = [
-            {
-                "day": 4,
-                "phase": 1,
-                "file": path,
-                "status": "done",
-                "evidence": sd.criteria(
-                    sd.section(SPEC, "Acceptance criteria"), sd.freeze_shas(SPEC)
-                ),
-            }
-        ]
+        days = [{"day": 4, "phase": 1, "file": path, "status": "done", "evidence": self.marked()}]
         rows, _ = repo.inside(
             lambda blobs: sd.criterion_index(days, {"state": "absent"}, [], repo.snaps, blobs)
         )
         self.assertEqual([r["id"] for r in rows if r["freeze"]], ["C04.1", "C04.5"])
         self.assertEqual(len(rows), 5)
+
+    def test_the_build_marks_the_freezes_of_a_spec_it_reads(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        repo.merge({"plan.md": PLAN, "specs/day-04-a-day.md": SPEC})
+        days = repo.inside(lambda blobs: sd.roadmap(repo.snaps, {}, blobs))[0]
+        self.assertEqual(
+            [c["id"] for d in days for c in d["evidence"] if c["freeze"]], ["C04.1", "C04.5"]
+        )
 
     def test_the_two_patterns_are_the_gates(self):
         """tooling/gates/invariants.py decides what is frozen; the page must read a freeze the same way."""
@@ -84,9 +81,8 @@ class FreezeTest(unittest.TestCase):
         loaded = importlib.util.spec_from_file_location("invariants_for_freeze", path)
         gate = importlib.util.module_from_spec(loaded)
         loaded.loader.exec_module(gate)
-        self.assertEqual(
-            (sd.FREEZE.pattern, sd.FREEZE_NOTE.pattern), (gate.FREEZE.pattern, gate.NOTE.pattern)
-        )
+        self.assertEqual(sd.FREEZE.pattern, gate.FREEZE.pattern)
+        self.assertEqual(sd.FREEZE_NOTE.pattern == gate.NOTE.pattern, True)
 
 
 if __name__ == "__main__":

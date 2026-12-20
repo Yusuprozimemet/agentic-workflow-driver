@@ -74,14 +74,18 @@ def _rewrites_line(sink, index, problems):
         n["by"] = sorted(by.get(n["id"], []), key=place.get)
         n["main"] = n["id"] in main
     edges.sort(key=lambda e: place[e[1]])  # stable: within a new node, the order of its Replaces:
-    # a planned release: both ends are a freeze, the list of frozen files written again (H24.11)
-    released = [e for e in edges if all((index.get(cid) or {}).get("freeze") for cid in e)]
-    steps = [list(e) for e in zip(main, main[1:])]
-    releases = sum(e in released for e in steps)
+    def freeze(cid):
+        return bool((index.get(cid) or {}).get("freeze"))
+
+    # a planned release (H24.11): a freeze, and every wording that replaced it, on any line, is a freeze
+    gone = [n["id"] for n in out if n["id"] != sink["id"] and freeze(n["id"])
+            and all(freeze(b) for b in index[n["id"]].get("replaced_by") or n["by"])]
+    releases = sum(cid in gone for cid in main[:-1])
+    # a line whose only rewrites were folded in on the way was still rewritten once
+    rewrites = max(len(main) - 1 - releases, int(len(gone) < len(out) - 1))
     return dict(sink=sink["id"], text=text(sink), state=sink.get("state"), day=sink.get("day"),
                 first=min((n["day"] for n in out if n["day"] is not None), default=None),
-                rewrites=len(steps) - releases, releases=releases, n=len(out), main=main, nodes=out, edges=edges,
-                released=released)
+                rewrites=rewrites, releases=releases, n=len(out), main=main, nodes=out, edges=edges, gone=gone)
 
 
 def rewrites(d):
@@ -90,9 +94,9 @@ def rewrites(d):
     step back, the predecessor with the longest chain behind it, the first named on a tie). A short spec's
     criterion is not in the index: it is a node between the Days, half a Day before the first that replaced it.
 
-    A freeze replaced by a freeze is a planned release of a frozen file and no rewrite (`freeze` is the index's,
-    spec_drift_specs.criteria): a line's `rewrites` and the `stats` leave it out, and `releases` counts it. A
-    wording is released when every edge from it is one; a line with no rewrite is in `lines`, not in `stats`."""
+    A freeze replaced only by freezes is a planned release and no rewrite (`freeze` is the index's,
+    spec_drift_specs.mark_freezes): it is in its line's `gone`, a line's `rewrites` and the `stats` leave it out, and
+    `releases` counts it. A line whose replaced wordings are all released is in `lines`, not in `stats`."""
     index = {c["id"]: c for c in d.get("criteria_index") or [] if isinstance(c, dict) and c.get("id")}
     lines, alone = [], []
     for c in index.values():
@@ -111,20 +115,14 @@ def rewrites(d):
     problems += [f"{cid} is replaced by {', '.join(c['replaced_by'])} and stands on no line"
                  for cid, c in index.items() if c.get("replaced_by") and cid not in on]
     sinks = {x["sink"] for x in lines}
-    out, free = {}, set()  # each replaced wording's edges, and those with an edge that is a rewrite
-    for x in lines:
-        for e in x["edges"]:
-            out.setdefault(e[0], []).append(e)
-            if e not in x["released"]:
-                free.add(e[0])
-    let_go = set(out) - free
-    rewritten = [x for x in lines if len(x["released"]) < len(x["edges"])]
+    let_go = {cid for x in lines for cid in x["gone"]}
+    rewritten = [x for x in lines if len(x["gone"]) < x["n"] - 1]
     states = {}
     for x in rewritten:
         states[x["state"]] = states.get(x["state"], 0) + 1
     stats = dict(replaced=len(on - sinks - let_go), lines=len(rewritten), multi=sum(x["rewrites"] > 1 for x in lines),
                  longest=max((x["rewrites"] for x in lines), default=0), states=states)
-    listed = sorted((x for x in lines if x["released"]), key=lambda x: -x["releases"])  # stable: the lines' order
+    listed = sorted((x for x in lines if x["gone"]), key=lambda x: -x["releases"])  # stable: the lines' order
     releases = dict(replaced=len(let_go), lines=len(listed), longest=listed[0]["releases"] if listed else 0,
                     sink=listed[0]["sink"] if listed else None)
     days = [dict(day=x.get("day"), phase=x.get("phase")) for x in d.get("days") or [] if isinstance(x, dict)]
@@ -133,9 +131,9 @@ def rewrites(d):
 
 def rewrites_line(v):
     """The build's line: how many promises were replaced, on how many lines, and the longest line's rewrites; then,
-    when there are any, the planned releases of a frozen file, which are none of those."""
+    when there are any, the freezes released as planned, which are none of those."""
     s, r = v["stats"], v["releases"]
-    apart = (f"; apart from them, {_n(r['replaced'], 'planned release')} of a frozen file, on {_n(r['lines'], 'line')}"
+    apart = (f"; apart from them, {_n(r['replaced'], 'frozen-file hold')} released, on {_n(r['lines'], 'line')}"
              if r["replaced"] else "")
     return (f"rewrites: {_n(s['replaced'], 'promise')} replaced, on {_n(s['lines'], 'line')}; "
             f"the longest was rewritten {_n(s['longest'], 'time')}{apart}")
