@@ -329,5 +329,5 @@
 {"date":"2026-12-20","day":25,"gate":"break on purpose","runs":11,"replies":19,"context":3732997,"output":13836,"cost":1.7373},
 {"date":"2026-12-20","day":25,"gate":"hooks","runs":3,"replies":6,"context":292080,"output":1177,"cost":0.3403},
 {"date":"2026-12-20","day":25,"gate":"seen red","runs":7,"replies":11,"context":1428930,"output":5883,"cost":0.4835},
-{"date":"2026-12-20","day":25,"gate":"track-reviewer","runs":5,"replies":165,"context":13131303,"output":107789,"cost":7.1378}
+{"date":"2026-12-20","day":25,"gate":"track-reviewer","runs":5,"replies":175,"context":13960390,"output":113798,"cost":7.5287}
 ]
