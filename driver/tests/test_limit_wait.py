@@ -1,7 +1,8 @@
 """The usage limit's wait (C25.8): once.wait_limit, given the project and the run's issue, reads the bot
 and the STOP issues at each poll, as the other long waits do, and ends the wait with a halt that names
 the session. The harness is tests/test_wait.py's, borrowed, not inherited, with the fake server of
-tests/fake_telegram.py. No compared value holds a path or the session's uuid."""
+tests/fake_telegram.py. The halt lines compared hold the session's uuid; `same` prints only which
+values differ, so a failure's text does not change from run to run."""
 
 import json
 import sys
