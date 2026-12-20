@@ -69,6 +69,11 @@ NAMES = {
 }
 # The reviewer on, no blocker: the reviewer's read, one OPEN read that waits, then the merge.
 REVIEWED = [view("OPEN", head=HEAD), view("OPEN", head=HEAD), view("MERGED", head=HEAD)]
+# The same with three OPEN reads in the merge wait: ready is told once a head, not once a poll.
+WAITED = [view("OPEN", head=HEAD)] * 4 + [view("MERGED", head=HEAD)]
+# A failure reason that quotes the request's URL, as an error's text may: the token is in its path.
+QUOTED = "telegram: HTTP 502 at http://x/bot123:secret/sendMessage"
+QUOTED_LINE = "telegram: no message: telegram: HTTP 502 at http://x/bot<token>/sendMessage"
 
 
 def named(texts):
@@ -110,12 +115,12 @@ class NotifyTest(OnCase, unittest.TestCase):
         events = [record.get("event") for record in self.run_log()]
         return code, out.splitlines(), err.splitlines(), texts, events
 
-    def in_process(self, views, issues=None, text=None, gate=None):
+    def in_process(self, views, issues=None, text=None, gate=None, runs=None):
         # The merge wait's case with a bot holding the command text, dated a second after the run's
         # start and handed out once gate() is true, or no update; returns the fake server.
         self.loop = importlib.import_module("driver.loop")
         self.read_facts = merge_wait.run_steps().read_facts
-        self.wait_build(views, issues=issues)
+        self.wait_build(views, issues=issues, runs=runs)
         now = int(time.time())
         updates = [] if text is None else [update(10, CHAT, text, now + 1)]
         fake = FakeTelegram(updates, gates=None if gate is None else {10: gate}).start()
@@ -129,11 +134,20 @@ class NotifyTest(OnCase, unittest.TestCase):
         import driver.notify  # noqa: F401
 
         code, out, _, texts, events = self.told_run(
-            "told", replies=[{"text": NONE_ONLY}], views=REVIEWED
+            "told", replies=[{"text": NONE_ONLY}], views=WAITED
         )
         _, _, _, _, events_off = self.told_run(
-            "told_off", telegram=False, replies=[{"text": NONE_ONLY}], views=REVIEWED
+            "told_off", telegram=False, replies=[{"text": NONE_ONLY}], views=WAITED
         )
+
+        # --once's session opens #5: its start and its pull request are told.
+        folder = Path(tempfile.mkdtemp(dir=self.root))
+        flags = once_build(folder, drift=drift_of(DASHED))
+        once_fake = FakeTelegram().start()
+        self.addCleanup(once_fake.stop)
+        name_bot(folder / "driver.json", bot_file(folder, once_fake.api))
+        run = telegram_stop.TelegramStopTest.popen(self, flags)
+        once_out = telegram_stop.TelegramStopTest.ended(self, run, 60)
         held(
             self,
             "C25.1",
@@ -142,12 +156,16 @@ class NotifyTest(OnCase, unittest.TestCase):
                 "told": [line for line in out if line.startswith("told: ")],
                 "events": events == events_off,
                 "code": code,
+                "once texts": named([body["text"] for body in sent(once_fake)]),
+                "once told": [line for line in once_out if line.startswith("told: ")],
             },
             {
                 "texts": ["started", "opened", "ready", "merged"],
                 "told": TOLD,
                 "events": True,
                 "code": 0,
+                "once texts": ["started", "opened"],
+                "once told": TOLD[:2],
             },
         )
 
@@ -256,6 +274,17 @@ class NotifyTest(OnCase, unittest.TestCase):
             )
         done = named([body["text"] for body in sent(fake)])
 
+        # The same step with its evidence run red: merged, and no Day done.
+        fake = self.in_process(
+            [view("MERGED", head=HEAD)], runs=[merge_wait.run("completed", "failure")]
+        )
+        self.record["step"] = "Day 03: the closing PR"
+        with self.on_sleep(lambda: None), contextlib.redirect_stdout(io.StringIO()):
+            red_line, _, _ = self.loop.wait_merge(
+                self.args, self.project, 7, self.record, [], self.read_facts, recorder(self.root)
+            )
+        red = named([body["text"] for body in sent(fake)])
+
         # The reviewer's session starts through review.run, with the prefix review.
         _, _, _, texts, _ = self.told_run("reviewer", replies=[{"text": NONE_ONLY}], views=REVIEWED)
         prefixes = [r.get("prefix") for r in self.run_log() if r.get("event") == "start"]
@@ -265,12 +294,16 @@ class NotifyTest(OnCase, unittest.TestCase):
             {
                 "done": done,
                 "result": (line, code),
+                "red evidence": red,
+                "red ended": red_line is not None,
                 "review started": prefixes[1:],
                 "started": sum(text.startswith("started: ") for text in texts),
             },
             {
                 "done": ["merged 7", "done"],
                 "result": (None, 0),
+                "red evidence": ["merged 7"],
+                "red ended": True,
                 "review started": ["review"],
                 "started": 1,
             },
@@ -340,7 +373,26 @@ class NotifyTest(OnCase, unittest.TestCase):
         told("no attribute", SimpleNamespace(state=state))
         with mock.patch("driver.telegram.answer", side_effect=RuntimeError):
             told("raised", SimpleNamespace(state=state, telegram=conf))
-        failed = found["failed"]
+        with mock.patch("driver.telegram.answer", return_value=QUOTED):
+            told("quoted", SimpleNamespace(state=state, telegram=conf))
+
+        # halted: the same returns and lines, sent or not.
+        def halted(name, conf, **patch):
+            out = io.StringIO()
+            with (
+                mock.patch("driver.telegram.answer", **patch)
+                if patch
+                else contextlib.nullcontext(),
+                contextlib.redirect_stdout(out),
+            ):
+                result = notify.halted(SimpleNamespace(state=state, telegram=conf), 9)
+            found[name] = (result, out.getvalue().splitlines())
+
+        halted("halt sent", conf)
+        halted("halt failed", {**conf, "api": failing.api})
+        halted("halt raised", conf, side_effect=RuntimeError)
+        halted("halt quoted", conf, return_value=QUOTED)
+        failed, halt_failed = found["failed"], found["halt failed"]
         held(
             self,
             "C25.3",
@@ -350,6 +402,10 @@ class NotifyTest(OnCase, unittest.TestCase):
                     failed[0],
                     [line.startswith("telegram: no message: ") for line in failed[1]],
                 ),
+                "halt failed": (
+                    halt_failed[0],
+                    [line.startswith("telegram: no message: ") for line in halt_failed[1]],
+                ),
             },
             {
                 "sent": (None, ["told: ready: #5 waits for your merge"], 1),
@@ -358,6 +414,11 @@ class NotifyTest(OnCase, unittest.TestCase):
                 "no bot": (None, [], None),
                 "no attribute": (None, [], None),
                 "raised": (None, ["telegram: no message: RuntimeError"], None),
+                "quoted": (None, [QUOTED_LINE], None),
+                "halt sent": (None, []),
+                "halt failed": (None, [True]),
+                "halt raised": (None, ["telegram: no message: RuntimeError"]),
+                "halt quoted": (None, [QUOTED_LINE]),
             },
         )
 
@@ -365,7 +426,7 @@ class NotifyTest(OnCase, unittest.TestCase):
         # C25.3: with <state>/quiet a run tells nothing, and a park's buttons and both halts still go.
         import driver.notify  # noqa: F401
 
-        _, out, _, texts, _ = self.told_run("quiet", quiet=True)
+        quiet_code, out, _, texts, quiet_events = self.told_run("quiet", quiet=True)
 
         # A --once run whose session ends in a park, as test_telegram_park's `parked`.
         folder = Path(tempfile.mkdtemp(dir=self.root))
@@ -404,12 +465,14 @@ class NotifyTest(OnCase, unittest.TestCase):
             {
                 "texts": texts,
                 "told": [line for line in out if line.startswith("told:")],
+                "run": (quiet_code, "start" in quiet_events, "merged" in quiet_events),
                 "park": park,
                 "halts": halts,
             },
             {
                 "texts": [],
                 "told": [],
+                "run": (0, True, True),
                 "park": [(buttons, True)],
                 "halts": ["telegram stop", "stop issue"],
             },
