@@ -115,6 +115,8 @@ class TelegramParkTest(OnCase, unittest.TestCase):
         # folder and the fake server.
         folder = Path(tempfile.mkdtemp(dir=self.root))
         self.flags = once_build(folder, drift=drift_of(DASHED), do=telegram_status.WAITS_FOR_GO)
+        (folder / "state").mkdir(exist_ok=True)
+        (folder / "state" / "quiet").write_bytes(b"")
         test = self.parks_added(folder)
         gate = self.gate(fake_of=lambda: fake, test=test)
         fake = FakeTelegram(
@@ -188,6 +190,8 @@ class TelegramParkTest(OnCase, unittest.TestCase):
         # fake server.
         folder = Path(tempfile.mkdtemp(dir=self.root))
         flags = once_build(folder, drift=drift_of(DASHED), result=PARKED)
+        (folder / "state").mkdir(exist_ok=True)
+        (folder / "state" / "quiet").write_bytes(b"")
         fake = FakeTelegram(fail=fail)
         fake.start()
         self.addCleanup(fake.stop)

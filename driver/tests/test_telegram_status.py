@@ -71,6 +71,8 @@ class TelegramStatusTest(OnCase, unittest.TestCase):
     def session(self, folder, fake, answers):
         # The --once run, its session held until the fake server got `answers` sendMessage requests
         # (at most 30 s), then let go; returns the driver's exit code.
+        (folder / "state").mkdir(exist_ok=True)
+        (folder / "state" / "quiet").write_bytes(b"")
         driver = self.popen([*self.flags, "--poll", "0.05"])
         self.addCleanup(kill_left_over, folder / "claude")
         deadline = time.monotonic() + 30

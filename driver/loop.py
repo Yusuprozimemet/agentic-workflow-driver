@@ -14,7 +14,19 @@ import os
 import re
 from time import monotonic, sleep
 
-from driver import audit, github, issues, livecheck, once, review, runlog, status, switchlog, tree
+from driver import (
+    audit,
+    github,
+    issues,
+    livecheck,
+    notify,
+    once,
+    review,
+    runlog,
+    status,
+    switchlog,
+    tree,
+)
 from driver import home as driver_home
 from driver.preflight import image_claude, kit_lines
 from driver.steps import Step, classify
@@ -48,6 +60,7 @@ def read_switches(args, project, record):
     if stops:
         number = stops[0]
         once.write_halt(args.state, f"STOP issue #{number}")
+        notify.halted(args, number)
         reason = issues.close(
             project, args.gh, record["issue"], issues.report(project, record), timeout=10
         )
@@ -86,7 +99,7 @@ def wait_found(args, project, line, record, home=None, config=None):
     return wait_pr(args, project, int(numbers[0]), record)
 
 
-def resume(args, project, number, record, command, failed, used):
+def resume(args, project, number, record, command, failed, used, *, told=None):
     # Builds the fix's prompt from the failed checks and runs it through fix().
     names = ", ".join(entry["name"] for entry in failed)
     log = github.failed_lines(project, args.gh, failed)
@@ -94,14 +107,17 @@ def resume(args, project, number, record, command, failed, used):
         f"The required checks failed on #{number}: {names}.\n{log}\n"
         "Fix this step's pull request, push, and stop.\n"
     )
-    return fix(args, project, number, record, command, prompt, used)
+    return fix(args, project, number, record, command, prompt, used, told=told)
 
 
-def fix(args, project, number, record, command, prompt, used):
+def fix(args, project, number, record, command, prompt, used, *, told=None):
     # Runs one fix of a pull request: the fix line is written before the session starts, so that a
     # crash during it still counts. Returns (line, code), as the session's outcome reads.
     session = record["session"]
     runlog.fix(args.state, session, number, used + 1)
+    if told is not None:
+        # told is the event's first words: the red checks' or the reviewer's.
+        notify.tell(args, f"{told}, fix round {used + 1} of {FIXES}\nnothing to send yet")
     again = ["--resume" if part == "--session-id" else part for part in command]
     done = once.run_session(again, prompt, args, project, record["issue"], record)
     if done is None:
@@ -163,7 +179,9 @@ def wait_pr(args, project, number, record, command=None):
             used = runlog.fixes(args.state, record["session"])
             if used >= 2:
                 return f"park: the checks on #{number} are still red after two fixes: {names}", 1
-            line, code = resume(args, project, number, record, command, failed, used)
+            line, code = resume(
+                args, project, number, record, command, failed, used, told=f"checks red: #{number}"
+            )
             if code != 0:
                 return line, code
             print(line, flush=True)
@@ -251,7 +269,8 @@ def wait_reviewed(args, home, project, number, record, command, config):
             + "\n".join(blockers)
             + "\nFix this step's pull request, push, and stop.\n"
         )
-        line, code = fix(args, project, number, record, command, prompt, used)
+        told = f"review: #{number}, blockers {len(blockers)}"
+        line, code = fix(args, project, number, record, command, prompt, used, told=told)
         if code != 0:
             return line, code
         print(line, flush=True)
@@ -371,6 +390,8 @@ def wait_merge(
     # there, and a failed merge is read once more. An evidence run that ended badly lowers the level
     # in force by one, from a level it lowers from.
     heads, keys, asked = [], {}, []
+    # The heads whose wait for the maintainer was told: once a head, though waited is set at every poll.
+    told = set()
 
     def merged(head):
         # The merge is in the run log; the wait ends and main is pulled.
@@ -380,6 +401,9 @@ def wait_merge(
         else:
             by = "telegram" if record.get("telegram_merge") == number else None
         runlog.merged(args.state, number, head, changed, by)
+        if by != "telegram":
+            # A /merge's own answer already told the maintainer.
+            notify.tell(args, f"merged: #{number}")
         return (None, 0), None
 
     def read():
@@ -426,6 +450,9 @@ def wait_merge(
         maintainers = level2 is None or (asked and asked[-1] is False)
         if state == "OPEN" and heads[0] is not None and maintainers:
             record["waited"] = (number, heads[0], head)
+            if heads[0] not in told:
+                told.add(heads[0])
+                notify.tell(args, f"ready: #{number} waits for your merge\n/merge merges it")
         return None, None
 
     def newest():
@@ -450,6 +477,9 @@ def wait_merge(
     if sha is None:
         return f"cannot read the project: no origin/main after #{number} merged", 2, {}
     line, code = wait_evidence(args, project, record, sha)
+    closing = re.fullmatch(r"Day (\d+): the closing PR", record.get("step") or "")
+    if line is None and code == 0 and closing:
+        notify.tell(args, f"done: Day {closing.group(1)} closed, #{number}'s evidence run is green")
     # Only a run that ended lowers: one not finished after --wait-minutes says nothing of the merge.
     if in_force in LOWERS_FROM and code == 1 and " ended `" in line:
         lower(args, in_force, evidence=sha)
@@ -791,6 +821,7 @@ def steps(args, home, project, read_facts, config):
             if code != 0 or driver_home.check(home, started)[1]:
                 return once.finish(args, home, project, started, record, line, code, open_list)
             record["pr"] = int(re.match(r"opened: #(\d+)", line).group(1))
+            notify.tell(args, f"opened: #{record['pr']}\nnothing to send yet")
             if record.get("merged") == record["pr"]:
                 # Merged before its session ended: no checks to wait on and nothing to review. The
                 # wait line still names it, so a run that ends before the merge line is written does.

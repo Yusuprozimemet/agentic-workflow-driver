@@ -74,6 +74,7 @@ class TelegramMergeTest(OnCase, unittest.TestCase):
         self.addCleanup(fake.stop)
         self.args.telegram = {"token": "123:secret", "chat_id": CHAT, "api": fake.api}
         self.args.started = now
+        Path(self.args.state, "quiet").write_bytes(b"")
         return fake, now + 1
 
     def told(self, fake, date):
