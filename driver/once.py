@@ -42,6 +42,7 @@ from driver import (
     issues,
     livecheck,
     lock,
+    notify,
     runlog,
     status,
     stream,
@@ -315,6 +316,8 @@ def stop_session(proc, args, project, number, record, stop_number, why=None, *, 
                 halted_answer(args, project, number, date)
             except Exception as exc:  # noqa: BLE001 - nothing the answer raises skips the kill
                 print(f"halt: no answer in Telegram: {type(exc).__name__}", flush=True)
+        else:
+            notify.halted(args, stop_number)
         sys.stdout.flush()
         sys.stderr.flush()
         if record.get("container"):
@@ -782,6 +785,9 @@ def checked(args, home, project, read_facts, config):
         # The STOP issue stopped the session: no outcome, no park and no close; the halt file says why.
         return 1
     line, code = done
+    opened = re.match(r"opened: #(\d+)", line) if code == 0 else None
+    if opened:
+        notify.tell(args, f"opened: #{opened.group(1)}\nnothing to send yet")
     return finish(args, home, project, started, record, line, code, step.open_list)
 
 
@@ -1065,6 +1071,7 @@ def begin(args, home, project, config, step, session, level=None, phase=None):
         level=level,
         phase=phase,
     )
+    notify.tell(args, f"started: {sentence}\n/status shows it; /stop halts")
     argv = command(args, home, config, settings_path, session)
     if boxed:
         argv = box.command(

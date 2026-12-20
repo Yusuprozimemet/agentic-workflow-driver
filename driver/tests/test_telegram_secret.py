@@ -80,6 +80,7 @@ class TelegramSecretTest(OnCase, unittest.TestCase):
             "secret",
             run=[{"tail": ["--session-id", U], "until_kill": f"driver-{U}", "code": 137}],
         )
+        (self.state / "quiet").write_bytes(b"")
         # The /stop is handed out from the third read: the /status's answer is sent at the second
         # read, before the third, so the order holds; on main the /status is dropped and the /stop
         # still halts, so the red is one answer, not a run that waits for its bound.

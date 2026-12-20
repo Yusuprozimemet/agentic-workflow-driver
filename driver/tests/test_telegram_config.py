@@ -199,6 +199,8 @@ class TelegramConfigTest(unittest.TestCase):
         folder, copy, flags = self.case()
         path = folder / "bot" / "telegram.json"
         write_bot(path, GOOD)
+        (folder / "state").mkdir(exist_ok=True)
+        (folder / "state" / "quiet").write_bytes(b"")
         code, out, err = self.run_once(folder, copy, flags, str(path))
         self.assertEqual((code, out.splitlines() == [OPENED], err == ""), (0, True, True))
 

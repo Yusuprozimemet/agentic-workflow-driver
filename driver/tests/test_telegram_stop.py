@@ -231,6 +231,7 @@ class TelegramStopTest(OnCase, unittest.TestCase):
             "session",
             run=[{"tail": ["--session-id", U], "until_kill": f"driver-{U}", "code": 137}],
         )
+        (self.state / "quiet").write_bytes(b"")
         self.flags = [*self.flags, "--session-minutes", "5", "--poll", "0.05"]
         fake = self.serve(
             self.folder,
@@ -272,6 +273,7 @@ class TelegramStopTest(OnCase, unittest.TestCase):
     def between(self, name, verb, views=None):
         # An `on` run of two steps, the /stop handed out once the fake gh's log shows the moment.
         self.build(name, views=views)
+        (self.state / "quiet").write_bytes(b"")
         fake = self.serve(
             self.folder,
             self.state,
@@ -359,6 +361,8 @@ class TelegramStopTest(OnCase, unittest.TestCase):
         # C23.12: the /stop is handed out only while every issue call fails; the mirror fails too.
         folder = Path(tempfile.mkdtemp(dir=self.root))
         flags = once_build(folder, drift=drift_of(DASHED), do=FAILS_UNTIL_KILLED)
+        (folder / "state").mkdir(exist_ok=True)
+        (folder / "state" / "quiet").write_bytes(b"")
         gh_file = folder / "gh" / "fake.json"
         fake = self.serve(
             folder,
