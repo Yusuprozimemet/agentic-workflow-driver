@@ -1081,7 +1081,7 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
     </details>
     </div>
     <div id="rew" hidden>
-      <p class="graph-say">Each replaced promise is joined to the promise that replaced it. Every Day that holds a wording is an arc of the ring, as long as the wordings it holds, read clockwise from the top. A mark is one wording, and a line runs from a wording to the one that replaced it. The most rewritten promise is drawn dark.</p>
+      <p class="graph-say">Each replaced promise is joined to the promise that replaced it. Every Day that holds a wording is an arc of the ring, as long as the wordings it holds, read clockwise from the top. A mark is one wording, and a line runs from a wording to the one that replaced it. The most rewritten promise is drawn dark. A dashed line is a planned release, not a rewrite: a list of frozen files, written again by a later Day so that it could change some of them. Those are counted apart.</p>
       <div class="figs" id="rew-figs"></div>
       <div class="duo" id="rew-ring">
         <div class="scroll" id="rew-scroll"><svg class="rfig" id="rew-rfig" role="group" aria-label="Replaced promises as lines across a ring of Days"></svg></div>
@@ -1095,14 +1095,17 @@ details.bends .note{margin:8px 0 0;max-width:110ch}
       <div><dl class="lg">
         <dt>A wording</dt>
         <dd><span><svg width="12" height="12" aria-hidden="true"><circle class="nd old" cx="6" cy="6" r="4"/></svg>a wording replaced</span>
+          <span><svg width="12" height="12" aria-hidden="true"><circle class="nd old rel" cx="6" cy="6" r="3"/></svg>a list of frozen files, released</span>
           <span><svg width="12" height="12" aria-hidden="true"><rect class="nd old" x="2" y="2" width="8" height="8" rx="1.5"/></svg>replaced, from a short spec</span>
           <span><svg width="14" height="14" aria-hidden="true"><circle class="nd proven" cx="7" cy="7" r="5.5"/></svg>in force, and proved by a break on purpose</span>
           <span><svg width="14" height="14" aria-hidden="true"><circle class="nd unproven" cx="7" cy="7" r="4.8"/></svg>in force, never seen to fail</span>
           <span><svg width="14" height="14" aria-hidden="true"><circle class="nd building" cx="7" cy="7" r="4.8"/></svg>in force, not built yet</span></dd>
         <dt>The line</dt>
         <dd><span><svg width="26" height="8" aria-hidden="true"><path class="chord" d="M0 4H26"/></svg>replaced by</span>
-          <span><svg width="26" height="8" aria-hidden="true"><g class="lin most"><path class="chord" d="M0 4H26"/></g></svg>the most rewritten promise</span></dd>
+          <span><svg width="26" height="8" aria-hidden="true"><g class="lin most"><path class="chord" d="M0 4H26"/></g></svg>the most rewritten promise</span>
+          <span><svg width="26" height="8" aria-hidden="true"><path class="chord rel" d="M0 4H26"/></svg>a planned release of a frozen file</span></dd>
       </dl>
+      <p class="hint">A planned release is told by one rule: both wordings are a <code>hold</code> naming a commit at which their Day's Verify holds files unchanged. Any other replacement is a rewrite.</p>
       <p class="hint">Point at a line for its history, or at a mark for that wording. With the keyboard, Tab moves from line to line and the arrow keys walk a line's marks.</p>
       <p class="stamp" id="rew-stamp"></p></div>
       </details>

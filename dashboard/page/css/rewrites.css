@@ -21,11 +21,13 @@
 #rew .dayarc.p0{fill:var(--s2)}
 #rew .dayarc.p1{fill:var(--s3)}
 #rew .nd.old{fill:var(--card);stroke:var(--s3);stroke-width:1.4}
+#rew .nd.old.rel{fill:var(--s3);stroke:none}
 #rew .nd.proven{fill:var(--proven)}
 #rew .nd.unproven{fill:var(--unproven);stroke:var(--proven);stroke-width:1.4}
 #rew .nd.building,#rew .nd.open{fill:var(--card);stroke:var(--pending);stroke-width:1.4;stroke-dasharray:2.5 2}
 #rew .nd.skipped{fill:var(--s2)}
 #rew .chord{fill:none;stroke:var(--s2);stroke-width:1.6;pointer-events:none}
+#rew .chord.rel{stroke-dasharray:4 3}
 #rew .hit{fill:none;stroke:transparent;stroke-width:10;pointer-events:stroke}
 #rew .lin.most .chord{stroke:var(--ink);stroke-width:2.4}
 #rew .chords .lin:hover .chord,#rew .chords .lin:focus-within .chord{stroke:var(--ink);stroke-width:2.8}

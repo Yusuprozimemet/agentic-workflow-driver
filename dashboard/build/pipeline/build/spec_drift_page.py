@@ -104,7 +104,8 @@ def criterion_index(days, reports, handoffs, snaps, blobs, order=(), history=Non
                        spec=day["file"] + "#acceptance-criteria", track=track,
                        prs=cited_prs(block), tests=tests,
                        cited=cited, test_found=found, seen_red=dict(state=red, lines=red_lines, none=none), replay=replay,
-                       replaces=[i for _, ids in replacement_lines(block) for i in ids], replaced_by=[])
+                       replaces=[i for _, ids in replacement_lines(block) for i in ids], replaced_by=[],
+                       freeze=bool(c.get("freeze")))
             rows.append(row)
             for check in checks:
                 if check["status"] in ("failed", "error"):
