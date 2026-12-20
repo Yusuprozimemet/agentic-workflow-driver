@@ -99,7 +99,8 @@ class StillRunningTest(OnCase, unittest.TestCase):
         )
 
     def test_in_a_session_and_in_a_wait(self):
-        # C25.5: with STILL_SECONDS at 1, a 3 s session and 3 s of pending checks each send one.
+        # C25.5: with STILL_SECONDS at 1, a 3 s session sends one and 6 s of pending checks send three or
+        # more: the merge and evidence waits send at most one each, so wait_pr's own are counted.
         import driver.notify
 
         still = driver.notify.still  # noqa: F841 - read first, so that the red is the missing name
@@ -107,7 +108,7 @@ class StillRunningTest(OnCase, unittest.TestCase):
             "still_on",
             steps=1,
             do=THREE_SECONDS,
-            checks=[PENDING] * 6 + [GREEN],
+            checks=[PENDING] * 12 + [GREEN],
             views=[view("MERGED")],
         )
         fake = self.bot()
@@ -140,9 +141,10 @@ class StillRunningTest(OnCase, unittest.TestCase):
                 "in the session": any(
                     text.startswith('still running: 0m since "started: ') for text in texts
                 ),
-                "in the wait": any(
+                "in the wait": sum(
                     text.startswith('still running: 0m since "opened: #5"') for text in texts
-                ),
+                )
+                >= 3,
                 "code": code,
             },
             {"in the session": True, "in the wait": True, "code": 0},
