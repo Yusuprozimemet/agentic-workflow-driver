@@ -249,7 +249,7 @@ gives the criterion's red (`import driver.listen`: `ModuleNotFoundError: No modu
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
 
-- [ ] C24.1 **new** — `telegram.read_all` on the fake server holding, in order, `/note hello
+- [x] C24.1 **new** — `telegram.read_all` on the fake server holding, in order, `/note hello
       world` from the maintainer's chat, a press `close:7` from the maintainer, a press
       `close:8` whose `from.id` is another user, and a press with `data` `drop:9`: it returns
       commands `[("/note", <date>, "hello world")]`, buttons `[("close", 7, "<query id>")]`,
@@ -261,19 +261,29 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `AttributeError: module 'driver.telegram' has no attribute 'read_all'`.
       Test: `TelegramButtonsTest.test_read_all` (`driver/tests/test_telegram_buttons.py`).
       Plan: N50 "`/on`, the park's answers as buttons, `/merge` and `/note`"
-- [ ] C24.2 **new** — `telegram.ask(conf, "park: x\n#7", 7)` sends one `sendMessage` whose
+      Evidence: `TelegramButtonsTest.test_read_all` passes on `main` at `59c4b6ba` (#395); seen red at Track A's start: `FAILED (errors=1)` (the spec's `AttributeError`, no `read_all`).
+      broken: C24.1 a press by another person kept → AssertionError: Lists differ: [('close', 7, 'q2'), ('close', 8, 'q3'), ('on', 3, 'q5')] != [('close', 7, 'q2'), ('on', 3, 'q5')]
+      broken: C24.1 a press in another chat kept → AssertionError: Lists differ: [('close', 7, 'q2'), ('on', 3, 'q5'), ('close', 6, 'q6')] != [('close', 7, 'q2'), ('on', 3, 'q5')]
+      broken: C24.1 a long poll bounded as a short read → AssertionError: Tuples differ: ([], [], 'telegram: timed out') != ([('/status', 1765000001, '')], [], None)
+      broken: C24.1 read with no run start keeps any date → AssertionError: Lists differ: [('/note', 1765000005)] != []
+      broken: C24.1 unless never read → AssertionError: Lists differ: [('close', 7, 'q2'), ('on', 3, 'q5')] != []
+- [x] C24.2 **new** — `telegram.ask(conf, "park: x\n#7", 7)` sends one `sendMessage` whose
       `reply_markup` is Track 0's two buttons for 7; `telegram.pressed(conf, "q1", "closed #7")`
       sends one `answerCallbackQuery` with `callback_query_id` `q1`; against the `refused` fake
       both return a reason that does not hold the token. Red today: `AttributeError` (no `ask`).
       Test: `TelegramButtonsTest.test_ask_and_pressed`.
       Plan: N50 "the park's answers as buttons"
-- [ ] C24.3 **new** — During a session, `/note hello world`: the fake gh logs one comment on
+      Evidence: `TelegramButtonsTest.test_ask_and_pressed` passes on `main` at `59c4b6ba` (#395); seen red at Track A's start: `FAILED (errors=1)` (the spec's `AttributeError`, no `ask`).
+      broken: C24.2 ask sent no buttons → AssertionError: Lists differ: ['chat_id', 'text'] != ['chat_id', 'reply_markup', 'text']
+- [x] C24.3 **new** — During a session, `/note hello world`: the fake gh logs one comment on
       the run's issue whose body is `Telegram \`/note\` from the maintainer, sent <stamp>: hello
       world`, and the answer is `noted on #<n>`; `/note` alone comments nothing and is answered
       `/note takes a text`. Red today: `AssertionError` (no comment; C23.15's answer).
       Test: `TelegramSteerTest.test_note_on_the_runs_issue` (`driver/tests/test_telegram_steer.py`).
       Plan: N50 "`/note`"; N45 "each mirrored to"
-- [ ] C24.4 **new** — Replaces C23.15's answer: a `/stop` dated one second before the lock's
+      Evidence: `TelegramSteerTest.test_note_on_the_runs_issue` passes on `main` at `0dea5447` (#396); seen red at Track B1's start: `AssertionError: Tuples differ: ([], ['another text', 'another text'], 0, None) != ([True], ['noted', 'no text'], 0, None)`.
+      broken: C24.3 a /note with no text commented → AssertionError: Tuples differ: ([True, False], ['noted', 'noted'], 0, None) != ([True], ['noted', 'no text'], 0, None)
+- [x] C24.4 **new** — Replaces C23.15's answer: a `/stop` dated one second before the lock's
       `started` is answered `dropped: sent before this run started`, a `/stop` from another
       chat is answered nothing, and `hello` from the maintainer's chat is answered `this driver
       takes /status, /stop, /note, /merge and /on`; no halt, no comment, the offset past all
@@ -283,7 +293,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       edited), `TelegramSteerTest.test_on_while_a_run_goes`.
       Replaces: C23.15 — was: only `hello` answered, with `this driver takes /status and /stop`.
       Plan: N50 "`/on`"; N54 "until Day 24's listener a command sent before the run started is dropped"
-- [ ] C24.5 **new** — A running driver reads a press `close:<n>` on an open park of the
+      Evidence: both tests pass on `main` at `0dea5447` (#396); seen red at Track B1's start: `AssertionError: Lists differ: [(42, 'another text')] != [(42, 'dropped'), (42, 'commands')]` and `AssertionError: Tuples differ: ([], ['another text'], 0, None) != ([True], ['going'], 0, None)`.
+      broken: C24.4 a command sent before the run acted on → AssertionError: Lists differ: [(42, 'another text')] != [(42, 'dropped'), (42, 'commands')]
+- [x] C24.5 **new** — A running driver reads a press `close:<n>` on an open park of the
       maintainer's, added to the fake gh's `fake.json` after the session starts (as
       `test_telegram_stop.py:328-333` adds its `STOP` issue): the fake gh logs `issue close <n>`
       with the comment `closed from Telegram at <stamp>`, one `answerCallbackQuery`, a message
@@ -294,15 +306,19 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       answered `#<m> is not an open park` and closes nothing. Red today: `AssertionError` (no
       close). Test: `TelegramParkTest.test_buttons_while_a_run_goes` (`driver/tests/test_telegram_park.py`).
       Plan: N50 "the park's answers as buttons"
-- [ ] C24.6 **hold** — Day 23's Telegram tests pass, unedited but for C24.4's
+      Evidence: `TelegramParkTest.test_buttons_while_a_run_goes` and, added by the track-reviewer's diff read (D24.49), `TelegramSteerTest.test_press_after_stop_dropped` pass on `main` at `0dea5447` (#396); seen red at Track B1's start: `AssertionError: Lists differ: ['1'] != ['41', '43', '1']` and `AssertionError: Lists differ: [] != [('q10', '#99 is not an open park')]`.
+      broken: C24.5 a press closes an open issue that is no park → AssertionError: Lists differ: ['41', '43', '42', '1'] != ['41', '43', '1']
+      broken: C24.5 presses answered before the commands of their read → AssertionError: Lists differ: [('q10', '#99 is not an open park'), ('q12', '#98 is not an open park')] != [('q10', '#99 is not an open park')]
+- [x] C24.6 **hold** — Day 23's Telegram tests pass, unedited but for C24.4's
       (`test_old_foreign_and_other_text`) and C24.17's (`PlanSwitchesTest`, extended by Track C
       after B1's edit) in `test_telegram_status.py`, whose
       `test_status_answered_during_a_session` (C23.14) is held unedited too: `test_telegram.py`,
       `test_telegram_config.py`, `test_telegram_off.py`, `test_telegram_secret.py`,
       `test_telegram_stop.py`, `test_telegram_why.py`.
       Plan: N54 "`/stop` halts as a `STOP` issue does"
-      broken: (this PR) `chat.get("id") != conf["chat_id"]` made `==` in `driver/telegram.py` → AssertionError: 0 != 2
-- [ ] C24.7 **hold** — A `merged` line with `"by": "telegram"` is the maintainer's merge in both
+      Evidence: the seven files pass on `main` at `692351e4` (#398), unedited since the spec's merge (`git diff fe3fe3d 692351e4`) but for C24.4's and C24.17's edits in `test_telegram_status.py` and C24.20's method in `test_telegram_secret.py` (Notes); broken once (below).
+      broken: C24.6 chat id test inverted → AssertionError: 0 != 2
+- [x] C24.7 **hold** — A `merged` line with `"by": "telegram"` is the maintainer's merge in both
       counts: `status.level_2_run` on three container-opened merges with `changed` false, the
       last with `"by": "telegram"`, counts 3, and a level 3 span holding it does not count
       (`driver/status.py:598`). True today: `level_2_run` reads no `by` (`:525-541`), the span
@@ -310,8 +326,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       break (D24.27).
       Test: `TelegramMergeTest.test_merge_counts_as_the_maintainers` (`driver/tests/test_telegram_merge.py`).
       Plan: N49 "is the maintainer's merge in both counts: it counts toward level 2's 15"
-      broken: (Track B2) `!= "driver"` made `not in ("driver", "telegram")` at `driver/status.py:598` → AssertionError: telegram merge counted
-- [ ] C24.8 **new** — At level 1, a `/merge` read at the poll after the waited pull request's
+      Evidence: `TelegramMergeTest.test_merge_counts_as_the_maintainers` passes on `main` at `a883be18` (#397), and on `main` before it (a hold: Track B2 added the test, the code was already right); broken once (below).
+      broken: C24.7 a telegram merge counted at level 3 → AssertionError: telegram merge counted
+- [x] C24.8 **new** — At level 1, a `/merge` read at the poll after the waited pull request's
       path check passed, its head unchanged since the green: the fake gh logs one `pr merge <n>
       --merge --match-head-commit <h>`; the views (positional, the last repeated,
       `test_github.py:28-29`) give `OPEN` until the merge and `MERGED` after it; the run log's
@@ -322,7 +339,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       merge`; the run ends when the views give `MERGED`, with no `by`).
       Test: `TelegramMergeTest.test_merge_the_waited_pr`.
       Plan: N49 "it breaks level 3's"; N50 "`/merge`"
-- [ ] C24.9 **new** — A `/merge` read during a session, one read between steps, and one read at
+      Evidence: `TelegramMergeTest.test_merge_the_waited_pr` passes on `main` at `a883be18` (#397); seen red at Track B2's start: `AssertionError: differs: told`.
+      broken: C24.8 a moved head merged → AssertionError: differs: merges, told
+      broken: C24.8 a telegram merge written without by → AssertionError: differs: by
+      broken: C24.8 waited kept after the wait → AssertionError: differs: left
+- [x] C24.9 **new** — A `/merge` read during a session, one read between steps, and one read at
       the poll of a pull request whose path check parks (a human-only path): no `pr merge`; each
       answered and mirrored `no pull request waits for your merge`; the park as today (C20.7).
       A park with a bot sends one `sendMessage` with the two buttons for its issue, its text
@@ -332,14 +353,20 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       (D24.26).
       Test: `TelegramMergeTest.test_merge_only_when_waited`, `TelegramParkTest.test_park_sends_its_buttons`.
       Plan: N50 "the park's answers as buttons, `/merge`"
-- [ ] C24.10 **new** — `run-steps.py listen` with no `telegram` in `driver.json` exits 2 with
+      Evidence: both tests pass on `main` at `a883be18` (#397); seen red at Track B2's start: `AssertionError: differs: told` and `AssertionError: differs: length 0 for 1`.
+      broken: C24.9 a /merge with a text taken as /merge → AssertionError: differs: answers, mirrors
+      broken: C24.9 a park sends no buttons → AssertionError: differs: length 0 for 1
+- [x] C24.10 **new** — `run-steps.py listen` with no `telegram` in `driver.json` exits 2 with
       `cannot listen: driver.json names no telegram file`; with the bot's file under the state
       folder, exits 2 with `telegram.where`'s line; with a second listener holding
       `<state>/listen.lock`, exits 2 with `cannot listen: a listener is already running (pid
       <p>)`. Red today: exit 2 with `invalid choice: 'listen'` (the text differs).
       Test: `ListenTest.test_refusals` (`driver/tests/test_listen.py`).
       Plan: N50 "`/on`"
-- [ ] C24.11 **new** — `listen.run` with no driver lock reads `/on`: `start_on` (patched) is
+      Evidence: `ListenTest.test_refusals` passes on `main` at `692351e4` (#398); seen red at Track C's start: `AssertionError: differs: bot in the state, no bot, second listener`.
+      broken: C24.10 a listener with no telegram file not refused → AssertionError: differs: no bot
+      broken: C24.10 a second listener reads the driver's lock → AssertionError: differs: second listener
+- [x] C24.11 **new** — `listen.run` with no driver lock reads `/on`: `start_on` (patched) is
       called once with `run-steps.py on`, the listed options and `--telegram-on <date>`, the
       answer is `on: started (pid <p>); its output in <state>/on.log`, a second `/on` in the
       same read is answered `a run is starting`; with the halt file present, `/on` is answered
@@ -347,44 +374,65 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       start is answered nothing and starts nothing. Red today: `ModuleNotFoundError: No module
       named 'driver.listen'`. Test: `ListenTest.test_on_starts_the_driver`.
       Plan: N50 "`/on`"
-- [ ] C24.12 **new** — One reader at a time: with a live driver lock (the test's own pid and
+      Evidence: `ListenTest.test_on_starts_the_driver` passes on `main` at `692351e4` (#398); seen red at Track C's start: `FAILED (errors=1)` (the spec's `ModuleNotFoundError`).
+      broken: C24.11 a second /on in a read starts again → AssertionError: 2 != 1
+      broken: C24.11 an /on sent before the listener acted on → AssertionError: differs: 0, 1
+- [x] C24.12 **new** — One reader at a time: with a live driver lock (the test's own pid and
       `started`), `listen.run(turns=3)` makes no `getUpdates`; with a gate that takes the lock
       and returns true standing for a read in flight, it acts on nothing and the offset file is
       unchanged, and a `telegram.read_all` after it gets the same updates; after the listener
       handles a press `on:<n>`, a `read_all` gets no update. Red today: `ModuleNotFoundError`.
       Test: `ListenTest.test_one_reader_at_a_time`.
       Plan: N54 "the running driver reads the bot at its poll"
-- [ ] C24.13 **new** — `on --telegram-on <date>` on a clean project with a step: the run's issue
+      Evidence: `ListenTest.test_one_reader_at_a_time` passes on `main` at `692351e4` (#398); seen red at Track C's start: `FAILED (errors=1)` (the spec's `ModuleNotFoundError`).
+      broken: C24.12 the listener reads while a driver runs → FAILED (errors=1)
+      broken: C24.12 a read the driver overtook kept → AssertionError: differs: left to the driver, overtaken read, press
+- [x] C24.13 **new** — `on --telegram-on <date>` on a clean project with a step: the run's issue
       gets, after `open_run`'s body, the comment `Telegram \`/on\` from the maintainer, sent
       <stamp>: started`; with an open park, the run ends `wait: parked #<n>` and the comment is
       on `#<n>`; `on` without the option writes none. Red today: exit 2, `unrecognized
       arguments: --telegram-on`. Test: `ListenTest.test_on_is_mirrored`.
       Plan: N45 "each mirrored to"
-- [ ] C24.14 **new** — The listener's buttons: `close:<n>` on an open park closes it with
+      Evidence: `ListenTest.test_on_is_mirrored` passes on `main` at `692351e4` (#398); seen red at Track C's start: `AssertionError: differs: park, step`.
+      broken: C24.13 the /on not mirrored on the run's issue → AssertionError: differs: step
+      broken: C24.13 the /on not mirrored on the park waited on → AssertionError: differs: park
+- [x] C24.14 **new** — The listener's buttons: `close:<n>` on an open park closes it with
       C24.5's comment; `on:<n>` closes it and starts `on` as C24.11's, answered `closed #<n>;
       on: started (pid <p>)`; a press on an issue that is not an open park closes nothing and
       starts nothing. Red today: `ModuleNotFoundError`. Test: `ListenTest.test_buttons_while_off`.
       Plan: N50 "the park's answers as buttons"
-- [ ] C24.15 **new** — The listener's other commands: `/stop` writes the halt file with
+      Evidence: `ListenTest.test_buttons_while_off` passes on `main` at `692351e4` (#398); seen red at Track C's start: `FAILED (errors=1)` (the spec's `ModuleNotFoundError`).
+      broken: C24.14 close and on starts nothing → AssertionError: differs: answers, starts
+      broken: C24.14 an on press on no open park starts on → AssertionError: differs: answers
+- [x] C24.15 **new** — The listener's other commands: `/stop` writes the halt file with
       `Telegram /stop` and is answered `halted: nothing starts until clear at the PC`;
       `/status` is answered with `status.report_lines`' lines; `/note x` and `/merge` are
       answered `no run is going`; each is one switch-log line `telegram` with its command and
       outcome, and no line of the switch log holds `x`. Red today: `ModuleNotFoundError`.
       Test: `ListenTest.test_commands_while_off`.
       Plan: N54 "`/stop` halts as a `STOP` issue does"; N45 "each mirrored to"
-- [ ] C24.16 **new** — `listen.start_on` starts its program detached: on POSIX with
+      Evidence: `ListenTest.test_commands_while_off` passes on `main` at `692351e4` (#398); seen red at Track C's start: `FAILED (errors=1)` (the spec's `ModuleNotFoundError`).
+      broken: C24.15 /stop writes no halt → AssertionError: differs: halt
+      broken: C24.15 a /note's text in the switch log → AssertionError: differs: log, note's text
+- [x] C24.16 **new** — `listen.start_on` starts its program detached: on POSIX with
       `start_new_session`, on Windows with `creationflags` `CREATE_NEW_PROCESS_GROUP |
       CREATE_NO_WINDOW` (0x200 | 0x8000000) and no `DETACHED_PROCESS` (0x8) bit (D24.24; the
       `Popen` patched to record its keywords), stdout and stderr appended to the log it is given. Red today:
       `ModuleNotFoundError`. Test: `ListenTest.test_start_on_detaches`.
       Plan: N50 "`/on`"
-- [ ] C24.17 **new** — `plan.md`'s "The switches" table names `/on` in "Mode: on"'s "From the
+      Evidence: `ListenTest.test_start_on_detaches` passes on `main` at `692351e4` (#398); seen red at Track C's start: `FAILED (errors=1)` (the spec's `ModuleNotFoundError`).
+      broken: C24.16 DETACHED_PROCESS set on Windows → AssertionError: differs: windows
+      broken: C24.16 on started with the held git settings → AssertionError: differs: held env
+- [x] C24.17 **new** — `plan.md`'s "The switches" table names `/on` in "Mode: on"'s "From the
       phone" cell, and the C23.18 cells still name `/stop` and `/status`. Red today:
       `AssertionError` (the cell is empty, `plan.md:247`).
       Test: `PlanSwitchesTest.test_phone_cells_name_the_commands` (`driver/tests/test_telegram_status.py`, extended).
       Plan: none — Phase 4 asks each Telegram Day to bring the column up to its commands; the
       behaviour is C24.11's.
-- [ ] C24.18 **new** — A day of bearing ran with every command sent from Telegram: on the copies
+      Evidence: `PlanSwitchesTest.test_phone_cells_name_the_commands` passes on `main` at `692351e4` (#398); seen red at Track C's start: `AssertionError: Tuples differ: (True, True, False) != (True, True, True)`. Its third field changed C23.18's report, so C23.18's break was recorded again on this code (D24.73), below.
+      broken: C24.17 the on row's phone cell empty → AssertionError: Tuples differ: (True, True, False) != (True, True, True)
+      broken: C23.18 the phone cell names no /stop (three cells) → AssertionError: Tuples differ: (False, True, True) != (True, True, True)
+- [x] C24.18 **new** — A day of bearing ran with every command sent from Telegram: on the copies
       of Track L (no network), the run's issues hold at least one `Telegram \`/on\` ...: started`,
       one `/status` mirror and one `/note` comment, and each `merged` line of the run log has
       `"by": "telegram"` and a `/merge` mirror for its pull request; `docs/trial/day-24.md` says
@@ -393,12 +441,15 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `TrialTwentyFourTest.test_every_command_from_the_phone` (`driver/tests/test_trial_twenty_four.py`),
       as Day 18's `test_trial_eighteen.py` reads its copies.
       Plan: N45 "each mirrored to"; N50 "`/on`, the park's answers as buttons, `/merge` and `/note`"
-- [ ] C24.19 **hold** — Without `telegram` in `driver.json`, nothing changes: C13.17's tests
+      Evidence: `TrialTwentyFourTest.test_every_command_from_the_phone` passes on `day-24/close-the-day` at `7e67ce37` (this PR), on the copies of bearing Day 27's run (#192 to #200): `docs/trial/day-24.md`, `run-24.jsonl`, `switches-24.jsonl`, `issues-24.json`; seen red on `main` at the close's start (`seen-red.py`): `AssertionError: docs/trial/day-24.md does not exist`. Its three `merged` lines (bearing #194, #198, #199) are each `"by": "telegram"`.
+      broken: C24.18 a merge at GitHub in the copied run log → AssertionError: C24.18: #194's merged line is by 'maintainer', not telegram
+- [x] C24.19 **hold** — Without `telegram` in `driver.json`, nothing changes: C13.17's tests
       (`LevelMergeTest.test_level_1_never_merges`, `OnTest.test_merge_waits_on_the_fixed_pr`,
       `MergeWaitTest.test_merged_pulled_evidence_waited`) and C20.7's pass unedited.
       Plan: N15 "the level 2 merge is switched on in a run, and refuses otherwise"
-      broken: (this PR) `if level2 is not None and state == "OPEN" and not asked:` made `if state == "OPEN" and not asked:` in `driver/loop.py` → FAILED (errors=1)
-- [ ] C24.20 **new** — After a run with a `telegram` file whose token is a known string, in
+      Evidence: C13.17's three tests and C20.7's four (six in all, `test_merged_pulled_evidence_waited` in both) pass on `main` at `692351e4` (#398), their files unedited by the Day; broken once (below).
+      broken: C24.19 level 2 guard dropped → FAILED (errors=1)
+- [x] C24.20 **new** — After a run with a `telegram` file whose token is a known string, in
       which a `/note`, a `/merge` and a press were acted on, and a listener run with `/on` and
       `/stop`: no file under the state folder (`on.log` and `listen.lock` included), no fake gh
       call and no printed line holds the token. Its test is new in Track C, beside C23.17's,
@@ -406,6 +457,8 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       start: `ModuleNotFoundError: No module named 'driver.listen'` (D24.31).
       Test: `TelegramSecretTest.test_steer_and_listen_keep_the_token` (`driver/tests/test_telegram_secret.py`).
       Plan: N54 "the bot's token is never in the container's secrets file nor in a folder the"
+      Evidence: `TelegramSecretTest.test_steer_and_listen_keep_the_token` passes on `main` at `692351e4` (#398), beside C23.17's `test_token_in_no_file_call_or_line`, unchanged; seen red at Track C's start: `FAILED (errors=1)` (the spec's `ModuleNotFoundError`).
+      broken: C24.20 the token written into on.log → AssertionError: Lists differ: ['folder/state/on.log'] != []
 
 ## Verify
 ```bash
@@ -501,3 +554,131 @@ python tooling/gates/plan-links.py
 - **Defect** D24.33 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · `waited` held no head to compare a moved head with; `start_on` forwarded no `--claude`; C24.6's recorded report was another test's; C24.6 left `test_status_answered_during_a_session` unheld; the `STOP` check's lines were stale.
 - **Defect** D24.34 — found: auditor · at: recheck · cause: spec · made: Day 24 · catchable: auditor · C24.6's recorded break did not run the test it newly holds (re-recorded with it); C24.16 still named the dropped `DETACHED_PROCESS`; Track L's level note and the fake's `fail` reason were misquoted; C24.18 did not say the test reads `day-24.md` first.
 - **Departure** — my own, 2026-12-19: I ran `break.py` on `driver/loop.py` while the spec-auditor's recheck was breaking the same line, then restored the file and deleted its `.break-active` while its break was live; its first run crashed at removing the lock and it reran clean. Breaks wait for any auditor that may run them.
+- **Track L, the day from the phone** (C24.18): bearing's Day 27 ran on 2026-12-19 and 20 with
+  every command from Telegram: `/on`, `/status`, `/note`, three `/merge` (#194, #198, #199) and
+  the park buttons (#192, #195, #196, #200). Its record is `docs/trial/day-24.md`, with its
+  copies `run-24.jsonl`, `switches-24.jsonl` and `issues-24.json`; what was done at the PC (the
+  set-up, park #188 closed by hand, `clear` after the `/stop`, the session's branch removed) is in
+  its "What was done at the PC, and why". The first run was stopped from the phone (`/stop`,
+  #193) and resumed. The test and its copies landed in this close, as the spec's Track L said.
+- **Departure** — C24.6 holds `test_telegram_secret.py` "unedited", but Track C added C24.20's
+  method to it and rewrote its module docstring and an import line (#398, "Where to look");
+  C23.17's `test_token_in_no_file_call_or_line` is unchanged. C24.20 asked for the method there.
+- **Departure** — the tracks' small ones, each in its PR's "Where to look": `read_each` for the
+  spec's `read_all` in the running driver and the listener, for D24.29's order (#396, #398); a
+  press whose issues read or close fails is answered `#<n> not closed: <reason>` (#396);
+  `waited` is set only when the wait's first read gave a head, a failed `/merge` is answered
+  `not merged: <reason>` and not mirrored, and the refused-send park is compared with a run whose
+  send succeeded (#397); `stopped` mirrors on the first number of `wait: parked #a, #b`,
+  `on:<n>` while halted answers `closed #<n>; halted: clear at the PC first`, and `on:<n>`'s
+  answer is `closed #<n>; ` and then start's whole answer (#398).
+- **Known limit: branches no test fails without.** Track A: a `/note` with spaces round its text,
+  a press with an empty id, `ask`'s cut, the fake's `fail` (#395). Track B1: `/note` and `/on`
+  with no run's issue, `if started is None` in `bot_stop`, `/note`'s `not noted:` answer, `/on`'s
+  mirror note, a failed issues read or close on a press (#396). Track B2: the level 2 guard on
+  `waited`, the failed-read drop of `waited` (D24.60), a park from `stopped` sending its buttons;
+  the "at the poll of a gated pull request" case passes on any code (#397). Track C: the boxed
+  listener (bearing's set-up, so Track L was its first run, and it worked), `/on` mirrored on a
+  park the run opens itself, a press while halted or while a run starts, other text, `on: not
+  started`, a failed read, an unreadable `listen.lock`, `--telegram-on` with `--once`, and the
+  sleep after an empty read with `--poll` under 1 s (D24.72) (#398).
+- **Known limit: the listener's races, not fixed** (#398): `starting` lasts one read, so a second
+  `/on` in the next read, before the started run takes the driver's lock, starts a second `on`
+  that refuses at the lock in `on.log` while the phone was told `on: started`; a `/stop` read
+  after the started run took the lock is dropped by the run as sent before it started. A press
+  has no date, so an `on:<n>` press queued before the listener starts is acted on: a spec gap.
+- **Known limit: Day 07's "the guard opened without O_EXCL"** (C07.6's race line, D07.19) is
+  pinned at `a883be1` in `specs/breaks/day-07.json` and not recorded again on this code: its
+  test's report holds an absolute temporary path, which `break.py` refuses. #398's D24.74 says
+  it was "recorded again with the new find"; it was not (D24.79), and its line below is
+  corrected. C07.6's race line is held only at `a883be1` until that test prints a fixed word.
+- **Known limit: no real Bot API, `gh` or Docker ran in the tracks' tests**; the fakes answer as
+  Track 0's live checks said (Assumed, above). Track L ran all three for real, on bearing.
+- `state/listen.lock` was left by the listener the maintainer stopped at the end of Track L (its
+  process killed, not ended); the next `listen` takes over a dead pid's lock (`driver/listen.py`,
+  Track C), so nothing is owed.
+- `spec-drift.py` printed `next: Day 24 Track 0` from the spec's merge to the close: Track 0 was
+  the spec session's live checks and has no pull request. Each step's session named the real
+  next step by hand.
+- **Hand-off** H24.1 → Day 25: the driver sends nothing to Telegram when it opens a pull request
+  and waits on `/merge`, only parks and command answers do; away from the PC the maintainer
+  cannot know when to send `/merge`, nor what to send next (Track L's finding 1; the
+  maintainer's chief complaint of the day).
+- **Hand-off** H24.2 → a later Day: `/status`'s answer is too long; it lists every step since
+  Day 13.
+- **Hand-off** H24.3 → a later Day: `/status` and `/note` during a run are mirrored on the run's
+  issue but not written to `switches.jsonl` (N45's record of the switches).
+- **Hand-off** H24.4 → the maintainer, no Day: on Windows a `tail -F` monitor on the driver's
+  log files delivered nothing; the main session watched the run with background polling loops.
+- **Hand-off** H24.5 → closed by bearing's D27.1: Day 27's close had to run `token-usage.py
+  --transcripts /claude/projects` (D24.1's finding on bearing's spec); it did, in #199, checked
+  before `/merge`.
+- **Hand-off** H24.6 → Day 25: a `/stop` sent while the driver reads `spec-drift.py` does not
+  stop the next step from starting (sent 23:25:54Z, Track A's session started 23:30:36Z, halted
+  23:31:06Z): Telegram is not read between that read and the session's start.
+- **Hand-off** H24.7 → Day 25: a `/stop` leaves the project on the session's branch and the run
+  log without an `end` line, so the next `/on` parked twice (#195, #196) before the step ran
+  again; the main session removed the branch by hand.
+- **Hand-off** H24.8 → a later Day: the driver's reviewer had one refused `Bash` call on each of
+  its five reviews (`denials: 1`; a `git fetch` of `pull/N/head`, or `sed` on its tool output).
+- **Hand-off** H24.9 → a later Day: track sessions run `ruff` on a WSL mount and get 81 false
+  `EXE002` findings (the executable bit).
+- **Hand-off** H24.10 → a later spec change: `test_telegram_off.py` patches `telegram.read`,
+  which `bot_stop` no longer calls (it reads with `read_each`), so C23.9's break now goes red only
+  through a crash in `hidden`; point the patch at `read_each` (D24.44, #396).
+- Also seen on Track L, no hand-off: the gaps of 7.5 to 10 minutes before each step are the
+  `spec-drift.py` read in the container (not measured per step; Day 25 measures it first, the
+  maintainer's choice of 2026-12-20); the Phase 18 end audit's `verdict: none` (its report's last
+  line not exact); a listener network timeout (`WinError 10060`) delayed the last button by
+  about a minute.
+- The maintainer decided on 2026-12-20 that H24.6 and H24.7 stay hand-offs, not escapes of
+  Day 23, and that Day 25's spec takes H24.1, H24.6, H24.7 and the slow read.
+- **The tracks' defects stayed in their PR bodies**, as on Days 22 and 23; the close copies the
+  43 of them below (D24.35 to D24.77). Track C's D24.63 to D24.71 carried `at: brief · cause:
+  brief`, and D24.72 `cause: brief`, both off the lists: the close made them `at: Track C brief`
+  and `cause: process`, as Tracks A to B2 tagged their brief findings.
+- **Defect** D24.35 — found: track-reviewer · at: Track A brief · cause: process · made: Day 24 · catchable: track-reviewer · `request`'s `bound=BOUND_SECONDS` default would be read once, when the function is defined, so Day 23's patch of `BOUND_SECONDS` would stop bounding `answer`; `bound=None`, read at the call (#395).
+- **Defect** D24.36 — found: track-reviewer · at: Track A brief · cause: process · made: Day 24 · catchable: track-reviewer · the copied `caught` takes no keywords, so `unless=` and `timeout=` could not pass through it, and a lambda would have turned the red into an assertion diff; `caught` takes `**kwargs` and is called with the function itself (#395).
+- **Defect** D24.37 — found: track-reviewer · at: Track A brief · cause: process · made: Day 24 · catchable: track-reviewer · the brief said "eight test files" use the fake, with a grep that had no `-r`; there are six (#395).
+- **Defect** D24.38 — found: track-reviewer · at: Track A brief · cause: process · made: Day 24 · catchable: track-reviewer · `read` as a wrapper, with `since=None` meaning any date, would have kept a `/stop` sent before the run when the lock gives no `started`; `read` with `None` returns a reason instead (#395).
+- **Defect** D24.39 — found: break on purpose · at: Track A diff · cause: process · made: Day 24 · catchable: track-reviewer · the brief had the tests compare `read_all`'s whole result and `ask`'s whole request at once, so unittest cut two breaks' reports (`[20 chars]`, `[37 chars]`) and `break.py` refused them; each part is now its own assertion (#395).
+- **Defect** D24.40 — found: track-reviewer · at: Track A diff · cause: implementation · made: Day 24 · catchable: track-reviewer · `ask` copied `answer`'s cut and `button` copied `command`'s chat check, so C23.8's and C24.6's recorded break finds occurred twice and their replays would be refused; one `cut`, and `button`'s check written the other way round (#395).
+- **Defect** D24.41 — found: track-reviewer · at: Track A diff · cause: implementation · made: Day 24 · catchable: track-reviewer · no test saw `read`'s `since=None` branch (D24.38's fix): deleting it failed nothing; `test_read_all` now checks that it asks and keeps nothing, and a break of it is recorded (#395).
+- **Defect** D24.42 — found: track-reviewer · at: Track A diff · cause: process · made: Day 24 · catchable: track-reviewer · the PR body said `read` with no run start behaves as on `main`; on `main` it read and acknowledged the updates and failed only on a chat message (#395).
+- **Defect** D24.43 — found: track-reviewer · at: Track A diff · cause: implementation · made: Day 24 · catchable: track-reviewer · `button`'s chat check, the `on` action and the positive number had no test behind them; C24.1's fixture gains a press of `on:3`, one from the right person in another chat and one of `close:0`, and a break of the chat check is recorded (#395).
+- **Defect** D24.44 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 24 · catchable: track-reviewer · the brief left `test_telegram_off.py`'s patch of `telegram.read` dead once `bot_stop` reads with `read_each`, so C23.9's recorded break now goes red only through a crash in `hidden`; recorded again, hand-off H24.10 to re-point the patch (#396).
+- **Defect** D24.45 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 24 · catchable: track-reviewer · C23.15's break on `date < since` no longer reaches the edited test with `since=None`; C24.4 needs its own break on `date < started` (#396).
+- **Defect** D24.46 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 24 · catchable: track-reviewer · `test_on_while_a_run_goes` was served without a gate, so `self.date()` was `None` and the expected stamp would have been the current time (#396).
+- **Defect** D24.47 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 24 · catchable: track-reviewer · "import" the borrowed harness read as importing a test class, which `unittest discover` runs again, and the borrowed `session` drops the stdout the park test's second run needs (#396).
+- **Defect** D24.48 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 24 · catchable: track-reviewer · moving `/status`'s mirror line could have broken C23.14's recorded break's find; the exact text is kept (#396).
+- **Defect** D24.49 — found: track-reviewer · at: Track B1 diff · cause: process · made: Day 24 · catchable: track-reviewer · the order of a press against a `/stop` in one read, the reason for `read_each`, had no test; `test_press_after_stop_dropped` added (#396).
+- **Defect** D24.50 — found: track-reviewer · at: Track B1 diff · cause: process · made: Day 24 · catchable: track-reviewer · the PR body's "not covered" list missed four branches no test sees, and two failures share one answer text (#396).
+- **Defect** D24.51 — found: track-reviewer · at: Track B1 diff · cause: implementation · made: Day 24 · catchable: track-reviewer · `test_telegram_status.py`'s docstring had a 164-character line and its edits beyond C24.4's test went unrecorded (#396).
+- **Defect** D24.52 — found: CI · at: Track B1 PR · cause: process · made: Day 24 · catchable: review · C23.9's break was recorded again in `specs/breaks/day-23.json` but not in Day 23's spec, whose `broken:` line kept the old report; CI's breaks replay failed on it (#396).
+- **Defect** D24.53 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 24 · catchable: track-reviewer · the brief said a read of an open pull request asks GitHub twice; it asks once, so the moved-head case's views would have merged at the green head and never passed (#397).
+- **Defect** D24.54 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 24 · catchable: track-reviewer · the brief made `record` positional on `bot_stop` and `command_answer`; the spec (D24.10) wants each new parameter keyword-only (#397).
+- **Defect** D24.55 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 24 · catchable: track-reviewer · the park test compared two runs' park bodies whole; they differ by session, commit and stamp in any run (#397).
+- **Defect** D24.56 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 24 · catchable: track-reviewer · the park test as worded could take the first sent message and be red with IndexError, not the spec's AssertionError (#397).
+- **Defect** D24.57 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 24 · catchable: track-reviewer · two `driver/loop.py` line numbers in the brief were off by one (#397).
+- **Defect** D24.58 — found: track-reviewer · at: Track B2 diff · cause: process · made: Day 24 · catchable: track-reviewer · Day 13's break "level 2 merged line without by" no longer found its line after the rewrite of `merged`, and the PR body did not say so; pinned at 0dea544 (#397).
+- **Defect** D24.59 — found: track-reviewer · at: Track B2 diff · cause: process · made: Day 24 · catchable: track-reviewer · no test failed if the wait's end left `waited` in the record; the moved-head case now checks it, and a break proves it (#397).
+- **Defect** D24.60 — found: track-reviewer · at: Track B2 diff · cause: implementation · made: Day 24 · catchable: track-reviewer · a failed read left the previous read's `waited`, so a `/merge` could act on an older head; a failed read now drops it (in a wrapper round the read, after D24.61) (#397).
+- **Defect** D24.61 — found: CI · at: Track B2 PR · cause: process · made: Day 24 · catchable: track-reviewer · D24.60's fix sat inside the block C22.6's break finds, so CI's replay said that break no longer applies; the drop now wraps the read for the poll and the block is as at Day 22's close (#397).
+- **Defect** D24.62 — found: review · at: Track B2 PR · cause: process · made: Day 24 · catchable: review · I stopped a local run of the breaks replay mid-break, which left one break written into `driver/once.py` (and `.break-active`); the next pre-push failed `test_box_recovery` on it. Restored before anything was committed or pushed; pre-push ran again on the clean tree (#397).
+- **Defect** D24.63 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · `start_on` passed no `env`, so a listener-started `on` would inherit `main()`'s held `GIT_CONFIG_*` pairs and start every session with the project's hooks off (C20.3); now `env=hostgit.session_env()`, asserted in C24.16 (#398).
+- **Defect** D24.64 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · C24.12's gate wrote the driver lock at every `getUpdates`, so the press phase would see a live lock and never read; now one-shot (#398).
+- **Defect** D24.65 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · C24.10 allowed an in-process `main()`, whose argparse exit is a `SystemExit` error, not the expected `AssertionError`; now a subprocess only (#398).
+- **Defect** D24.66 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · C24.15's `/status` lines were computed after the `/stop`, so they held the halt; now before the run, `/stop` last, and only `telegram` lines counted (4 of 5) (#398).
+- **Defect** D24.67 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · C24.20's harness: `self.root` not `self.folder`, the shared offset needs higher update ids, the merge bot's token is hard-coded, the park needs author and label, and `listen.lock` is gone by the check (snapshotted now) (#398).
+- **Defect** D24.68 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · the open-park fixture was named in `test_telegram_buttons.py`, which has no gh; it is `test_telegram_park.py`'s `PARKS`, with `author: me` and `labels: parked` (#398).
+- **Defect** D24.69 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · listener tests would have used `after_started` dates and the stop test's gate, both of which read a driver lock a listener run has none of; now fixed integer dates (#398).
+- **Defect** D24.70 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · an unreadable `listen.lock` would print `run-steps.py clear removes it`, which `clear` does not; now the listener's own line (#398).
+- **Defect** D24.71 — found: track-reviewer · at: Track C brief · cause: process · made: Day 24 · catchable: track-reviewer · smaller brief faults: no flush before `Popen` (on.log's line after the child's), a float `timeout` to getUpdates, missing related test files in Runs, `--once --telegram-on` reaching the mirror (now refused), an unreachable parser named for the Namespace, and three departures unlisted (gh-order first number, `on:<n>` while halted, an old press acted on) (#398).
+- **Defect** D24.72 — found: review · at: Track C diff · cause: process · made: Day 24 · catchable: track-reviewer · with `--poll` under 1 s the read's long poll is 0 s and an empty read looped straight back, a hot loop against real Telegram (named by the implementer, not in the brief); an empty read now sleeps `--poll` (#398).
+- **Defect** D24.73 — found: track-reviewer · at: Track C diff · cause: process · made: Day 24 · catchable: track-reviewer · C24.17's third field changes C23.18's break report to a three-field tuple, so Day 23's recorded break no longer reports as recorded; pinned at a883be1 and recorded again on this code (#398).
+- **Defect** D24.74 — found: track-reviewer · at: Track C diff · cause: process · made: Day 24 · catchable: track-reviewer · `lock.py`'s `name` keyword moved Day 07's "the guard opened without O_EXCL" find (it held C07.6's race line, D07.19) to 0 matches; pinned at a883be1, not recorded again (its report holds an absolute path; corrected at the close, D24.79) (#398).
+- **Defect** D24.75 — found: track-reviewer · at: Track C diff · cause: implementation · made: Day 24 · catchable: track-reviewer · C24.14's press on a non-park was `close:42`, which never starts anything, so "starts nothing" was untested (`if action == "on":` stayed green); the press is now `on:42`, and that break is recorded (#398).
+- **Defect** D24.76 — found: track-reviewer · at: Track C diff · cause: implementation · made: Day 24 · catchable: track-reviewer · a takeover guard left by a dead listener was refused as "a listener is already running (pid <dead>)" on every start, and `clear` does not remove it; the refusal now names the guard to remove by hand (#398).
+- **Defect** D24.77 — found: track-reviewer · at: Track C PR · cause: process · made: Day 24 · catchable: track-reviewer · the body's draft cited a Defect id not yet written and the implementer's stale line count (#398).
+- **Defect** D24.78 — found: close · at: close · cause: process · made: Day 24 · catchable: self · the session that prepared this close wrote down that it was not a phase's last close, so no blind relabel; `plan.md` says "Phase 4: Days 19-24", and the close relabels Days 19 to 24.
+- **Defect** D24.79 — found: close · at: close · cause: process · made: Day 24 · catchable: track-reviewer · #398's D24.74 said Day 07's O_EXCL break was "recorded again with the new find", against its own "Where to look" and the manifest (`at: a883be1`, no new entry); the line is corrected above.
