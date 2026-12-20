@@ -1,0 +1,467 @@
+[
+  {
+    "number": 192,
+    "comments": [
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1Xcp7w",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/on` from the maintainer, sent 2026-12-19T22:43:33Z: started",
+        "createdAt": "2026-12-19T23:03:05Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/192#issuecomment-7876323823",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1XeNkQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "closed from Telegram at 2026-12-19T23:04:52Z",
+        "createdAt": "2026-12-19T23:04:53Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/192#issuecomment-7876349329",
+        "viewerDidAuthor": true
+      }
+    ]
+  },
+  {
+    "number": 193,
+    "comments": [
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1XkzyQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/on` from the maintainer, sent 2026-12-19T23:04:55Z: started",
+        "createdAt": "2026-12-19T23:12:41Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876457417",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1XlRbA",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/status` from the maintainer, sent 2026-12-19T23:11:13Z: answered",
+        "createdAt": "2026-12-19T23:13:14Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876465004",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1XlTSQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/status` from the maintainer, sent 2026-12-19T23:13:01Z: answered",
+        "createdAt": "2026-12-19T23:13:16Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876465481",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1XlVMQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27 Track 0: C27.6: `tests/test_data_file.py` (the class and `test_parent_is_a_file`)\nsession: a556b045-7127-4b71-9a98-1a415453c88f\n\nClose this issue to turn the driver off after this step.\nrunning: 6m26s (estimate 8m16s, the median of 17 earlier track sessions)\nlast event: tool_progress, 0m11s ago\ntokens so far: 607039 in, 279 out\n",
+        "createdAt": "2026-12-19T23:13:18Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876465969",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1XofVg",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/note` from the maintainer, sent 2026-12-19T23:16:54Z: testing /note from the phone during Day 27 Track 0",
+        "createdAt": "2026-12-19T23:17:00Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876517718",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1XrMHA",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27 Track 0: C27.6: `tests/test_data_file.py` (the class and `test_parent_is_a_file`)\nsession: 663a2f57-89c7-4d80-b6d0-b5eb0d6bc445\n\nClose this issue to turn the driver off after this step.\nrunning: 0m31s (estimate 1m16s, the median of 12 earlier review sessions)\nlast event: tool Bash, 0m00s ago\ntokens so far: 96646 in, 62 out\n",
+        "createdAt": "2026-12-19T23:20:13Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876561948",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1XsxNQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/merge` from the maintainer, sent 2026-12-19T23:21:31Z: merged #194 at 2dcfd53",
+        "createdAt": "2026-12-19T23:22:06Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876587829",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1Xzn-Q",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27 Track A: C27.1–C27.2: `bearing/cli.py`, `tests/test_data_file.py`\nsession: f6716ccc-365c-4d2e-9bb0-187fcfc30433\ncost so far: $0.72\n\nClose this issue to turn the driver off after this step.\n",
+        "createdAt": "2026-12-19T23:30:34Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876700153",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1X0Igw",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "halted at 2026-12-19T23:31:10Z\nstep: Day 27 Track A: C27.1–C27.2: `bearing/cli.py`, `tests/test_data_file.py`\nsession: f6716ccc-365c-4d2e-9bb0-187fcfc30433\nbranch: day-27/track-a-data-file\nlast commit: 632461b\nuncommitted changes: none\n",
+        "createdAt": "2026-12-19T23:31:10Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876708483",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1X0KqQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/stop` from the maintainer, sent 2026-12-19T23:25:54Z: halted",
+        "createdAt": "2026-12-19T23:31:13Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/193#issuecomment-7876709033",
+        "viewerDidAuthor": true
+      }
+    ]
+  },
+  {
+    "number": 195,
+    "comments": [
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YGHWg",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/on` from the maintainer, sent 2026-12-19T23:45:51Z: started",
+        "createdAt": "2026-12-19T23:53:24Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/195#issuecomment-7877003098",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YGmDQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "closed from Telegram at 2026-12-19T23:53:59Z",
+        "createdAt": "2026-12-19T23:54:00Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/195#issuecomment-7877010957",
+        "viewerDidAuthor": true
+      }
+    ]
+  },
+  {
+    "number": 196,
+    "comments": [
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YMydQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/on` from the maintainer, sent 2026-12-19T23:54:02Z: started",
+        "createdAt": "2026-12-20T00:01:41Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/196#issuecomment-7877112437",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YOdVg",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "closed from Telegram at 2026-12-20T00:03:35Z",
+        "createdAt": "2026-12-20T00:03:36Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/196#issuecomment-7877139798",
+        "viewerDidAuthor": true
+      }
+    ]
+  },
+  {
+    "number": 197,
+    "comments": [
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YVJag",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/on` from the maintainer, sent 2026-12-20T00:03:38Z: started",
+        "createdAt": "2026-12-20T00:11:23Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877249386",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YVm7A",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27 Track A: C27.1–C27.2: `bearing/cli.py`, `tests/test_data_file.py`\nsession: 1d295909-d4bd-4f2f-850e-71d87a772a32\n\nClose this issue to turn the driver off after this step.\nrunning: 6m50s (estimate 8m08s, the median of 18 earlier track sessions)\nlast event: tool result, 0m01s ago\ntokens so far: 633139 in, 251 out\n",
+        "createdAt": "2026-12-20T00:11:55Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877256940",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YblEw",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27 Track A: C27.1–C27.2: `bearing/cli.py`, `tests/test_data_file.py`\nsession: e8b04dae-cb18-4803-8ed7-33aca9d399b4\n\nClose this issue to turn the driver off after this step.\nrunning: 0m31s (estimate 1m11s, the median of 13 earlier review sessions)\nlast event: assistant, 0m01s ago\ntokens so far: 142492 in, 93 out\n",
+        "createdAt": "2026-12-20T00:19:03Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877354771",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1Yc3Pg",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/status` from the maintainer, sent 2026-12-20T00:20:25Z: answered",
+        "createdAt": "2026-12-20T00:20:38Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877375806",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YdXhQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/merge` from the maintainer, sent 2026-12-20T00:21:00Z: merged #198 at 06f2c2e",
+        "createdAt": "2026-12-20T00:21:14Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877384069",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YkaCA",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27: the closing PR\nsession: d936439a-c062-4d91-9ca0-77c989e6c952\ncost so far: $0.77\n\nClose this issue to turn the driver off after this step.\n",
+        "createdAt": "2026-12-20T00:29:47Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877499400",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1Yk2fA",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27: the closing PR\nsession: d936439a-c062-4d91-9ca0-77c989e6c952\n\nClose this issue to turn the driver off after this step.\nrunning: 24m05s (estimate 10m16s, the median of 14 earlier close sessions)\nlast event: tool_progress, 0m25s ago\ntokens so far: 6178921 in, 2192 out\n",
+        "createdAt": "2026-12-20T00:30:20Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877506684",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1YtjKA",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27: the closing PR\nsession: ffb72bba-f563-431d-9479-433e5a7bdc65\n\nClose this issue to turn the driver off after this step.\nrunning: 1m34s (estimate 1m10s, the median of 14 earlier review sessions)\nlast event: system thinking_tokens, 0m06s ago\ntokens so far: 544572 in, 201 out\n",
+        "createdAt": "2026-12-20T00:41:05Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877649192",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1Yy-hA",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27: the closing PR\nsession: 1691059d-b8ce-469a-bf47-d444f885b7a2\n\nClose this issue to turn the driver off after this step.\nrunning: 1m35s (estimate 1m11s, the median of 15 earlier review sessions)\nlast event: tool Bash, 0m02s ago\ntokens so far: 523728 in, 225 out\n",
+        "createdAt": "2026-12-20T00:47:51Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877738116",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1Y4XnQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "step: Day 27: the closing PR\nsession: 7eab1b38-7052-4062-a8db-1a65a6ccd28e\n\nClose this issue to turn the driver off after this step.\nrunning: 1m03s (estimate 1m16s, the median of 16 earlier review sessions)\nlast event: system thinking_tokens, 0m02s ago\ntokens so far: 290488 in, 106 out\n",
+        "createdAt": "2026-12-20T00:54:44Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877826461",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1Y6_0g",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "Telegram `/merge` from the maintainer, sent 2026-12-20T00:57:34Z: merged #199 at dd16cf4",
+        "createdAt": "2026-12-20T00:58:11Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7877869522",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1ZDBHA",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "park: every day is done\nparked: #200",
+        "createdAt": "2026-12-20T01:08:17Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/197#issuecomment-7878000924",
+        "viewerDidAuthor": true
+      }
+    ]
+  },
+  {
+    "number": 200,
+    "comments": [
+      {
+        "id": "IC_kwDOViBYFc8AAAAB1ZInDQ",
+        "author": {
+          "login": "Yusuprozimemet"
+        },
+        "authorAssociation": "OWNER",
+        "body": "closed from Telegram at 2026-12-20T01:15:16Z",
+        "createdAt": "2026-12-20T01:15:17Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/Yusuprozimemet/bearing/issues/200#issuecomment-7878092557",
+        "viewerDidAuthor": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+{"event": "telegram", "at": "2026-12-19T22:43:33Z", "command": "/on", "outcome": "on: started (pid 10600); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-19T22:51:16Z"}
+{"event": "telegram", "at": "2026-12-19T23:04:55Z", "command": "on:192", "outcome": "closed #192; on: started (pid 8548); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-19T23:12:25Z"}
+{"event": "halt", "at": "2026-12-19T23:31:06Z", "why": "Telegram /stop", "session": "f6716ccc-365c-4d2e-9bb0-187fcfc30433"}
+{"event": "clear", "at": "2026-12-19T23:45:16Z"}
+{"event": "telegram", "at": "2026-12-19T23:45:52Z", "command": "/on", "outcome": "on: started (pid 19712); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-19T23:53:02Z"}
+{"event": "telegram", "at": "2026-12-19T23:54:02Z", "command": "on:195", "outcome": "closed #195; on: started (pid 24964); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-20T00:01:20Z"}
+{"event": "telegram", "at": "2026-12-20T00:03:38Z", "command": "on:196", "outcome": "closed #196; on: started (pid 15704); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-20T00:11:08Z"}
+{"event": "escapes", "at": "2026-12-20T01:07:57Z", "day": 27, "found": ["D27.3"]}
+{"event": "telegram", "at": "2026-12-20T01:15:19Z", "command": "close:200", "outcome": "closed #200"}
