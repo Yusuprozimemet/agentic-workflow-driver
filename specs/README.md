@@ -518,3 +518,11 @@ Day 1 was written on 2026-11-06 in the kit, before this repository existed: the 
 
 - Day 2 ends Phase 0: the dry run and the preflight, which start nothing.
 - Day 8 ends Phase 1 and is a stopping point: the level 1 trial's record.
+- Day 14 ends Phase 2 and is a stopping point: the level 2 trial's record.
+- Day 18 ends Phase 3 and is a stopping point: the level 3 trial's record.
+- Day 24 ends Phase 4: the Telegram remote. Not a stopping point, but a phase's last close, with
+  the phase's blind relabel (D24.78).
+- Day 25 is all of Phase 5 and is a stopping point: the phone run's record. Stop and evaluate.
+
+A Day's close is a phase's last close when `plan.md`'s "Day-by-day specs" list names it as the
+last Day of its phase: read that list before every close.
