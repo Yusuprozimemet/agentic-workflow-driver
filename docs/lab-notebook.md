@@ -743,6 +743,10 @@ change (#79), Track 0 (#85) and Tracks A to H (#88, #89, #95, #100, #101, #104, 
   and H24.7 go to Day 25, H24.5 is closed by bearing's D27.1.
 - **While the Day was open,** no area PR merged.
 - **This is Phase 4's last close** (`plan.md`, "Phase 4: Days 19-24"; D24.78).
+- **Blind relabel, Phase 4 (Days 19 to 24):** the defect-rater agreed on 300 of 305 stages, 306
+  of 307 `made:` and 182 of 307 causes. 110 of the 125 cause disagreements are faults in a
+  brief, `process` here (Day 17's close) and `implementation` to the rater. Every tag kept; the
+  reasons are in the closing PR.
 
 ## Phase reads
 
