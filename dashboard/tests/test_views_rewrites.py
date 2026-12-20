@@ -30,6 +30,120 @@ def rewrites_data():
     }
 
 
+def release_data(sink_is_a_freeze=True):
+    """Three Days: a list of frozen files written again twice (C01.9, C02.9, C03.9), a promise rewritten once
+    (C01.1 by C02.1), and a freeze replaced by a promise that is none (C01.8 by C03.8), which is a rewrite."""
+
+    def crit(cid, day, state, replaces=(), replaced_by=(), freeze=False):
+        return {"id": cid, "day": day, "state": state, "plain": f"{cid} in plain words.", "claim": "",
+                "replaces": list(replaces), "replaced_by": list(replaced_by), "freeze": freeze}  # fmt: skip
+
+    return {
+        "now": {"head": "abcdef1234", "last_pr": 9, "generated": "2026-12-20T00:00:00Z"},
+        "days": [{"day": n, "phase": 0} for n in (1, 2, 3)],
+        "criteria_index": [
+            crit("C01.1", 1, "replaced", replaced_by=["C02.1"]),
+            crit("C01.8", 1, "replaced", replaced_by=["C03.8"], freeze=True),
+            crit("C01.9", 1, "replaced", replaced_by=["C02.9"], freeze=True),
+            crit("C02.1", 2, "proven", ["C01.1"]),
+            crit("C02.9", 2, "replaced", ["C01.9"], ["C03.9"], freeze=True),
+            crit("C03.8", 3, "unproven", ["C01.8"]),
+            crit("C03.9", 3, "proven", ["C02.9"], freeze=sink_is_a_freeze),
+        ],
+    }
+
+
+class ReleasesTest(unittest.TestCase):
+    """rewrites(): a freeze replaced only by freezes is a planned release, counted apart from the rewrites (H24.11)."""
+
+    def views(self):
+        return load("spec_drift_views", "spec_drift_views.py")
+
+    def said(self, got):
+        # one short line per line, "sink rewrites releases n gone", so a failure prints it whole
+        return [f"{x['sink']} {x['rewrites']} {x.get('releases')} {x['n']} {'+'.join(x.get('gone', ['?']))}"
+                for x in got["lines"]]  # fmt: skip
+
+    def counts(self, got):
+        s, r = got["stats"], got.get("releases") or {}
+        return (f"{s['replaced']} on {s['lines']}, multi {s['multi']}, longest {s['longest']}; "
+                f"released {r.get('replaced')} on {r.get('lines')}, longest {r.get('longest')} at {r.get('sink')}")  # fmt: skip
+
+    def test_a_freeze_replaced_by_a_freeze_is_a_release_and_no_rewrite(self):
+        got = self.views().rewrites(release_data())
+        # the freezes' line has no rewrite, so it comes last; C01.8 is a freeze replaced by none: a rewrite
+        self.assertEqual(
+            self.said(got), ["C02.1 1 0 2 ", "C03.8 1 0 2 ", "C03.9 0 2 3 C01.9+C02.9"]
+        )
+        self.assertEqual(
+            self.counts(got), "2 on 2, multi 0, longest 1; released 2 on 1, longest 2 at C03.9"
+        )
+        self.assertEqual(got["stats"]["states"], {"proven": 1, "unproven": 1})
+        self.assertEqual(got["problems"], [])
+
+    def test_a_line_can_hold_a_release_and_a_rewrite(self):
+        got = self.views().rewrites(release_data(sink_is_a_freeze=False))
+        # C02.9 is now replaced by a promise that is no freeze: one release (C01.9), one rewrite (C02.9)
+        self.assertEqual(self.said(got), ["C03.9 1 1 3 C01.9", "C02.1 1 0 2 ", "C03.8 1 0 2 "])
+        self.assertEqual(
+            self.counts(got), "3 on 3, multi 0, longest 1; released 1 on 1, longest 1 at C03.9"
+        )
+
+    def test_a_rewrite_folded_into_a_line_of_releases_is_one_rewrite(self):
+        data = release_data()
+        index = {c["id"]: c for c in data["criteria_index"]}
+        # C01.7, no freeze, is replaced by the freeze C03.9: off its main chain, and a rewrite all the same
+        data["criteria_index"].append(dict(index["C01.1"], id="C01.7", replaced_by=["C03.9"]))
+        index["C03.9"]["replaces"].append("C01.7")
+        got = self.views().rewrites(data)
+        self.assertEqual(self.said(got)[0], "C03.9 1 2 4 C01.9+C02.9")
+        self.assertEqual(
+            self.counts(got), "3 on 3, multi 0, longest 1; released 2 on 1, longest 2 at C03.9"
+        )
+
+    def test_a_freeze_also_replaced_by_a_promise_that_is_none_is_a_rewrite_on_every_line(self):
+        data = release_data()
+        index = {c["id"]: c for c in data["criteria_index"]}
+        # C01.9 is replaced by the freeze C02.9 and, on another line, by C03.8, which is none
+        index["C01.9"]["replaced_by"].append("C03.8")
+        index["C03.8"]["replaces"].append("C01.9")
+        got = self.views().rewrites(data)
+        self.assertEqual(self.said(got), ["C03.8 1 0 3 ", "C03.9 1 1 3 C02.9", "C02.1 1 0 2 "])
+        self.assertEqual(
+            self.counts(got), "3 on 3, multi 0, longest 1; released 1 on 1, longest 1 at C03.9"
+        )
+
+    def test_the_releases_longest_line_is_named_whatever_the_lines_order(self):
+        data = release_data()
+        one = data["criteria_index"][0]
+        # a line that comes first, with one rewrite and one release: C01.5 (freeze) > C02.5 (freeze) > C03.5 (none)
+        data["criteria_index"] += [
+            dict(one, id="C01.5", replaced_by=["C02.5"], freeze=True),
+            dict(one, id="C02.5", day=2, replaces=["C01.5"], replaced_by=["C03.5"], freeze=True),
+            dict(one, id="C03.5", day=3, state="proven", replaces=["C02.5"], replaced_by=[]),
+        ]
+        got = self.views().rewrites(data)
+        self.assertEqual(self.said(got)[0], "C03.5 1 1 3 C01.5")
+        self.assertEqual(
+            self.counts(got), "3 on 3, multi 0, longest 1; released 3 on 2, longest 2 at C03.9"
+        )
+
+    def test_with_no_freeze_nothing_is_a_release(self):
+        got = self.views().rewrites(rewrites_data())
+        self.assertEqual(
+            self.counts(got), "6 on 3, multi 1, longest 2; released 0 on 0, longest 0 at None"
+        )
+        self.assertEqual([x.get("gone") for x in got["lines"]], [[], [], []])
+
+    def test_the_build_line_counts_the_releases_apart(self):
+        views = self.views()
+        # in parts: unittest shortens a long line's common ends, and a report must read the same everywhere
+        said = views.rewrites_line(views.rewrites(release_data())).split("; ")
+        self.assertEqual(said[-1], "apart from them, 2 frozen-file holds released, on 1 line")
+        self.assertEqual(said[0], "rewrites: 2 promises replaced, on 2 lines")
+        self.assertEqual(said[1], "the longest was rewritten 1 time")
+
+
 class RewritesTest(unittest.TestCase):
     """rewrites(): each promise in force that replaced others, as a line of its wordings joined to their successors."""
 
