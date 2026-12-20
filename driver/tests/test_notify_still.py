@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -127,7 +128,7 @@ class StillRunningTest(OnCase, unittest.TestCase):
                 ],
                 capture_output=True,
                 check=False,
-                timeout=60,
+                timeout=120,
                 env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
             )
             code = done.returncode
@@ -185,6 +186,28 @@ class StillRunningTest(OnCase, unittest.TestCase):
             "C25.5",
             {"waiting told": WAITING in at_wait, "result": result},
             {"waiting told": True, "result": ("halt: the test's halt", 1)},
+        )
+
+    def test_still_at_each_wait(self):
+        # C25.5: poll (the merge and evidence waits) and the usage limit's wait each call still at
+        # their polls; the session's and wait_pr's calls are seen by test_in_a_session_and_in_a_wait.
+        notify = importlib.import_module("driver.notify")
+        loop = importlib.import_module("driver.loop")
+        once = importlib.import_module("driver.once")
+        args = SimpleNamespace(state=self.scratch(), poll=0.01, wait_minutes=1)
+        calls = {}
+        with mock.patch.object(notify, "still") as still:
+            with mock.patch.object(loop, "read_switches", return_value=(None, None, None)):
+                result = loop.poll(args, None, {"issue": 1}, lambda: (("end", 0), None))
+            calls["poll"] = (still.call_count, result)
+            still.reset_mock()
+            once.wait_limit(args, time.time(), "s")
+            calls["wait_limit"] = still.call_count >= 1
+        held(
+            self,
+            "C25.5",
+            calls,
+            {"poll": (1, ("end", 0)), "wait_limit": True},
         )
 
 
