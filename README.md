@@ -71,7 +71,7 @@ Each closing PR adds what its day found; the details are in
 - **Day 24:** the maintainer ran a day of bearing from Telegram: the driver was started, asked
   for its status, sent a note, stopped once and told to merge three pull requests (#194, #198,
   #199), all from the phone. It cost $2.38 per merged pull request against the baseline's $1.86,
-  over 3 pull requests. The phone was not enough alone: the driver sent nothing between
+  over 3 pull requests. The phone was not enough alone: apart from its parks, the driver sent nothing between
   commands, so a session at the PC told the maintainer when to act; a `/stop` took 5 minutes to
   land and left two parks behind; and the waits between steps ran from 7.5 to 10 minutes. The
   plan change after Phase 4 adds Day 25 for these.

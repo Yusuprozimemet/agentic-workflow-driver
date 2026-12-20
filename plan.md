@@ -270,11 +270,12 @@ kill: on POSIX the kill ends the driver's own process group, so nothing after it
 - From the PC it takes effect within a second. From the phone, a `STOP` issue or a `/stop` is
   read at the driver's poll, 30 seconds by default, while a session runs or the driver waits on
   a pull request, and only an issue from the maintainer's account counts. Between two steps the
-  driver reads the project's `spec-drift.py` in the container and reads neither until that
-  ends: on Day 24's trial the gaps between steps ran from 7.5 to 10 minutes. A `STOP` issue is
-  then read once more before the step starts, a `/stop` is not. A `/stop` sent at 23:25:54Z halted at 23:31:06Z, 30 seconds
-  after the next session had started (H24.6). Day 25 reads the bot before each start ("What to
-  build", item 11).
+  driver reads the project's `spec-drift.py` in the container, twice, and reads neither switch
+  during a read: on Day 24's trial the waits before a session's start ran from 7.5 to 10
+  minutes. A `STOP` issue is read once more between the two reads, a `/stop` is not, and from
+  the second read to the session's first poll nothing reads either. A `/stop` sent at 23:25:54Z
+  halted at 23:31:06Z, 30 seconds after the next session had started (H24.6). Day 25 reads both
+  just before each start ("What to build", item 11).
 - A halt is sticky. The driver will not start again until the maintainer clears it
   (`run-steps.py clear`), and it comes back in manual mode: turning the driver on again is a
   separate, deliberate step, after looking at what went wrong.
@@ -552,7 +553,8 @@ there, the driver parks again.
 **What a stop leaves** (decided 2026-12-20, built on Day 25). From Day 25 the driver writes the
 end line of any session it kills itself, for a `/stop` and a `STOP` issue alike, before the kill,
 so the next start does not park on a session the log cannot say has ended. Until then the run log
-holds that session's `start` and `pid` only (S-switch-log.1, which Day 25's spec replaces), and on
+holds that session's `start` and `pid` only (C05.11 and S-switch-log.1, which Day 25's spec
+replaces), and on
 Day 24's trial the next `/on` parked twice, once for the log and once for the branch (H24.7). The
 branch rule does not change: rule 7 stands and no branch is deleted. A branch of the step with no
 commit of its own still parks as unfinished work, and from Day 25 that park names the branch and
@@ -605,8 +607,10 @@ them: escapes per day, parks by reason, and the refusals: the run log's, and thi
 in `refusals.json` on the `dashboard-data` branch.
 
 From Day 25, also the minutes from one step's end to the next step's start, the maintainer's own
-wait left out: a measured figure, not a gate. On Day 24's trial the five such gaps ran from
-7 min 30 s to 9 min 56 s (`docs/trial/day-24.md`).
+wait left out: a measured figure, not a gate. On Day 24's trial the two waits from a merge to
+the next session's start were 8 min 28 s and 8 min 32 s; the two after an `/on` or a button and
+the one from the last merge to the final park ran from 7 min 30 s to 9 min 56 s
+(`docs/trial/day-24.md`).
 
 ## What to build
 
@@ -693,7 +697,7 @@ repository.
 10. **The Telegram remote** (Phase 4): commands from the maintainer's own bot. A command sent
    during a run is mirrored to the run's issue. One sent while the driver is off is in the
    switch log on the PC only, except an `/on` and a park's button, which are also on the issue
-   of the run they start or the park they answer (reworded 2026-12-20 to what Days 23 and 24
+   of the run they start or the park it ends at (reworded 2026-12-20 to what Days 23 and 24
    built; until then it read "each mirrored to the run's issue, so GitHub stays the record").
    `raise` and `clear` stay at the PC. A `/merge`
    is the maintainer's merge in both counts: it counts toward level 2's 15 as a tap in GitHub's
@@ -714,8 +718,9 @@ repository.
      events, no session and no agent; a message that fails stops nothing, and nothing is
      decided from one.
    - **The bot before a start.** The driver reads the bot just before each session starts and
-     in every long wait, the wait for the usage limit included (H23.1). A `/stop` found there
-     halts with no session started and is answered at once (H24.6).
+     in every long wait, the wait for the usage limit included (H23.1), and the `STOP` issues
+     with it, so that the two stops still halt alike (N54). A `/stop` found there halts with no
+     session started and is answered at once (H24.6).
    - **What a stop leaves**: the stopped session's end line, and a park that names the branch
      and the command that removes it (Recovery, "What a stop leaves"; H24.7).
    - **A short `/status`.** On Telegram, `/status` sends the header lines and the last 5 steps;
@@ -905,7 +910,7 @@ day found, 15 items; Day 25 takes items 1 to 5 and 12.
   one more Day of bearing. Bearing has no Day left; adding one is the maintainer's, and the
   trial waits for it.
 - **Done when:** Day 25 closed with its evidence replay green, and one more Day of the trial's
-  project runs from the phone at level 1, the level in force, every merge a `/merge`. The PC is
+  project runs from the phone at level 1, the level in force. The PC is
   touched only to start `listen`, for `clear` and `raise`, and for the one command a stop's park
   names.
 
@@ -1108,19 +1113,22 @@ plan was not read. The maintainer chose (2026-12-20):
   I1, since no count of the reviewer is trusted before it.
 - **What a stop leaves** (the audit's finding 4). #399 asked that a stop put the project back on
   `main` and that "stop, then on" start the step with no park. Four things in force say
-  otherwise: S-switch-log.1 and `driver/tests/test_once_stop.py`, which C22.22 freezes, hold the
-  log at `start`, `pid`; C01.5 and C22.3 park a branch of the step with no commit; Recovery's
+  otherwise: C05.11, S-switch-log.1 and `driver/tests/test_once_stop.py`, which C22.22 freezes,
+  hold the log at `start`, `pid`; C01.5 and C22.3 park a branch of the step with no commit; Recovery's
   rules 4 and 7 allow no second session and no deletion; and a halt is sticky until `clear`. The
   maintainer kept the branch rule and changed the log (Recovery, "What a stop leaves"), so N54
   holds: a `/stop` and a `STOP` issue leave the same things. Day 25's spec carries a `Replaces:`
-  for S-switch-log.1 and releases `test_once_stop.py` from the freeze. Whether `halt` at the PC
-  writes the end line too is the spec's to say (S-switch-log.2 covers it today).
+  for C05.11 and S-switch-log.1 and releases `test_once_stop.py` from the freeze;
+  `driver/tests/test_switch_log.py` asserts the same two lines. Whether `halt` at the PC writes
+  the end line too is the spec's to say: if it does, C04.12 and the frozen `test_once_halt.py`
+  join them.
 - **Time** (finding 5). No change to the kit, and no gate on minutes. Already known, so Track 0
   does not measure it: a boxed read of bearing took 309 s and 62 s on the host
   (`specs/day-21-the-hosts-own-git.md`); the read's cache goes to a temporary folder and is
-  discarded each time (`driver/preflight.py`); the driver reads at four sites, two in
-  `driver/loop.py` and two in `driver/once.py`, the second of each pair added by C22.1; C22.8
-  bounds a read at 900 s. A fix has to stay inside C21.4 and N53 (the read runs in the box) and
+  discarded each time (`driver/preflight.py`); between two steps the driver reads twice, once
+  in `driver/loop.py` and once in `driver/once.py`, the second added by C22.1; C22.8 bounds a
+  read at 900 s. The spec says where "a step's end" is counted from: the trial's waits were
+  counted from the merge. A fix has to stay inside C21.4 and N53 (the read runs in the box) and
   C02.3 (the project is not written).
 - **The switch log holds every phone command, from Day 25;** N45 says what is true until then.
   Days 23 and 24 quote N45's first words in their `Plan:` lines, and closed specs are not
@@ -1129,12 +1137,12 @@ plan was not read. The maintainer chose (2026-12-20):
   #399 item 10) **are waived.** Nothing is built for them.
 - **H24.11, the freeze list:** the rings are redrawn so that a planned release reads apart from
   a real rewrite, a light `dashboard/` PR after this change merges and before Day 25's spec. The
-  list file `invariants.py` would read from `main` is not built: it pays only if five or more
-  Days release frozen files, and the plan names one.
+  list file `invariants.py` would read from `main` is not built: the plan-auditor's estimate is
+  that it pays from five Days that release frozen files, and the plan names one.
 - **Hand-offs nothing owned:** H20.3, H23.2 and Day 24's limits with no id (the listener's two
   races, an undated queued `on:<n>` press, `spec-drift.py` naming a Track 0 with no pull request
   as the next step, C07.6's race line held only at `a883be1`) go into #374. H18.3 stays in
-  "Unverified". H24.4 and H19.1 stay the maintainer's, with no Day.
+  "Unverified".
 - **#374's Z4, the split of `driver/once.py` and `driver/loop.py`, needs a Day:** 223 of the 563
   unpinned recorded breaks find their text in those two files, and "A track's breaks replay" is
   a required check. It is not added now; it is decided at Day 25's stop.
@@ -1143,8 +1151,13 @@ plan was not read. The maintainer chose (2026-12-20):
 - **For Day 25's spec, from the audit.** Frozen tests call `park_issue` and `wait_merge`
   positionally (D24.10), so a new parameter is keyword-only. The bot has one reader at a time.
   Nothing of Days 21 to 24 is frozen byte for byte. A Track 0 with no pull request makes
-  `spec-drift.py` print it as the next step all Day, as on Day 24. Seven commitments are due on
-  Day 25 (N58 to N64), and a Day holds at most 24 criteria.
+  `spec-drift.py` print it as the next step all Day, as on Day 24. The command a stop's park
+  names cannot be a switch of `run-steps.py` (rule 7, P48): it is git's, typed at the PC, and on
+  the trial it took a checkout of `main` and a branch deletion. The short `/status` changes
+  C23.14, in force, and needs its `Replaces:`. Seven commitments are due on Day 25 (N58 to
+  N64), and a Day holds at most 24 criteria; N63 is due as soon as Day 25's spec exists, so the
+  spec's own pull request names it or lists it in `specs/plan/overdue.json`, before Track 0 has
+  measured anything.
 - **Stale lines corrected:** Days 1 to 24 with specs; Phase 4's Done-when and its bot; the
   freeze in force; "What a halt does" on a stop from the phone; the host's git and the boxed
   `spec-drift.py` in "What this does not stop"; "Unverified" from Day 24's record; the README's
