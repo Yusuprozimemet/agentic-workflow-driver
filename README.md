@@ -5,16 +5,31 @@
   <img alt="agentic-workflow-driver" src="docs/images/agentic-workflow-driver-logo-on-light.svg" width="661">
 </picture>
 
-A driver for projects set up from the
-[agentic workflow kit](https://github.com/Yusuprozimemet/agentic-workflow-kit): `run-steps.py`
-runs a project's day loop, one `claude -p` session per step, and parks for the maintainer when a
-step needs a person. The maintainer writes the project's `plan.md` and answers the parks.
+**A driver that runs an AI coding agent through a project one step at a time, stops where a
+person is needed, and measures how far its own checks can be trusted.**
 
-The driver is built one Day at a time: `python tooling/start/behaviour-index.py` prints what it does
-now, and the [dashboard](https://yusuprozimemet.github.io/agentic-workflow-driver/) which Day is
-next. [plan.md](plan.md) is the goal; the day specs in [specs/](specs/) are the
-steps; [CLAUDE.md](CLAUDE.md) is the working order. This repository is itself run by hand, one day
-spec at a time, as the kit describes ([docs/kit.md](docs/kit.md)); the driver never drives it.
+Seeing that an agent's tests passed is not enough. Here:
+
+- **Every new test is seen failing first**, on the code as it was, before the code that makes
+  it pass is written.
+- **Every check is broken on purpose once**, and what it reported is recorded
+  ([specs/breaks/](specs/breaks/)) and replayed after the merge.
+- **Every checking agent is scored on faults it is known to face**, and the scores are
+  published, the bad ones too: on the worst of three runs the reviewer gives the right verdict
+  on 4 of its 10 known cases.
+
+Built in the open, one Day at a time: 25 Days specified and 24 closed, 396 merged pull requests,
+about 1,980 tests, 342 criteria in force. Every figure is recounted from git and GitHub on the
+[live dashboard](https://yusuprozimemet.github.io/agentic-workflow-driver/).
+
+## What it does
+
+`run-steps.py` runs the day loop of a project set up from the
+[agentic workflow kit](https://github.com/Yusuprozimemet/agentic-workflow-kit). It reads the
+project's next step, starts one new `claude -p` session for it, waits for CI on the pull
+request, has a second session review it, and then merges or parks. A park is an issue that says
+what the driver could not finish or would not decide. The maintainer writes the project's
+`plan.md` and answers the parks.
 
 ```mermaid
 flowchart LR
@@ -37,15 +52,58 @@ The rest of the driver, finished and still to build, is drawn in
 [docs/in-pictures.md](docs/in-pictures.md): its system design, architecture, data flow, state
 machines and the maintainer's journey.
 
-- Set up from the kit at `393dda6` (2026-11-06).
-- Kit commits the driver's contract test has passed on: `393dda6` (Day 1, #3).
+## What stays with a person
 
-Run the tests with `python tooling/gates/test-parallel.py`, one test file per process (they need
-`numpy`: `python -m pip install -r requirements.txt`); CI runs the same tests serially with
-`python -m unittest discover -s driver/tests -t .` and `-s dashboard/tests -t .`. The style check is
-`ruff check . && ruff format --check .`.
+The driver takes the person out of the loop, not out of the responsibility. Four things it never
+does:
+
+1. **The plan.** Writing `plan.md`, changing it, and lifting each stopping point it names.
+2. **The gates.** CI, hooks, `CLAUDE.md`, the scripts, branch protection. An agent that merges
+   its own work and can edit the checks has no checks, so the driver refuses to merge a pull
+   request that touches a file on the project's human-only list.
+3. **Everything outside the repository.** Accounts, tokens, secrets, spending limits, deploys.
+4. **Parks.** A step the agent could not finish or would not decide.
+
+## Autonomy is earned one level at a time
+
+| Level | The driver | The maintainer | So far |
+|---|---|---|---|
+| 1 | starts each step in a new session, watches the checks, finds the next step | merges each pull request, answers parks | run on a real project |
+| 2 | also merges a pull request that passes every gate and touches no human-only file | answers parks, reads the report | run on a real project |
+| 3 | also starts the next phase when the plan-auditor names no plan change | acts at the plan's stopping points | built and tested on fakes, never run |
+
+A level is entered on a count, not on a feeling: level 2 needs 15 pull requests in a row merged
+at level 1 with no change asked for, the sessions in the driver's container, and `main` requiring
+each of the kit's checks by name. A defect that escapes the step that should have caught it takes
+the driver back one level. That has happened once, in the Day 18 trial.
+
+The maintainer can also run it from a phone: a Telegram bot takes `/on`, `/status`, `/stop`,
+`/merge` and `/note`, and `/quiet` and `/watch` turn its "still running" messages off and on.
 
 ## Findings
+
+The driver is tried on [bearing](https://github.com/Yusuprozimemet/bearing), a separate project.
+Cost is per merged pull request, in API list prices, against $1.86 when the same workflow is run
+by hand.
+
+| Trial | What happened | Cost |
+|---|---|---|
+| Day 8, level 1 | three pull requests merged unchanged, two parks, one refusal | not compared |
+| Day 14, level 2 | the driver's first merge on its own, after 15 of 15 at level 1 | $1.38, over 2 |
+| Day 18, aimed at level 3 | two merges on its own, then an escape took it back to level 1; no phase chained | $2.65, over 8 |
+| Day 24, from the phone | a day started, steered, stopped and merged from Telegram; the phone was not enough alone | $2.38, over 3 |
+
+The checkers, each on the worst of three runs over its known cases
+([specs/agent-cases/](specs/agent-cases/)):
+
+| Agent | What it reads | Score |
+|---|---|---|
+| spec-auditor | a Day's spec, before any code | names 30 of 44 known faults |
+| track-reviewer | a brief, then the diff | names 9 of 21 known faults |
+| reviewer | the open pull request | right verdict on 4 of 10 cases |
+
+None of them is enough alone, which is why there are several, each from a fresh context, and why
+the tests and the breaks do not depend on any of them.
 
 Each closing PR adds what its day found; the details are in
 [docs/lab-notebook.md](docs/lab-notebook.md).
@@ -75,3 +133,57 @@ Each closing PR adds what its day found; the details are in
   commands, so a session at the PC told the maintainer when to act; a `/stop` took 5 minutes to
   land and left two parks behind; and the waits between steps ran from 7.5 to 10 minutes. The
   plan change after Phase 4 adds Day 25 for these.
+
+## What it has not proven
+
+- **Level 3 has never run.** Its chain is tested on fakes only.
+- **The samples are small.** The cost figures above stand on 2, 8 and 3 pull requests.
+- **The usage limit was never met** in a trial, so the wait built for it is untested live.
+- **It is not a security boundary.** The session, the driver and the maintainer share one GitHub
+  account. A session that set out to merge its own pull request could, with a command the hook
+  does not name. The container does not stop a session from using the network with the two
+  tokens it holds.
+- **An independent audit said so.** At the end of Phase 3 the security auditor's verdict was
+  "Unsafe for more autonomy": acceptable as it ran, at level 1 or a watched level 2, on a pilot
+  repository with nothing to steal.
+
+The full lists are in [plan.md](plan.md), under "What this does not stop" and "Unverified".
+
+## Try it
+
+It needs Python (built on 3.12), the GitHub CLI, the Claude Code CLI (checked on 2.1.322) and, for
+the container, Docker Desktop. The project it drives must be set up from the kit
+([docs/kit.md](docs/kit.md)). It is built and run on Windows 11; CI runs on Linux.
+
+```bash
+python -m pip install -r requirements.txt
+python run-steps.py preflight --project ../your-project   # is the kit all there, is the CLI right?
+python run-steps.py --dry-run --project ../your-project   # print the next action, change nothing
+python run-steps.py --once --project ../your-project      # one step: one session, one pull request
+python run-steps.py on --project ../your-project          # run the loop
+python run-steps.py status --watch                        # where it is now
+python run-steps.py halt                                  # stop now, the session included
+```
+
+Start with `--dry-run`: it only reads. `driver.json` holds the rest: the project, the human-only
+files, the level, the budget, and the container's image and secrets file
+([docs/container.md](docs/container.md)).
+
+## How this repository is built
+
+This repository is itself run by hand, one day spec at a time, as the kit describes
+([docs/kit.md](docs/kit.md)); the driver never drives it.
+
+- [plan.md](plan.md) is the goal, in phases. It changes rarely.
+- [specs/](specs/) holds one spec per Day. Each criterion is `new` (fails today) or `hold` (true
+  today, broken on purpose once). The rules are in [specs/README.md](specs/README.md).
+- [CLAUDE.md](CLAUDE.md) is the working order every session reads, and
+  [docs/procedure.md](docs/procedure.md) the detail of each step.
+- `python tooling/start/behaviour-index.py` prints every criterion in force with its tests.
+- Set up from the kit at `393dda6` (2026-11-06).
+- Kit commits the driver's contract test has passed on: `393dda6` (Day 1, #3).
+
+Run the tests with `python tooling/gates/test-parallel.py`, one test file per process (they need
+`numpy`: `python -m pip install -r requirements.txt`); CI runs the same tests serially with
+`python -m unittest discover -s driver/tests -t .` and `-s dashboard/tests -t .`. The style check is
+`ruff check . && ruff format --check .`.
