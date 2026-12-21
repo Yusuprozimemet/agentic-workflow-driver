@@ -452,3 +452,32 @@ def late_refusals(state, records):
             }
         )
     return late
+
+
+def gaps(records):
+    # The seconds from each merged line to the next step's start (C25.17): a start whose prefix is
+    # review or audit is no step's and is passed over, a park line between ends it with nothing,
+    # and the start must name the issue of the last step's start before the merge, as issue_cost
+    # reads it: a merge and a start of two runs are not a gap, a person's clear and /on lie between.
+    def step(record):
+        return record.get("event") == "start" and record.get("prefix") not in ("review", "audit")
+
+    def at(record):
+        return datetime.datetime.strptime(record["at"], STAMP)
+
+    found = []
+    for index, record in enumerate(records):
+        if record.get("event") != "merged":
+            continue
+        last = next((r for r in reversed(records[:index]) if step(r)), None)
+        if last is None:
+            continue
+        for later in records[index + 1 :]:
+            if later.get("event") == "park":
+                break
+            if step(later):
+                issue = last.get("issue")
+                if issue is not None and later.get("issue") == issue:
+                    found.append(int((at(later) - at(record)).total_seconds()))
+                break
+    return found

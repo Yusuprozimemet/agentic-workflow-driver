@@ -53,9 +53,15 @@ def git(project, *args):
         return subprocess.CompletedProcess(command, 127, "", "")
 
 
+# The boxed read's shell: it copies the read-only /work and runs spec-drift.py on the copy, so the
+# script can write what it likes and the project is still not written (C25.16).
+ON_A_COPY = 'cp -a /work /tmp/w && cd /tmp/w && exec python "$@"'
+
+
 def drift_in_box(project, tmp):
-    # spec-drift.py in the session's image: the project at /work and the temporary folder at /out,
-    # each by its realpath (on Windows a temporary folder may otherwise be an 8.3 short name).
+    # spec-drift.py in the session's image: the project read-only at /work and the temporary folder
+    # at /out, each by its realpath (on Windows a temporary folder may otherwise be an 8.3 short
+    # name). The command still ends as it did, its --out and --cache in /out.
     current = boxgit.current
     return [
         current.docker,
@@ -64,13 +70,16 @@ def drift_in_box(project, tmp):
         "--env-file",
         current.secrets,
         "--mount",
-        f"type=bind,source={os.path.realpath(project)},target=/work",
+        f"type=bind,source={os.path.realpath(project)},target=/work,readonly",
         "--mount",
         f"type=bind,source={os.path.realpath(tmp)},target=/out",
         "-w",
         "/work",
         current.image,
-        "python",
+        "sh",
+        "-c",
+        ON_A_COPY,
+        "sh",
         "scripts/spec-drift.py",
         "--out",
         "/out/spec-drift.json",
@@ -79,15 +88,25 @@ def drift_in_box(project, tmp):
     ]
 
 
-def run_drift(project):
-    # Returns the drift dict, or None and the line saying why there is none. Boxed, spec-drift.py
-    # runs in the session's image, the project at /work and the temporary folder at /out, so it
-    # runs no program on the host (C21.4).
+def _forget(path):
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+
+
+def _read_drift(project, kept=None):
+    # One read in its own temporary folder: the drift dict or None, the line saying why there is
+    # none, and the cache.json the run left, its bytes or None. A kept cache is copied in first,
+    # as bytes, never parsed. Each read has a new folder and a new name, so a second never reads
+    # the first's output and a first that outlived its kill cannot write into the second's.
     script = project / "scripts" / "spec-drift.py"
     # The output and the cache go outside the project, so the dry run leaves nothing in it.
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "spec-drift.json"
         cache = Path(tmp) / "cache.json"
+        if kept is not None:
+            shutil.copyfile(kept, cache)
         boxed = boxgit.current is not None
         if boxed:
             name = containers.name("drift")
@@ -110,20 +129,53 @@ def run_drift(project):
             done = subprocess.CompletedProcess(cmd, 127, "", "")
         if done.returncode is None:
             seconds = containers.DRIFT_SECONDS
-            return None, (
+            reason = (
                 f"cannot read the project: scripts/spec-drift.py in `{name}` ran past {seconds} s, "
                 "killed"
             )
+            return None, reason, None
         if done.returncode != 0:
             code = done.returncode
-            return None, f"cannot read the project: scripts/spec-drift.py exited {code}"
+            return None, f"cannot read the project: scripts/spec-drift.py exited {code}", None
         try:
             drift = json.loads(out.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             drift = None
-    if not isinstance(drift, dict):
-        return None, "cannot read the project: scripts/spec-drift.py wrote no JSON"
-    return drift, None
+        if not isinstance(drift, dict):
+            return None, "cannot read the project: scripts/spec-drift.py wrote no JSON", None
+        return drift, None, cache.read_bytes() if cache.exists() else None
+
+
+def run_drift(project):
+    # Returns the drift dict, or None and the line saying why there is none. Boxed, spec-drift.py
+    # runs in the session's image on a copy of the project, mounted read-only at /work, with the
+    # temporary folder at /out, so it runs no program on the host and writes nothing in the
+    # project (C21.4, C25.16).
+    state = boxgit.current.state if boxgit.current is not None else None
+    # Boxed with a state folder, the read's cache is kept there between reads (C25.16): the host
+    # copies its bytes in and out and never parses them. With no state folder, or unboxed, none is.
+    kept = Path(state) / "drift-cache.json" if state is not None else None
+    if kept is not None and kept.exists():
+        drift, reason, cache = _read_drift(project, kept)
+        if reason is not None:
+            # A cache the script cannot read must not stop every later read: it is dropped, and
+            # the read run once more without it. Two runs at most, each under its own bound.
+            _forget(kept)
+            drift, reason, cache = _read_drift(project)
+    else:
+        drift, reason, cache = _read_drift(project)
+    if kept is None:
+        return drift, reason
+    if reason is not None or cache is None:
+        # A failed read keeps no cache, and a script that writes no cache.json keeps none.
+        _forget(kept)
+    else:
+        # Whatever cache.json the run left is kept, rewritten or as it was copied in; written
+        # beside and renamed, so a reader never sees half a file.
+        written = kept.with_name(kept.name + ".tmp")
+        written.write_bytes(cache)
+        os.replace(written, kept)
+    return drift, reason
 
 
 def field_lines(drift):
