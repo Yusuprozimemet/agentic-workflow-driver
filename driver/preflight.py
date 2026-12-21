@@ -88,7 +88,7 @@ def drift_in_box(project, tmp):
     ]
 
 
-def _forget(path):
+def _remove(path):
     try:
         os.remove(path)
     except FileNotFoundError:
@@ -160,7 +160,7 @@ def run_drift(project):
         if reason is not None:
             # A cache the script cannot read must not stop every later read: it is dropped, and
             # the read run once more without it. Two runs at most, each under its own bound.
-            _forget(kept)
+            _remove(kept)
             drift, reason, cache = _read_drift(project)
     else:
         drift, reason, cache = _read_drift(project)
@@ -168,7 +168,7 @@ def run_drift(project):
         return drift, reason
     if reason is not None or cache is None:
         # A failed read keeps no cache, and a script that writes no cache.json keeps none.
-        _forget(kept)
+        kept.unlink(missing_ok=True)
     else:
         # Whatever cache.json the run left is kept, rewritten or as it was copied in; written
         # beside and renamed, so a reader never sees half a file.

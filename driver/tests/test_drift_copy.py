@@ -45,6 +45,13 @@ import sys
 if os.path.exists(args.cache):
     sys.exit(3)
 """
+# Put after SCRIPT_TEMPLATE: a script that deletes the cache it was given and writes none.
+DELETE_CACHE = """
+import os
+
+if os.path.exists(args.cache):
+    os.remove(args.cache)
+"""
 HAND = b"a cache put here by hand\n"
 
 
@@ -184,7 +191,8 @@ class DriftCopyTest(unittest.TestCase):
     def test_failures_keep_their_lines(self):
         # C25.16: a script that writes no JSON keeps today's line and leaves no kept file; one that
         # leaves --cache as it found it has that cache kept, bytes as they were (the host does not
-        # tell it from a cache the script rewrote).
+        # tell it from a cache the script rewrote); one that deletes the cache it was given and
+        # writes none keeps none.
         boxgit = importlib.import_module("driver.boxgit")
         preflight = importlib.import_module("driver.preflight")
         root, project, docker, secrets, home, state = self.setting()
@@ -197,15 +205,21 @@ class DriftCopyTest(unittest.TestCase):
             kept.write_bytes(HAND)
             commit_script(project, script_of(root))
             untouched = preflight.run_drift(project)
+            untouched_kept = kept_bytes(state) == HAND
+            commit_script(project, script_of(root, DELETE_CACHE))
+            deleted = preflight.run_drift(project)
+            gone = kept_bytes(state) is None
         self.assertEqual(
             (
                 no_json == (None, "cannot read the project: scripts/spec-drift.py wrote no JSON"),
                 left,
                 untouched == (drift_of(DASHED), None),
-                kept_bytes(state) == HAND,
+                untouched_kept,
+                deleted == (drift_of(DASHED), None),
+                gone,
                 len(sh_runs(root / "docker")),
             ),
-            (True, True, True, True, 3),
+            (True, True, True, True, True, True, 4),
         )
 
     def test_no_state_keeps_no_cache(self):
