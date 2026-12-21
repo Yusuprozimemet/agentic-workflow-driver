@@ -244,6 +244,30 @@ def cut(text):
     return text
 
 
+def parts(text):
+    # The text as messages within Telegram's limit, cut only at line ends: joined by newlines, the
+    # pieces are the text. A single line longer than the limit, which no report holds, is cut into
+    # pieces of LIMIT characters, each a piece of its own.
+    pieces = []
+    piece = None
+    for line in text.split("\n"):
+        if len(line) > LIMIT:
+            if piece is not None:
+                pieces.append(piece)
+            pieces += [line[k : k + LIMIT] for k in range(0, len(line), LIMIT)]
+            piece = None
+        elif piece is None:
+            piece = line
+        elif len(piece) + 1 + len(line) <= LIMIT:
+            piece += "\n" + line
+        else:
+            pieces.append(piece)
+            piece = line
+    if piece is not None:
+        pieces.append(piece)
+    return pieces
+
+
 def answer(conf, text):
     # None, or the reason the message was not sent.
     return _send(conf, "sendMessage", {"chat_id": conf["chat_id"], "text": cut(text)})

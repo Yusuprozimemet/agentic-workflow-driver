@@ -107,6 +107,31 @@ def report_lines(project, gh, state, seen=None, level=1):
     return lines, gh_reason, reason, level_reason
 
 
+# The steps a short report keeps, and the line it ends with when it left some out.
+SHORT_STEPS = 5
+ALL = "/status all sends the full list"
+
+
+def short(lines):
+    # report_lines' lines as /status sends them to a phone: the header and the last SHORT_STEPS steps,
+    # without what follows the steps. A report with no steps line (a run log that cannot be read) is
+    # sent as it is.
+    i = next((k for k, line in enumerate(lines) if line in ("steps:", "steps: none")), None)
+    if i is None:
+        return list(lines)
+    if lines[i] == "steps: none":
+        return lines[: i + 1]
+    steps = []
+    for line in lines[i + 1 :]:
+        if not line.startswith("  "):
+            break
+        steps.append(line)
+    n = len(steps)
+    if n <= SHORT_STEPS:
+        return lines[: i + 1 + n]
+    return lines[:i] + [f"steps: the last {SHORT_STEPS} of {n}"] + steps[-SHORT_STEPS:] + [ALL]
+
+
 def _level(state, level):
     # Returns (the level line, reason): the level in force, with why it is lowered when it is, or
     # unknown when the switch log cannot be read. level is driver.json's.
