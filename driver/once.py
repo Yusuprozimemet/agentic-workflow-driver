@@ -289,6 +289,20 @@ def halted_answer(args, project, number, date):
         print(f"halt: no answer in Telegram: {reason}", flush=True)
 
 
+def first_stop(args, project):
+    # A /stop waiting before a session when there is no run's issue yet (an `on`'s first step,
+    # --once's step): the halt file is written and the /stop answered with no mirror. Returns the
+    # line the run ends with, or None. The halt file and the STOP issues stay ready()'s.
+    if os.path.exists(os.path.join(args.state, "halt")):
+        return None  # ready() refuses it, with its own line and exit 2
+    date = bot_stop(args, project, None)
+    if date is None:
+        return None
+    write_halt(args.state, "Telegram /stop")
+    halted_answer(args, project, None, date)
+    return "halt: Telegram /stop; nothing more starts"
+
+
 def stop_session(proc, args, project, number, record, stop_number, why=None, *, date=None):
     # The halt file is written first, so that every tool call the session makes is refused from here
     # on. The report is written before the kill and cannot keep it: a report that fails or hangs
@@ -765,7 +779,15 @@ def checked(args, home, project, read_facts, config):
     if reason:
         return refuse([f"cannot read the project: {reason}"])
     step = ready(args, project, read_facts, drift, "container_image" in config)
-    if step.kind == "park" and step.line.startswith("park: the end of Phase "):
+    phase_end = step.kind == "park" and step.line.startswith("park: the end of Phase ")
+    if step.kind == "start" or phase_end:
+        # The bot once before a session starts (C25.7); a ready() that ends or parks otherwise keeps
+        # its own line and code.
+        line = first_stop(args, project)
+        if line:
+            say(line, 1)
+            return 1
+    if phase_end:
         # Imported here: driver.audit imports this module.
         from driver import audit
 
@@ -1140,9 +1162,11 @@ def limit_reset(session, folder=None):
     return None
 
 
-def wait_limit(args, reset, session):
-    # Sleeps a poll at a time until the reset and one more poll; the halt file is read after each
-    # sleep. Returns the halt's line when it is set during the wait, None when the wait ran out.
+def wait_limit(args, reset, session, project=None, number=None):
+    # Sleeps a poll at a time until the reset and one more poll. After each sleep it reads the halt
+    # file, then, given the project, the bot and the STOP issues, in read_switches' order; number is
+    # the run's issue the /stop is mirrored on. Returns the halt's line when one is found during the
+    # wait, None when the wait ran out. A failed read of the issues goes on: the next poll reads again.
     halt = os.path.join(args.state, "halt")
     while True:
         remaining = reset + args.poll - time.time()
@@ -1154,6 +1178,25 @@ def wait_limit(args, reset, session):
                 "halt: the halt file was set during the wait for the usage limit "
                 f"(session `{session}`)"
             )
+        if project is not None:
+            date = bot_stop(args, project, number)
+            if date is not None:
+                write_halt(args.state, "Telegram /stop", session)
+                halted_answer(args, project, number, date)
+                return (
+                    "halt: Telegram /stop during the wait for the usage limit "
+                    f"(session `{session}`)"
+                )
+            open_list, reason = issues.open_issues(project, args.gh)
+            stops = [] if reason else [i for i in open_list if i["title"].startswith("STOP")]
+            if stops:
+                stop = min(i["number"] for i in stops)
+                write_halt(args.state, f"STOP issue #{stop}", session)
+                notify.halted(args, stop)
+                return (
+                    f"halt: the STOP issue #{stop} is open during the wait for the usage limit "
+                    f"(session `{session}`)"
+                )
         notify.still(args)
 
 
@@ -1185,7 +1228,7 @@ def usage_limit(command, args, project, record, out, reset):
     notify.tell(
         args, f"waiting: the usage limit, until {time.strftime('%H:%M', time.gmtime(reset))}Z"
     )
-    halted = wait_limit(args, reset, session)
+    halted = wait_limit(args, reset, session, project, record["issue"])
     if halted:
         say(halted, 1)
         return halted, 1
