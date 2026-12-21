@@ -773,14 +773,14 @@ change (#79), Track 0 (#85) and Tracks A to H (#88, #89, #95, #100, #101, #104, 
   from Day 24's 8m28s and 8m32s. Left unticked, `Not proven:`.
 - **Every `new` check was seen red.** 18 of 19 criteria are ticked, 15 `new` and 3 `hold`;
   C25.19 is not.
-- **Breaks:** 39 in the manifest: 3 by the spec PR, 4 by Track A1, 8 by Track A2, 5 by Track B1,
-  4 by Track B2, 5 by Track C, 7 by Track D and 3 by the close (C25.18, C25.19);
-  `break-lines.py` finds the spec's 39 `broken:` lines agree with it. Retired and pinned: Day 06's
+- **Breaks:** 40 in the manifest: 3 by the spec PR, 4 by Track A1, 8 by Track A2, 5 by Track B1,
+  4 by Track B2, 5 by Track C, 7 by Track D and 4 by the close (C25.15, C25.18, C25.19);
+  `break-lines.py` finds the spec's 40 `broken:` lines agree with it. Retired and pinned: Day 06's
   "the switches are not read between steps" (#408), C22.22's (#409), C21.4's (#412).
 - **One spec change,** #403, its own audit and recheck (D25.1 to D25.44).
-- **Defects:** 108. spec-change PR 3, auditor 41, track-reviewer 58, Track L 2, review 2, CI 2.
-  Causes: spec 47, process 44, implementation 17. Escapes: 0.
-  Catchable earlier: 6 of 108 (D25.64 found by review, catchable by track-reviewer; D25.75 found by CI, catchable by review; D25.88 found by CI, catchable by track-reviewer; D25.89 found by track-reviewer, catchable by spec-change PR; D25.107 found by Track L, catchable by auditor; D25.108 found by Track L, catchable by auditor).
+- **Defects:** 109. spec-change PR 3, auditor 41, track-reviewer 58, Track L 2, review 2, CI 2, rehearsal 1.
+  Causes: spec 47, process 45, implementation 17. Escapes: 0.
+  Catchable earlier: 7 of 109 (D25.64 found by review, catchable by track-reviewer; D25.75 found by CI, catchable by review; D25.88 found by CI, catchable by track-reviewer; D25.89 found by track-reviewer, catchable by spec-change PR; D25.107 found by Track L, catchable by auditor; D25.108 found by Track L, catchable by auditor; D25.109 found by rehearsal, catchable by track-reviewer).
 - **Known limits left:** branches no test fails without in every track, C23.9's break now
   caught by an error before its own assertions, `/status all` logged as `/status` (the spec's
   Notes).
@@ -793,7 +793,8 @@ change (#79), Track 0 (#85) and Tracks A to H (#88, #89, #95, #100, #101, #104, 
   which unblocked no step; and the README's "Why" section comes in this close (H25.6).
 - **This is Phase 5's last close** (`plan.md`, "Phase 5 — The phone run with nobody at the PC"),
   and a stopping point.
-- **Blind relabel, Phase 5 (Day 25):** the defect-rater agreed on 102 of 108 stages, 108 of
+- **Blind relabel, Phase 5 (Day 25):** the defect-rater agreed, on the 108 lines before the
+  rehearsal's D25.109, on 102 of 108 stages, 108 of
   108 `made:` and 74 of 108 causes. 33 of the 34 cause disagreements are faults in a brief,
   `process` here (Day 17's close) and `implementation` to the rater. D25.104 was changed to
   `process` on the rater's reading; every other tag kept, the reasons in the closing PR.
