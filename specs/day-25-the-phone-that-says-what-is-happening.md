@@ -706,6 +706,7 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       (`docs/trial/run-25.jsonl`).
       Test: `TrialTwentyFiveTest.test_under_two_minutes_between_steps`.
       Plan: N63 "under 2 minutes between one step's end and the next step's start"
+      Evidence: on this branch's copies (this PR), `TrialTwentyFiveTest.test_the_record_names_the_gaps` passes and `TrialTwentyFiveTest.test_under_two_minutes_between_steps` is an expected failure; seen red on `main` with C25.18's: `FileNotFoundError`.
       Not proven: the run's three gaps are 140, 153 and 147 s (`runlog.gaps` of `docs/trial/run-25.jsonl`), each over 120; the record's line is `Between steps: median 2m27s over 3`, the longest 2m33s after #206. `TrialTwentyFiveTest.test_under_two_minutes_between_steps` keeps the criterion as written and is an expected failure; `test_the_record_names_the_gaps` checks the record's line and passes (broken once, below). Day 24's 8m28s and 8m32s came down to about 2m30s (H25.3).
       broken: C25.19 the record's median not the gaps' → AssertionError: C25.19: the record has no line 'Between steps: median 2m27s over 3'
 
