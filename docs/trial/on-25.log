@@ -1,0 +1,35 @@
+started 2026-12-21T20:06:55Z: on, from Telegram
+level: 1, lowered from 2 on an escape: D23.4; run-steps.py raise lifts it
+park: the end of Phase 19: Day 28 starts Phase 20
+started 2026-12-21T20:18:45Z: on, from Telegram
+level: 1, lowered from 2 on an escape: D23.4; run-steps.py raise lifts it
+told: started: Day 28 Track 0: C28.5: `tests/test_read_data_file.py` (the class, `test_direction_config_first`, `test_page_config_first`)
+opened: #205 from `day-28/track-0-config-first`
+told: opened: #205
+review: #205, 0 blockers
+told: ready: #205 waits for your merge
+told: started: Day 28 Track A: C28.1: `bearing/cli.py` (`_changelog`), `tests/test_read_data_file.py`
+opened: #206 from `day-28/track-a-changelog-data-file`
+told: opened: #206
+review: #206, 0 blockers
+told: ready: #206 waits for your merge
+told: started: Day 28 Track B: C28.2–C28.4: `bearing/cli.py` (`_timeline`, `_direction`, `_page`), `tests/test_read_data_file.py`
+opened: #207 from `day-28/track-b-read-data-file`
+told: opened: #207
+review: #207, 0 blockers
+told: ready: #207 waits for your merge
+told: started: Day 28: the closing PR
+halt: Telegram /stop; the session is stopped
+halt: reported on #204
+started 2026-12-21T21:12:03Z: on, from Telegram
+level: 1, lowered from 2 on an escape: D23.4; run-steps.py raise lifts it
+park: the project is on day-28/close-the-day, not on main
+started 2026-12-21T21:14:03Z: on, from Telegram
+level: 1, lowered from 2 on an escape: D23.4; run-steps.py raise lifts it
+telegram: no press answer: telegram: HTTP 400
+told: started: Day 28: the closing PR
+opened: #210 from `day-28/close-the-day`
+told: opened: #210
+review: #210, 0 blockers
+told: ready: #210 waits for your merge
+told: done: Day 28 closed, #210's evidence run is green
