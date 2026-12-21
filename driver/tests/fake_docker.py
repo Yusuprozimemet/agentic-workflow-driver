@@ -17,11 +17,14 @@ from pathlib import Path
 # asked `kill <name>`, then writes {"ended": "itself"} to ended.jsonl beside it; it gives up after
 # 30 s, with exit 1 and no line. Any other first argument exits 99. A `kill <name>` takes the answer
 # `kills` gives that name, else the one `kill` answer every kill had before.
-# A `run` that matches no tail and whose command after the image is `git ...` or `python
-# scripts/spec-drift.py ...` is a boxed run: the fake records it in box.jsonl, not calls.jsonl, and
-# runs it for real on the host, each mount's target read as its source, with -e's pairs and without
-# the host's GIT_CONFIG_ keys. On Windows the fake starts through docker.cmd, which drops `^` and
-# cuts an argument at `&`, `|`, `<` or `>`, so a boxed command holding one is not run as given.
+# A `run` that matches no tail and whose command after the image is `git ...`, `python
+# scripts/spec-drift.py ...` or `sh -c <copy> sh scripts/spec-drift.py ...` is a boxed run: the fake
+# records it in box.jsonl, not calls.jsonl, and runs it for real on the host, each mount's target
+# read as its source, with -e's pairs and without the host's GIT_CONFIG_ keys. The `sh` form runs as
+# the `python` one, in /work's source: the fake has no /tmp/w, and Windows no sh. On Windows the fake
+# starts through docker.cmd, which drops `^` and cuts an argument at `&`, `|`, `<` or `>` outside
+# double quotes; the `sh` form's copy holds `&&` inside the quotes its spaces give it, so it arrives
+# whole, but another boxed command holding one is not run as given.
 FAKE = """import json
 import os
 import subprocess
@@ -58,6 +61,9 @@ def parsed(rest):
 if args[:1] == ["run"]:
     matched = next((run for run in spec["run"] if args[-len(run["tail"]) :] == run["tail"]), None)
     image, command, mounts, pairs = parsed(args[1:])
+    if command[:2] == ["sh", "-c"] and command[3:5] == ["sh", "scripts/spec-drift.py"]:
+        # The read on a copy (C25.16) runs as the read on /work: python and what follows sh.
+        command = ["python", *command[4:]]
     if matched is None and (
         command[:1] == ["git"] or command[:2] == ["python", "scripts/spec-drift.py"]
     ):

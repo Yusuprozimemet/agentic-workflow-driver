@@ -196,11 +196,15 @@ def last(text):
     return lines[-1] if lines else ""
 
 
-def python_runs(folder):
-    # The boxed runs whose command after the image starts with python.
+def drift_runs(folder):
+    # The boxed runs of spec-drift.py: after the image, sh -c and a script that runs it (C25.16).
     runs = docker_box_runs(folder)
     return sum(
-        1 for args in runs if "img:1" in args and args[args.index("img:1") + 1 :][:1] == ["python"]
+        1
+        for args in runs
+        if "img:1" in args
+        and args[args.index("img:1") + 1 :][:2] == ["sh", "-c"]
+        and "scripts/spec-drift.py" in args[args.index("img:1") + 1 :]
     )
 
 
@@ -362,10 +366,10 @@ class BoxGitTest(unittest.TestCase):
         return root, project
 
     def checked_first(self, root, folder, code, err):
-        # (stderr is box_line's line alone, exit code, spec-drift's lines, python runs in the box);
+        # (stderr is box_line's line alone, exit code, spec-drift's lines, its runs in the box);
         # stderr as a boolean keeps the failure line short enough that unittest does not cut it.
         drift = "\n".join(line for line in planted(root) if line.startswith("spec-drift "))
-        return err.splitlines() == [DOWN_LINE], code, drift, python_runs(folder)
+        return err.splitlines() == [DOWN_LINE], code, drift, drift_runs(folder)
 
     def test_box_checked_first(self):
         # C21.8: boxed, with Docker down, --once and a dry run refuse with box_line's line alone, and

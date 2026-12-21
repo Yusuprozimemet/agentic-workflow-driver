@@ -44,8 +44,12 @@ with (_Path(__file__).resolve().parent / "where.jsonl").open("ab") as _where:
     _line = {"cwd": _os.getcwd(), "repo": _os.environ.get("GH_REPO")}
     _where.write(_json.dumps(_line).encode("utf-8") + b"\\n")
 """
+# C25.16's read on a copy: the project is mounted read-only, so the script runs on a copy of it.
 COMMAND = [
-    "python",
+    "sh",
+    "-c",
+    'cp -a /work /tmp/w && cd /tmp/w && exec python "$@"',
+    "sh",
     "scripts/spec-drift.py",
     "--out",
     "/out/spec-drift.json",
@@ -118,8 +122,9 @@ class BoxDriftTest(unittest.TestCase):
         return Path(root)
 
     def test_spec_drift_in_the_box(self):
-        # C21.4: boxed, run_drift runs spec-drift.py in the session's image, the project at /work
-        # and the temporary folder at /out, and keeps today's lines for an exit and for no JSON.
+        # C21.4, as C25.16 replaces it: boxed, run_drift runs spec-drift.py in the session's image,
+        # on a copy of the project mounted read-only at /work, the temporary folder at /out, and
+        # keeps today's lines for an exit and for no JSON.
         boxgit = importlib.import_module("driver.boxgit")
         preflight = importlib.import_module("driver.preflight")
         root = self.scratch()
@@ -133,21 +138,23 @@ class BoxDriftTest(unittest.TestCase):
         touch(project)
         with boxgit.held(docker, "img:1", str(secrets), str(project), str(root / "home")):
             drift, reason = preflight.run_drift(project)
-            # Read before the two later runs, which are boxed python runs too.
+            # Read before the two later runs, which are boxed sh runs too.
             python = [
                 args
                 for args in docker_box_runs(root / "docker")
-                if "img:1" in args and args[args.index("img:1") + 1 :][:1] == ["python"]
+                if "img:1" in args and args[args.index("img:1") + 1 :][:1] == ["sh"]
             ]
             script.write_bytes(b"import sys\nsys.exit(3)\n")
             _, exit_3 = preflight.run_drift(project)
             script.write_bytes(b"pass\n")
             _, no_json = preflight.run_drift(project)
-        after, targets, work = False, [], False
+        after, targets, work, readonly = False, [], False, False
         if python:
             after = python[0][python[0].index("img:1") + 1 :]
             targets = [target for target, _ in mounts(python[0])]
             work = any(t == "/work" and same(s) == same(project) for t, s in mounts(python[0]))
+            texts = [arg for arg in python[0] if ",target=/work" in arg]
+            readonly = len(texts) == 1 and texts[0].endswith(",target=/work,readonly")
 
         self.assertEqual(
             (
@@ -155,13 +162,14 @@ class BoxDriftTest(unittest.TestCase):
                 drift == drift_of(DASHED),
                 len(python),
                 after == COMMAND,
-                targets,
+                targets == ["/work", "/out"],
                 work,
+                readonly,
                 [line for line in planted(root) if line.startswith("spec-drift ")],
                 exit_3 == "cannot read the project: scripts/spec-drift.py exited 3",
                 no_json == "cannot read the project: scripts/spec-drift.py wrote no JSON",
             ),
-            (None, True, 1, True, ["/work", "/out"], True, ["spec-drift box"], True, True),
+            (None, True, 1, True, True, True, True, ["spec-drift box"], True, True),
         )
 
     def halt(self, root):
