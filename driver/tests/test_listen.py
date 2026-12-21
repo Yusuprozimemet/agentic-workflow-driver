@@ -33,6 +33,7 @@ from driver.tests.test_github import fake_gh, read_bodies
 from driver.tests.test_on import OnCase
 from driver.tests.test_once import write_config
 from driver.tests.test_review_loop import same
+from driver.tests.test_status import T1, encode, end, start
 from driver.tests.test_telegram_steer import mirrored, named
 from driver.tests.test_telegram_stop import (
     CHAT,
@@ -371,21 +372,43 @@ class ListenTest(OnCase, unittest.TestCase):
         )
 
     def test_commands_while_off(self):
-        # C24.15: /status, /note, /merge and /stop in one read, each one switch-log line.
+        # C24.15: /status, /note, /merge and /stop in one read, each one switch-log line. C25.13: with
+        # seven ended steps in the run log, /status is the header and the last five, /status all the
+        # whole report.
         listen = importlib.import_module("driver.listen")
         fake = self.case(
             "commands",
             [
                 update(1, CHAT, "/status", FUTURE),
-                update(2, CHAT, "/note xq-note-7", FUTURE),
-                update(3, CHAT, "/merge", FUTURE),
-                update(4, CHAT, "/stop", FUTURE),
+                update(2, CHAT, "/status all", FUTURE),
+                update(3, CHAT, "/note xq-note-7", FUTURE),
+                update(4, CHAT, "/merge", FUTURE),
+                update(5, CHAT, "/stop", FUTURE),
             ],
         )
+        seven = []
+        for n in range(1, 8):
+            seven += [start(f"s-{n}", f"Day 07 Track {n}", T1), end(f"s-{n}", "done", 0.5, 0)]
+        Path(self.state, "run.jsonl").write_bytes(b"".join(encode(record) for record in seven))
         config, _ = load_config(self.args.config)
         lines = status.report_lines(config["project"], self.args.gh, self.state, level=1)[0]
+        # The short answer built by hand: status.short is not called here (C25.13's red).
+        self.assertIn("steps:", lines)
+        i = lines.index("steps:")
+        steps = [line for line in lines[i + 1 :] if line.startswith("  ")]
+        short = [
+            *lines[:i],
+            "steps: the last 5 of 7",
+            *steps[-5:],
+            "/status all sends the full list",
+        ]
         code = self.listen(listen)
-        names = {"\n".join(lines): "status", NO_RUN: "no run", STOPPED: "stopped"}
+        names = {
+            "\n".join(short): "status",
+            "\n".join(lines): "status all",
+            NO_RUN: "no run",
+            STOPPED: "stopped",
+        }
         logged = self.telegram_lines()
         held = (Path(self.state) / "switches.jsonl").read_bytes() if logged else b""
         same(
@@ -399,9 +422,10 @@ class ListenTest(OnCase, unittest.TestCase):
             },
             {
                 "code": 0,
-                "answers": ["status", "no run", "no run", "stopped"],
+                "answers": ["status", "status all", "no run", "no run", "stopped"],
                 "halt": "Telegram /stop",
                 "log": [
+                    ("/status", lines[0]),
                     ("/status", lines[0]),
                     ("/note", "no run"),
                     ("/merge", "no run"),

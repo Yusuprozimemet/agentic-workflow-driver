@@ -117,6 +117,7 @@ def act(args, home, project, config, conf, since, items):
     starting = False
     for kind, item in items:
         try:
+            pieces = None
             if kind == "button":
                 action, number, query_id = item
                 command = f"{action}:{number}"
@@ -135,7 +136,7 @@ def act(args, home, project, config, conf, since, items):
                 if refused:
                     print(f"telegram: no press answer: {refused}", flush=True)
             else:
-                command, date, _ = item
+                command, date, rest = item
                 if date < since:
                     continue
                 if command == "/on":
@@ -152,7 +153,12 @@ def act(args, home, project, config, conf, since, items):
                 elif command == "/status":
                     level = config.get("level", 1)
                     lines = status.report_lines(project, args.gh, args.state, level=level)[0]
-                    text = "\n".join(lines)
+                    # The header and the last steps; /status all sends every line, cut at line ends.
+                    if rest == "all":
+                        text = "\n".join(lines)
+                        pieces = telegram.parts(text)
+                    else:
+                        text = "\n".join(status.short(lines))
                 elif command in ("/quiet", "/watch"):
                     # No run's issue to mirror on: the switch log's line is the record.
                     state = args.state
@@ -162,7 +168,11 @@ def act(args, home, project, config, conf, since, items):
                     text = NO_RUN
                 else:
                     text = OTHER
-            failed = telegram.answer(conf, text)
+            if pieces is None:
+                failed = telegram.answer(conf, text)
+            else:
+                reasons = [telegram.answer(conf, piece) for piece in pieces]
+                failed = next((reason for reason in reasons if reason is not None), None)
             switchlog.append(args.state, "telegram", command=command, outcome=text.split("\n")[0])
         except Exception as exc:  # noqa: BLE001 - an answer that fails never stops the listener
             failed = type(exc).__name__

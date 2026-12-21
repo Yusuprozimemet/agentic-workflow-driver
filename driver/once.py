@@ -192,8 +192,10 @@ def bot_stop(args, project, number, *, record=None):
         return None
     for kind, item in items:
         try:
+            pieces = None
             if kind == "button":
                 action, pressed_number, query_id = item
+                word = f"{action}:{pressed_number}"
                 text = press_answer(args, project, action, pressed_number)
                 # The press's answer only stops the phone's spinner and is refused once the press
                 # is old, so the message below is the answer that counts (D24.23).
@@ -205,10 +207,19 @@ def bot_stop(args, project, number, *, record=None):
                 if date < started:
                     text = "dropped: sent before this run started"
                 elif word == "/stop":
+                    # Its switch-log line comes after the halt's, from halted_answer.
                     return date
                 else:
                     text = command_answer(args, project, number, word, date, rest, record=record)
-            failed = telegram.answer(conf, text)
+                    if word == "/status" and rest == "all":
+                        pieces = telegram.parts(text)
+            if pieces is None:
+                failed = telegram.answer(conf, text)
+            else:
+                reasons = [telegram.answer(conf, piece) for piece in pieces]
+                failed = next((reason for reason in reasons if reason is not None), None)
+            # The command's word only: a /note's text stays on the run's issue.
+            switchlog.append(args.state, "telegram", command=word, outcome=text.split("\n")[0])
         except Exception as exc:  # noqa: BLE001 - an answer that fails never stops the run
             failed = type(exc).__name__
         if failed:
@@ -223,7 +234,12 @@ def command_answer(args, project, number, word, date, rest, *, record=None):
     if word == "/status":
         level = getattr(args, "status_level", 1)
         lines, _, _, _ = status.report_lines(project, args.gh, args.state, level=level)
-        note = mirror(args, project, number, date, "/status", "answered")
+        # A phone shows the header and the last steps; /status all sends every line (N62).
+        if rest == "all":
+            note = mirror(args, project, number, date, "/status all", "answered")
+        else:
+            lines = status.short(lines)
+            note = mirror(args, project, number, date, "/status", "answered")
         return "\n".join(lines) + note
     if word == "/note":
         if rest == "":
@@ -306,9 +322,13 @@ def mirror(args, project, number, date, command="/stop", outcome="halted"):
 def halted_answer(args, project, number, date):
     # The mirror first, so that the answer can say whether it was made.
     note = mirror(args, project, number, date)
-    reason = telegram.answer(args.telegram, "halted: Telegram /stop" + note)
+    text = "halted: Telegram /stop" + note
+    reason = telegram.answer(args.telegram, text)
     if reason:
         print(f"halt: no answer in Telegram: {reason}", flush=True)
+    # Every caller has written the halt file and its switch-log line first, so the /stop's line
+    # follows the halt's; it is written whether the answer was sent or not.
+    switchlog.append(args.state, "telegram", command="/stop", outcome=text.split("\n")[0])
 
 
 def first_stop(args, project):

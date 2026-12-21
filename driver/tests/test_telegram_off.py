@@ -1,9 +1,9 @@
 """No bot, no change (Day 23, C23.9): with no telegram key in driver.json, a boxed --once run whose
 session lasts several polls and an `on` run of one step through its waits make the gh and docker
 calls they made before the bot was read, the fake server of tests/fake_telegram.py gets no request,
-and the state folder holds no telegram-offset. Both run in-process, with driver.telegram.read pointed
-at the fake server whatever conf it is given: a read site that reads with no conf reaches it. The
-call lists are normalised so that the number of polls does not change them."""
+and the state folder holds no telegram-offset. Both run in-process, with driver.telegram.read_each
+pointed at the fake server whatever conf it is given: a read site that reads with no conf reaches
+it. The call lists are normalised so that the number of polls does not change them."""
 
 import importlib
 import os
@@ -69,20 +69,21 @@ class TelegramOffTest(OnCase, unittest.TestCase):
     hidden = box_session.BoxSessionTest.hidden
 
     def unread(self, command):
-        # The run with a fake server holding a /stop that no driver.json names, and driver.telegram.read
-        # pointed at it; returns (requests, offset file, gh calls, docker calls).
+        # The run with a fake server holding a /stop that no driver.json names, and
+        # driver.telegram.read_each pointed at it; returns (requests, offset file, gh calls, docker
+        # calls).
         telegram = importlib.import_module("driver.telegram")
         fake = FakeTelegram([update(10, 42, "/stop", {"after_started": 1})], state=str(self.state))
         fake.start()
         self.addCleanup(fake.stop)
         conf = {"token": "123:secret", "chat_id": 42, "api": fake.api}
-        real = telegram.read
+        real = telegram.read_each
 
-        def pointed(state, _conf, since):
-            return real(state, conf, since)
+        def pointed(state, _conf, since, timeout=0, unless=None):
+            return real(state, conf, since, timeout, unless)
 
         with (
-            mock.patch.object(telegram, "read", pointed),
+            mock.patch.object(telegram, "read_each", pointed),
             mock.patch("uuid.uuid4", return_value=uuid.UUID(box_session.U)),
             mock.patch.object(os, "killpg", create=True),
         ):

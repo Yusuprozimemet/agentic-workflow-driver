@@ -134,10 +134,19 @@ class StopLeavesTest(unittest.TestCase):
         text = Path(state, "switches.jsonl").read_bytes().decode("utf-8")
         halts = [json.loads(line) for line in text.splitlines()]
         named = [
-            (h.get("event"), h.get("why"), "<uuid>" if h.get("session") == session else "<another>")
+            (h.get("event"), h.get("command"), h.get("outcome"))
+            if h.get("event") == "telegram"
+            else (
+                h.get("event"),
+                h.get("why"),
+                "<uuid>" if h.get("session") == session else "<another>",
+            )
             for h in halts
         ]
-        self.assertEqual(named, [("halt", "Telegram /stop", "<uuid>")])
+        self.assertEqual(
+            named,
+            [("halt", "Telegram /stop", "<uuid>"), ("telegram", "/stop", "halted: Telegram /stop")],
+        )
         # The next start names no open session, and status prints the stop's outcome for the step.
         self.assertEqual(runlog.open_session(str(state), "day-01/track-a"), (None, None))
         gh = flags[flags.index("--gh") + 1]
