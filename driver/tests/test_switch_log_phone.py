@@ -5,6 +5,7 @@ The --once harness is that of tests/test_stop_leaves.py: the fake server is buil
 handed out only once the session runs. No compared value holds a path, a pid or a session's id."""
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -26,6 +27,29 @@ from driver.tests.test_telegram_stop import CHAT, bot_file, name_bot, sent
 
 DROPPED = "dropped: sent before this run started"
 HALTED = "halted: Telegram /stop"
+# Each command's answer's first line, the run's issue and the park's number as #N, a /status's
+# first line (the mode, which the run decides) as <status>.
+OUTCOMES = [
+    DROPPED,
+    "<status>",
+    "<status>",
+    "noted on #N",
+    "quiet: no progress messages until /watch; parks and halts still come",
+    "watch: progress messages are on",
+    "a run is going: #N",
+    "this driver takes /status, /stop, /note, /merge and /on",
+    "no pull request waits for your merge",
+    "#N is not an open park",
+    HALTED,
+]
+
+
+def outcome(record, firsts):
+    # The outcome as OUTCOMES writes it; a /status's is <status> only when the bot sent that line.
+    text = str(record.get("outcome"))
+    if record.get("command") == "/status" and text.startswith("mode: ") and text in firsts:
+        return "<status>"
+    return re.sub(r"#[0-9]+", "#N", text)
 
 
 class SwitchLogPhoneTest(OnCase, unittest.TestCase):
@@ -82,9 +106,7 @@ class SwitchLogPhoneTest(OnCase, unittest.TestCase):
             {
                 "lines": pairs,
                 "stamped": all(isinstance(r.get("at"), str) for r in logged),
-                "answers' first lines": all(r.get("outcome") in firsts for r in logged),
-                "first": logged[0].get("outcome") if logged else None,
-                "last": logged[-1].get("outcome") if logged else None,
+                "outcomes": [outcome(r, firsts) for r in logged],
                 "note's text": b"x y" in raw,
             },
             {
@@ -103,9 +125,7 @@ class SwitchLogPhoneTest(OnCase, unittest.TestCase):
                     ("telegram", "/stop"),
                 ],
                 "stamped": True,
-                "answers' first lines": True,
-                "first": DROPPED,
-                "last": HALTED,
+                "outcomes": OUTCOMES,
                 "note's text": False,
             },
         )
