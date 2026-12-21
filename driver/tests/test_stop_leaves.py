@@ -292,7 +292,7 @@ class StopLeavesTest(unittest.TestCase):
                 code, lines, _, folder, fake, _ = self.parked(setup)
                 number, body = self.park(folder)
                 self.assertEqual((code, lines[-1:], body), (1, [line], True))
-                self.assertEqual(issue_bodies(folder, number), [])
+                self.assertEqual(len(issue_bodies(folder, number)), 0, "comments on the park")
                 self.assertEqual([m.get("text") for m in sent(fake)], [f"{line}\n#{number}"])
 
         with self.subTest("comment fails"):
