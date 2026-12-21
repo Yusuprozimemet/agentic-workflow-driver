@@ -434,6 +434,8 @@ def _found_nothing(records):
 
 def _audits(records):
     # P37 (C17.8): the phase-end audits and their verdicts, from the audit sessions' end lines; no line at 0.
+    # An audit a stop ended has the stop's `halt: ` line as its end and gave no verdict: it counts
+    # nowhere (C25.9).
     audits = [
         r.get("session")
         for r in records
@@ -444,7 +446,9 @@ def _audits(records):
         if isinstance(r.get("outcome"), str) and "verdict: " in r["outcome"]
         else None
         for r in records
-        if r.get("event") == "end" and r.get("session") in audits
+        if r.get("event") == "end"
+        and r.get("session") in audits
+        and not (isinstance(r.get("outcome"), str) and r["outcome"].startswith("halt: "))
     ]
     if not verdicts:
         return []

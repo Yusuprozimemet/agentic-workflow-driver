@@ -1,6 +1,6 @@
 """The driver's switch log (<state>/switches.jsonl): a STOP during a session names the session in a halt
 line, `run-steps.py halt` and `clear` write their lines, and `on` then `off` write theirs. The run log
-keeps its own lines (start, pid) and gets none of these."""
+keeps its own lines (start, pid, and the end the stop writes) and gets none of these."""
 
 import json
 import os
@@ -46,10 +46,14 @@ class SwitchLogTest(unittest.TestCase):
             json.loads(line)
             for line in Path(run["state"], "run.jsonl").read_bytes().decode("utf-8").splitlines()
         ]
-        self.assertEqual([record.get("event") for record in log], ["start", "pid"])
+        self.assertEqual([record.get("event") for record in log], ["start", "pid", "end"])
         session = next(
             (record.get("session") for record in log if record.get("event") == "start"), None
         )
+        # The stop writes the session's end line (C25.9): its session compared, not shown.
+        end = [log[-1].get(key) for key in ("outcome", "cost_usd", "denials")]
+        same_session = log[-1].get("session") == session
+        self.assertEqual((same_session, end), (True, [test_once_stop.STOPPED, None, 0]))
         lines = switches(run["state"])
         self.assertEqual(len(lines), 1)
         # The run's session is shown as a fixed word, so that a failure's report holds no uuid.

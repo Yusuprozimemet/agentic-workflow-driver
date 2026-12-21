@@ -28,6 +28,7 @@ from driver.tests.test_halt import stop
 from driver.tests.test_once import STEP_PR, driver_copy
 from driver.tests.test_once_halt import SESSION, close_pipes, kill_left_over
 from driver.tests.test_once_parks import phase_drift
+from driver.tests.test_once_stop import STOPPED
 from driver.tests.test_review_loop import UNTRACKED, same, value_of
 from driver.tests.test_status import T1, T2, T3, encode, end, start
 
@@ -342,7 +343,8 @@ class PhaseAuditTest(unittest.TestCase):
             )
 
         stopped = self.stop_during_audit()
-        same(self, stopped, (1 if os.name == "nt" else -9, False, False, True))
+        # The stopped audit's session has its end line, the stop's own (C25.9).
+        same(self, stopped, (1 if os.name == "nt" else -9, False, True, True, STOPPED))
 
         none = self.once("no_brief", reply(REPORT), brief=False)
         starts = [r for r in self.records(none) if r["event"] == "start"]
@@ -390,13 +392,14 @@ class PhaseAuditTest(unittest.TestCase):
             self.fail("the driver did not end within 30 s")
         start = self.audit_start(case)
         session = start["session"] if start else None
-        ended = any(r["event"] == "end" and r["session"] == session for r in self.records(case))
+        ends = [r for r in self.records(case) if r["event"] == "end" and r["session"] == session]
+        ended = bool(ends)
         switches = case["state"] / "switches.jsonl"
         lines = switches.read_bytes().decode("utf-8").splitlines() if switches.exists() else []
         halts = [json.loads(line) for line in lines if json.loads(line)["event"] == "halt"]
         named = bool(halts) and session is not None and halts[-1].get("session") == session
         parked = any("parked" in i["labels"] for i in self.gh_issues(case))
-        return (driver.returncode, parked, ended, named)
+        return (driver.returncode, parked, ended, named, ends[-1].get("outcome") if ends else None)
 
 
 class PhaseAuditStatusTest(unittest.TestCase):
