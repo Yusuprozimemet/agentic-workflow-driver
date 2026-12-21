@@ -717,15 +717,15 @@ def steps(args, home, project, read_facts, config):
         # Once more before a session (C25.7): the project's read above takes minutes, and nothing
         # read the bot or the STOP issues since the top of the loop. With no record yet (the
         # run's first pass), the bot alone: read_switches needs the run's issue.
-        if record is not None:
-            line, code, _ = read_switches(args, project, record)
-            if line:
-                return end(line, code)
-        else:
+        if record is None:
             line = once.first_stop(args, project)
             if line:
                 once.say(line, 1)
                 return 1
+        else:
+            line, code, _ = read_switches(args, project, record)
+            if line:
+                return end(line, code)
         step = once.ready(args, project, read_facts, drift, "container_image" in config)
         open_list = step.open_list
         if step.drift is not None and step.drift is not drift:
