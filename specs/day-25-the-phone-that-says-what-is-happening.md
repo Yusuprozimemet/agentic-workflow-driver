@@ -360,7 +360,7 @@ to carry an `Oversized:` line.
 Tick each box in the closing PR once its evidence is in it; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
 
-- [ ] C25.1 **new** — A step is told from its start to its merge. `on` at level 1 with a bot,
+- [x] C25.1 **new** — A step is told from its start to its merge. `on` at level 1 with a bot,
       on fakes: one step whose session opens #5, its checks green, the reviewer with no
       blocker, the maintainer's merge seen at GitHub. The fake server's `sendMessage` texts
       are, in order, `started: <step>\n/status shows it; /stop halts`, `opened: #5\nnothing to
@@ -370,7 +370,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `telegram` key. Red today: `ModuleNotFoundError: No module named 'driver.notify'`.
       Test: `NotifyTest.test_a_step_told` (`driver/tests/test_notify.py`).
       Plan: N59 "The driver sends a short message for each event that changes what the maintainer can do"
-- [ ] C25.2 **new** — The other events are told. Checks red once: `checks red: #5, fix round 1
+      Evidence: `NotifyTest.test_a_step_told` passes on `main` at `0743a469`; it landed in #404 (`419ff9cc`), seen red there on `main`'s code: `FAILED (errors=8)`, each `ModuleNotFoundError: No module named 'driver.notify'`.
+      broken: C25.1 ready told at every poll → AssertionError: C25.1: differs: texts, told
+- [x] C25.2 **new** — The other events are told. Checks red once: `checks red: #5, fix round 1
       of 2\nnothing to send yet`, after `opened: #5` and before `ready:`. A reviewer with two
       blockers: `review: #5, blockers 2, fix round 1 of 2\nnothing to send yet`. A merge made
       by `/merge`: its answer `merged #5 at <sha7>` and no `merged: #5`. A `STOP` issue #9
@@ -384,7 +386,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `NotifyTest.test_merge_by_telegram_told_once`, `NotifyTest.test_stop_issue_told`,
       `NotifyTest.test_day_done_told`.
       Plan: N59 "a reviewer blocker with its fix round, checks red, merged, a park, a halt, the Day done"
-- [ ] C25.3 **new** — A message that fails stops nothing, nothing is decided from one, and the
+      Evidence: `NotifyTest`'s four tests named pass on `main` at `0743a469`, landed in #404 (`419ff9cc`), seen red there with C25.1's (`ModuleNotFoundError`).
+      broken: C25.2 done told after a red evidence run → AssertionError: C25.2: differs: red evidence
+- [x] C25.3 **new** — A message that fails stops nothing, nothing is decided from one, and the
       mute leaves parks and halts. C25.1's run on a fake server that answers every
       `sendMessage` with an error: the exit, the last stdout line and the run log's events are
       those of the run with no `telegram` key; stdout holds four lines starting `telegram: no
@@ -399,7 +403,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `NotifyTest.test_a_failing_bot_stops_nothing`, `NotifyTest.test_tell_returns_nothing`,
       `NotifyTest.test_parks_and_halts_come_when_quiet`.
       Plan: N59 "a message that fails stops nothing, and nothing is decided from one"
-- [ ] C25.4 **hold** — With `<state>/quiet` there, a run sends what Day 24's sent: the Telegram
+      Evidence: `NotifyTest`'s three tests named pass on `main` at `0743a469`, landed in #404 (`419ff9cc`), seen red there with C25.1's (`ModuleNotFoundError`).
+      broken: C25.3 quiet mutes nothing → AssertionError: C25.3: differs: park, texts, told
+- [x] C25.4 **hold** — With `<state>/quiet` there, a run sends what Day 24's sent: the Telegram
       tests of Days 23 and 24 pass (`driver/tests/test_telegram*.py`, `test_listen.py`,
       `test_trial_twenty_four.py`) with every assertion they have at `cba0bea`. From Track A1
       the 14 that fail with messages on (In scope, Track A1) hold the file in their set-up;
@@ -408,7 +414,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       edited.
       Replaces: C24.6 — was: "Day 23's Telegram tests pass, unedited but for C24.4's (`test_old_foreign_and_other_text`) and C24.17's (`PlanSwitchesTest` ...) in `test_telegram_status.py`".
       Plan: none — keeps Days 23 and 24's criteria in force under the new messages; it serves no commitment of its own
-- [ ] C25.5 **new** — `still running` after 20 minutes with no message, then every 20.
+      Evidence: `driver/tests/test_telegram*.py`, `test_listen.py` and `test_trial_twenty_four.py` pass on `main` at `0743a469`; #404 names the 14 tests it gave `<state>/quiet` in their set-up, #411 moved `test_telegram_off.py`'s patch and edited `test_commands_while_off` (C25.13). Broken once (below).
+      broken: C25.4 quiet mutes nothing, Day 23-24 tests → AssertionError: differs: 3
+- [x] C25.5 **new** — `still running` after 20 minutes with no message, then every 20.
       `notify.STILL_SECONDS == 1200`. After `tell` sent `started: Day 01 Track A: C01.1` at
       time `t`: `notify.still(args, now=t + 1199)` sends nothing; `now=t + 1200` sends `still
       running: 20m since "started: Day 01 Track A: C01.1"`; `now=t + 2399` nothing; `now=t +
@@ -425,7 +433,14 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `StillRunningTest.test_every_twenty_minutes`, `StillRunningTest.test_in_a_session_and_in_a_wait`,
       `StillRunningTest.test_limit_wait_told` (`driver/tests/test_notify_still.py`).
       Plan: N59 "after 20 minutes with no message it sends"
-- [ ] C25.6 **new** — `/quiet` mutes the progress messages and `/watch` turns them back on.
+      Evidence: `StillRunningTest`'s three tests pass on `main` at `0743a469`, landed in #405 (`aa0df14c`); seen red there on A1's code, each alone with `seen-red.py`: `AttributeError: module 'driver.notify' has no attribute 'still'` (two) and `AssertionError: C25.5: differs: waiting told`. `still` sends through a private `_send`, not `tell` (#405, a departure below).
+      broken: C25.5 still counted from the quoted text only → AssertionError: C25.5: differs: texts
+      broken: C25.5 the usage limit's wait not told → AssertionError: C25.5: differs: waiting told
+      broken: C25.5 still not called in wait_pr → AssertionError: C25.5: differs: in the wait
+      broken: C25.5 still not called at a session's poll → AssertionError: C25.5: differs: in the session
+      broken: C25.5 still not called in poll → AssertionError: C25.5: differs: poll
+      broken: C25.5 still not called in the usage limit's wait → AssertionError: C25.5: differs: wait_limit
+- [x] C25.6 **new** — `/quiet` mutes the progress messages and `/watch` turns them back on.
       During a session of a run with a bot: `/quiet` is answered `quiet: no progress messages
       until /watch; parks and halts still come`, `<state>/quiet` exists, and the run's issue
       has the comment ``Telegram `/quiet` from the maintainer, sent <date>: quiet``; a second
@@ -440,7 +455,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `QuietTest.test_quiet_then_watch_during_a_run`, `QuietTest.test_quiet_while_off`
       (`driver/tests/test_notify_quiet.py`).
       Plan: N59 "`/quiet` mutes them and `/watch` turns them back on"
-- [ ] C25.7 **new** — A stop waiting when a step is about to start halts with no session.
+      Evidence: `QuietTest.test_quiet_then_watch_during_a_run` and `QuietTest.test_quiet_while_off` pass on `main` at `0743a469`, landed in #405 (`aa0df14c`), seen red there: `AssertionError: C25.6: differs: ...` (each answered with the line for other text). Track L sent `/quiet` then `/watch` from the phone (`docs/trial/switches-25.jsonl`).
+      broken: C25.6 /quiet writes no file → AssertionError: C25.6: differs: file, run started told, run told
+      broken: C25.6 /watch leaves the file → AssertionError: C25.6: differs: file
+- [x] C25.7 **new** — A stop waiting when a step is about to start halts with no session.
       `on` with a bot, on fakes: step 1's pull request merges, and the fake server holds a
       `/stop` back until the project's `spec-drift.py` has been read for step 2. The run log
       has no `start` line for step 2; `<state>/halt` holds `Telegram /stop`; the answer
@@ -462,7 +480,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `BeforeStartTest.test_stop_before_the_first_step`, `BeforeStartTest.test_stop_before_once`,
       `BeforeStartTest.test_stop_before_the_audit` (`driver/tests/test_before_start.py`).
       Plan: N60 "a `/stop` found there halts with no session started and is answered at once"; N54 "`/stop` halts as a `STOP` issue does"
-- [ ] C25.8 **new** — The usage limit's wait reads the bot and the `STOP` issues.
+      Evidence: `BeforeStartTest`'s five tests pass on `main` at `0743a469`, landed in #408 (`5dc1c219`), seen red there, each alone with `seen-red.py`: `AssertionError: differs: ...` on each.
+      broken: C25.7 no read before ready with a record → AssertionError: differs: 5, 6
+      broken: C25.7 no bot read on a run's first pass → AssertionError: differs: 0, 2, 3, 4, 5
+      broken: C25.7 --once reads no bot before its step → AssertionError: differs: 0, 2, 3, 4, 5
+- [x] C25.8 **new** — The usage limit's wait reads the bot and the `STOP` issues.
       `once.wait_limit` with `--poll 0.2`, a reset 5 s ahead, the project and the run's issue:
       with a `/stop` waiting it returns within 2 s `halt: Telegram /stop during the wait for
       the usage limit (session `<uuid>`)`, `<state>/halt` holds `Telegram /stop`, the switch
@@ -474,7 +496,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: `LimitWaitTest.test_stop_in_the_wait`, `LimitWaitTest.test_stop_issue_in_the_wait`,
       `LimitWaitTest.test_no_stop_waits_out` (`driver/tests/test_limit_wait.py`).
       Plan: N60 "the wait for the usage limit included"; N54 "`/stop` halts as a `STOP` issue does"
-- [ ] C25.9 **new** — A session the driver stops has its end line, written before the kill.
+      Evidence: `LimitWaitTest`'s three tests pass on `main` at `0743a469`, landed in #408 (`5dc1c219`), seen red there: `TypeError: wait_limit() takes 3 positional arguments but 5 were given`.
+      broken: C25.8 the limit wait reads no bot → AssertionError: differs: 0, 1, 2, 3, 4, 5
+      broken: C25.8 the limit wait reads no STOP issue → AssertionError: differs: 0, 1, 2, 3, 4
+- [x] C25.9 **new** — A session the driver stops has its end line, written before the kill.
       `OnceStopTest`'s set-up (a `STOP` issue #9 added once the fake session's pids are
       written): the run log's events are `["start", "pid", "end"]`; the `end` line's session
       is the `start` line's, its outcome `halt: the STOP issue #9 is open; the session is
@@ -501,7 +526,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Replaces: S-switch-log.1 — was: "The run log still holds `start`, `pid` only."
       Replaces: C17.7 — was: "a `STOP` during it halts with no park issue, the audit session has no end line".
       Plan: N61 "the driver writes the end line of any session it kills itself"; N54 "`/stop` halts as a `STOP` issue does"
-- [ ] C25.10 **new** — After a stop the next start parks once, and the park names the branch
+      Evidence: The nine tests named pass on `main` at `0743a469`; landed in #409 (`76949412`), seen red there on a worktree of `main`: `AssertionError: Lists differ: ['start', 'pid'] != ['start', 'pid', 'end']`. `StopLeavesTest.test_telegram_stop_writes_the_end` had one assertion edited in #411 for C25.14's line after the halt (a departure below). Track L's killed session has its `end` line, `halt: Telegram /stop; the session is stopped` (`docs/trial/run-25.jsonl`).
+      broken: C25.9 a stopped session gets no end line → AssertionError: Lists differ: ['start', 'pid'] != ['start', 'pid', 'end']
+      broken: C25.9 a stopped audit counted → AssertionError: Tuples differ: (False, True) != (True, True)
+- [x] C25.10 **new** — After a stop the next start parks once, and the park names the branch
       and its command. A planted project left as C25.9's stop leaves it: checked out on
       `day-01/track-b-x`, a local branch of the step with no commit of its own, not on the
       remote, the tree clean, the run log ending with C25.9's `end` line, no halt file.
@@ -523,7 +551,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `StopLeavesTest.test_no_command_when_work_is_there`.
       Plan: N61 "a branch of the step with no commit of its own still parks, and that park names the branch and the one command that removes it";
       P48 "never `reset`, a checkout of a path, `clean`, `stash`, `branch -D`, a forced push or the deletion of a branch"
-- [ ] C25.11 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
+      Evidence: `StopLeavesTest`'s three tests named and `ParkBodyTest.test_branch_of_the_step`, unedited, pass on `main` at `0743a469`; landed in #409 (`76949412`), seen red there: `AssertionError` (the park's issue has no comment); `test_no_command_when_work_is_there` is red on `main` only in its `"comment fails"` sub-test, its other four cases being the park as today.
+      broken: C25.10 the park names no command → AssertionError: differs: 3
+      broken: C25.10 a branch on the remote named → AssertionError: 1 != 0 : comments on the park
+- [x] C25.11 **hold** — These files stay unchanged since `7cf5924`: `driver/__init__.py`,
       `driver/decide.py`, `driver/home.py`, `driver/settings.py`, `driver/tests/test_once.py`,
       `driver/tests/test_status.py`, `driver/tests/test_status_trial.py`,
       `driver/tests/test_trial_record.py`, `driver/tests/test_trial_ten.py`,
@@ -536,7 +567,11 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Test: Verify's first, third and fourth lines, each a `git diff`, and its second and fifth lines.
       Replaces: C22.22 — was: the same files, and `driver/tests/test_once_stop.py`, unchanged since `7cf5924`.
       Plan: none — a freeze keeps other Days' criteria in force; it serves no commitment of its own
-- [ ] C25.12 **new** — `/status` on Telegram is the header and the last 5 steps, and `/status
+      Evidence: Verify's first to fifth lines pass on this branch (base `main` at `0743a469`); its breaks were recorded in the spec-change PR #403 (`ebea1dc4`) and replayed since. C22.22's break retired, pinned at `5dc1c21` (#409).
+      broken: C25.11 a frozen driver file changed → +"""The driver: reads a project's state and decides its step (plan.md)."""
+      broken: C25.11 a frozen test file changed → +    unittest.main()  #
+      broken: C25.11 a second line of test_once_stop.py changed → no output
+- [x] C25.12 **new** — `/status` on Telegram is the header and the last 5 steps, and `/status
       all` the whole list. With a run log of seven ended steps and a session running:
       `status.short(lines)` of `report_lines`' lines is the lines before `steps:`, then `steps:
       the last 5 of 8`, the last five step lines and `/status all sends the full list`; with
@@ -558,7 +593,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `TelegramStatusTest.test_status_answered_during_a_session`.
       Replaces: C23.14 — was: "A `/status` during a session is answered with the lines `status.report_lines` returns, joined by newlines".
       Plan: N62 "`/status` sends the header lines and the last 5 steps"
-- [ ] C25.13 **new** — The listener's commands while the driver is off: `/status` is answered
+      Evidence: `ShortStatusTest`'s three tests and `TelegramStatusTest.test_status_answered_during_a_session` pass on `main` at `0743a469`; landed in #411 (`d968df52`), seen red there: `AttributeError: module 'driver.status' has no attribute 'short'`.
+      broken: C25.12 /status sends every step → AssertionError: differs: eight
+      broken: C25.12 /status all sent as one cut message → AssertionError: differs: line ends, lines, messages
+- [x] C25.13 **new** — The listener's commands while the driver is off: `/status` is answered
       with `status.short`'s lines and `/status all` with every line of `report_lines`; `/stop`
       writes the halt file with `Telegram /stop` and is answered `halted: nothing starts until
       clear at the PC`; `/note x` and `/merge` are answered `no run is going`; each is one
@@ -568,7 +606,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Replaces: C24.15 — was: "`/status` is answered with `status.report_lines`' lines".
       Plan: N62 "`/status` sends the header lines and the last 5 steps"; N54 "`/stop` halts as a `STOP` issue does";
       N64 "the switch log holds every command from the phone"
-- [ ] C25.14 **new** — The switch log holds every command a running driver answers. During one
+      Evidence: `ListenTest.test_commands_while_off` (edited) passes on `main` at `0743a469`; landed in #411 (`d968df52`), seen red there: `AssertionError` (the `/status` answer held every step line).
+      broken: C25.13 the listener's /status sends every line → AssertionError: differs: answers
+- [x] C25.14 **new** — The switch log holds every command a running driver answers. During one
       session of a run with a bot the maintainer's chat sends, in order: a `/stop` dated
       before the lock's `started`, `/status`, `/status all`, `/note x y`, `/quiet`, `/watch`,
       `/on`, `hello`, `/merge`, a press `close:7`, and `/stop`; another chat sends `/status`.
@@ -581,13 +621,18 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       holds the `halt` line only).
       Test: `SwitchLogPhoneTest.test_every_command_during_a_run` (`driver/tests/test_switch_log_phone.py`).
       Plan: N64 "the switch log holds every command from the phone"
-- [ ] C25.15 **hold** — With no `telegram` key, a `--once` run and an `on` run make the same gh
+      Evidence: `SwitchLogPhoneTest.test_every_command_during_a_run` passes on `main` at `0743a469`; landed in #411 (`d968df52`), seen red there: `AssertionError` (the switch log held the `halt` line only). Track L's switch log holds 17 `telegram` lines, one for each command and press from the phone (`docs/trial/switches-25.jsonl`).
+      broken: C25.14 a running driver logs no command → AssertionError: differs: lines, outcomes
+      broken: C25.14 the halting /stop not logged → AssertionError: differs: lines, outcomes
+- [x] C25.15 **hold** — With no `telegram` key, a `--once` run and an `on` run make the same gh
       and docker calls as with the bot's reads taken out, the fake server gets no request, and
       the state folder holds no `telegram-offset` (C23.9, as it stands).
       `driver/tests/test_telegram_off.py` passes with its patch on `telegram.read_each`, the
       function the driver reads with (H24.10).
       Plan: none — keeps every driver without a bot as it is; no commitment names that.
-- [ ] C25.16 **new** — Boxed, the project's `spec-drift.py` runs on a copy inside the box, and
+      Evidence: `driver/tests/test_telegram_off.py` passes on `main` at `0743a469` with its patch on `telegram.read_each` (#411). C23.9's break, run again in #411 and not recorded there, is recorded under C25.15 by this close (the close's rehearsal found it had no `broken:` line, D25.109); it now errors in `halted_answer` before the test's own assertions (#411, a known limit below).
+      broken: C25.15 the bot read with no telegram key → FAILED (errors=2)
+- [x] C25.16 **new** — Boxed, the project's `spec-drift.py` runs on a copy inside the box, and
       its cache is kept between reads. The planted checkout's `scripts/spec-drift.py` appends
       `spec-drift box` or `spec-drift host`, and writes into its `--cache` file what it found
       there. Boxed, with a state folder, `preflight.run_drift(project)` twice: each returns
@@ -615,7 +660,13 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       Replaces: C21.4 — was: "one `python` run, whose command after the image is `python scripts/spec-drift.py --out /out/spec-drift.json --cache /out/cache.json`, with the project mounted at `/work`".
       Plan: N63 "Track 0 measures where a boxed read's time goes and the spec sets the criterion after it";
       N53 "no hook and no key of the checkout's `.git/config` runs a program on the host"
-- [ ] C25.17 **new** — The time from a merge seen to the next step's start is counted from the
+      Evidence: `DriftCopyTest`'s four tests, `BoxDriftTest.test_spec_drift_in_the_box` and `BoxGitTest.test_box_checked_first` (both edited), `HelperBoundTest.test_drift_bounded` and `DryRunTest.test_project_is_unchanged` pass on `main` at `0743a469`; landed in #412 (`0743a469`), seen red there: `AssertionError` (the run was `python scripts/spec-drift.py` on `/work`). On bearing the exact command took 182 s cold, 75 s warm (#412). C21.4's break retired, pinned at `d968df5`, and recorded again under C25.16 (#412).
+      broken: C25.16 the cache not copied in → AssertionError: Tuples differ: (True, True, 2, True, True, True, True, True, 2, True, False, True) != (True, True, 2, True, True, True, True, True, 2, True, True, True)
+      broken: C25.16 a failed read not run again → AssertionError: Tuples differ: (True, True, False, 1, 1, False, True, True) != (True, True, True, 2, 2, True, True, True)
+      broken: C25.16 the project mounted writable → AssertionError: Tuples differ: (True, True, 2, True, True, True, False, True, 2, True, True, True) != (True, True, 2, True, True, True, True, True, 2, True, True, True)
+      broken: C25.16 a script that deletes its cache keeps the old one → AssertionError: Tuples differ: (True, True, True, True, True, False, 4) != (True, True, True, True, True, True, 4)
+      broken: C25.16 the boxed read run on the host → AssertionError: Tuples differ: (True, True, 0, False, False, False, False, False, 2, True, True, True) != (True, True, 2, True, True, True, True, True, 2, True, True, True)
+- [x] C25.17 **new** — The time from a merge seen to the next step's start is counted from the
       run log. `runlog.gaps(records)` on a planted log: a `merged` line at `T`, a `start` with
       the prefix `review` at `T + 20`, a step's `start` at `T + 95` gives `[95]`; a second
       `merged` followed by a `park` line and then a step's `start` adds nothing; a third
@@ -628,7 +679,10 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       attribute 'gaps'`.
       Test: `GapsTest.test_gaps_from_a_planted_log`, `GapsTest.test_day_24s_gaps` (`driver/tests/test_gaps.py`).
       Plan: N63 "The minutes are a measured figure beside the cost baseline, not a gate"
-- [ ] C25.18 **new** — A Day of bearing ran from the phone with nobody at the PC. On the copies
+      Evidence: `GapsTest.test_gaps_from_a_planted_log` and `GapsTest.test_day_24s_gaps` pass on `main` at `0743a469`; landed in #412 (`0743a469`), seen red there: `AttributeError: module 'driver.runlog' has no attribute 'gaps'`.
+      broken: C25.17 a gap across two runs' issues → AssertionError: Lists differ: [95, 130, 60] != [95, 130]
+      broken: C25.17 a park does not end the gap → AssertionError: Lists differ: [95, 100, 130] != [95, 130]
+- [x] C25.18 **new** — A Day of bearing ran from the phone with nobody at the PC. On the copies
       under `docs/trial/` (`run-25.jsonl`, `switches-25.jsonl`, `on-25.log`,
       `issues-25.json`): every step of the Day has a `start` line and its pull request a
       `merged` line; `on-25.log` holds a `told: started: `, a `told: opened: #`, a `told:
@@ -642,6 +696,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       `FileNotFoundError` (`docs/trial/run-25.jsonl`).
       Test: `TrialTwentyFiveTest.test_the_day_ran_from_the_phone` (`driver/tests/test_trial_twenty_five.py`).
       Plan: N58 "touched only to start `listen`, for `clear` and `raise`, and for the one command a stop's park names"
+      Evidence: `TrialTwentyFiveTest.test_the_day_ran_from_the_phone` passes on `day-25/close-the-day` (this PR), on the copies of bearing Day 28's run (#203 to #210): `docs/trial/day-25.md`, `run-25.jsonl`, `switches-25.jsonl`, `on-25.log`, `issues-25.json`; seen red on `main` at the close's start (`seen-red.py`): `FAILED (errors=2, expected failures=1)`, `FileNotFoundError`. Two departures, accepted by the maintainer on 2026-12-21 and read by the test (the record's "Departures" 2 and 3): a `/merge` is told by its own answer, `merged #<n> at <sha7>`, as C25.2 has it, not by a `told: merged: #` line; and the park after the `/stop` named no command, as C25.10 has it for a branch with a commit of its own (the killed session's `428f4eb`), so the row at the PC is `git branch -D`, run on the maintainer's word (D25.107, D25.108). `listen` was started, and the run watched, by the main session on the maintainer's request (a departure below).
+      broken: C25.18 the killed session's end line not the /stop's → AssertionError: C25.18: the killed session ended 'halt: by hand; the session is stopped'
+      broken: C25.18 an act at the PC the day keeps it not for → AssertionError: C25.18: '`git push`' is not an act the PC is kept for
 - [ ] C25.19 **new** — On the trial's run the next step starts under 2 minutes after a merge.
       `runlog.gaps` of `docs/trial/run-25.jsonl` gives at least two gaps, each under 120;
       `docs/trial/day-25.md` has the line `Between steps: median <m>m<ss>s over <n>`, with the
@@ -649,6 +706,9 @@ Tick each box in the closing PR once its evidence is in it; under a box left unt
       (`docs/trial/run-25.jsonl`).
       Test: `TrialTwentyFiveTest.test_under_two_minutes_between_steps`.
       Plan: N63 "under 2 minutes between one step's end and the next step's start"
+      Evidence: on this branch's copies (this PR), `TrialTwentyFiveTest.test_the_record_names_the_gaps` passes and `TrialTwentyFiveTest.test_under_two_minutes_between_steps` is an expected failure; seen red on `main` with C25.18's: `FileNotFoundError`.
+      Not proven: the run's three gaps are 140, 153 and 147 s (`runlog.gaps` of `docs/trial/run-25.jsonl`), each over 120; the record's line is `Between steps: median 2m27s over 3`, the longest 2m33s after #206. `TrialTwentyFiveTest.test_under_two_minutes_between_steps` keeps the criterion as written and is an expected failure; `test_the_record_names_the_gaps` checks the record's line and passes (broken once, below). Day 24's 8m28s and 8m32s came down to about 2m30s (H25.3).
+      broken: C25.19 the record's median not the gaps' → AssertionError: C25.19: the record has no line 'Between steps: median 2m27s over 3'
 
 ## Verify
 ```bash
@@ -798,3 +858,80 @@ python tooling/gates/plan-links.py
   (C25.19), the next saving in the driver is its own git commands, 22 or 23 containers between
   a merge and a start (`run-steps.py:44-49` runs six, three times); the copy inside the box is
   30 to 41 s of each read, and `gh run list --limit 5000`, 18 s, is the kit's.
+- **Defect** D25.45 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 25 · catchable: track-reviewer · `test_stop_issue_told`'s kill-order design patched `subprocess.run` whole with a run's issue set, so `issues.report`'s git calls landed in the list before the answer, and `os.killpg` was patched without `create=True` (missing on Windows); now `number=None`, only `taskkill` calls recorded, `create=True`.
+- **Defect** D25.46 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief pointed at `ReviewCase.reviewed`, which rewrites the pull request to #12 and its views to `[OPEN, MERGED]`, so the reviewer takes the OPEN read and no `ready:` is ever sent; now `fake_review` and `rewrite` directly, at #5, with the views counted per read.
+- **Defect** D25.47 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 25 · catchable: track-reviewer · "one line in each test's set-up" for C25.4's 14 tests missed that `once_build` makes no state folder and that several tests reach it only through helpers; now each write's place is named (`session`, `bot`, `between`, `pressed`, `parked`, four bodies), with a `mkdir` first.
+- **Defect** D25.48 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 25 · catchable: track-reviewer · `--once`'s `opened:` message was placed in `run`; the lines are in `checked` (`driver/once.py:749-785`).
+- **Defect** D25.49 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief's runs left out `test_trial_twenty_four.py`, which C25.4 names.
+- **Defect** D25.50 — found: track-reviewer · at: Track A1 brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief invited building `test_merge_by_telegram_told_once` at #12 against the spec's #5, a departure the fake gh did not need (its views ignore the number).
+- **Defect** D25.51 — found: track-reviewer · at: Track A1 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · no test read OPEN twice in the merge wait with a bot, so `ready:`'s once-a-head guard could be deleted unseen.
+- **Defect** D25.52 — found: track-reviewer · at: Track A1 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `--once`'s `opened:` message had no test: its only bot run parked, quiet.
+- **Defect** D25.53 — found: track-reviewer · at: Track A1 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · C25.3's "none holds the token" could not fail: the fake's failure text never held the token.
+- **Defect** D25.54 — found: track-reviewer · at: Track A1 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `notify.halted`'s failure and exception branches were never reached by a test.
+- **Defect** D25.55 — found: track-reviewer · at: Track A1 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `done:`'s green-evidence guard was untested: no closing step had a red evidence run.
+- **Defect** D25.56 — found: track-reviewer · at: Track A1 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · the quiet run of `test_parks_and_halts_come_when_quiet` dropped its code and events, so a run that ended before `begin` passed it.
+- **Defect** D25.57 — found: track-reviewer · at: Track A1 diff · cause: process · made: Day 25 · catchable: self · the PR body listed steer's two tests as edited while `test_telegram_steer.py` was not in the diff (they are muted through a borrowed helper).
+- **Defect** D25.58 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 25 · catchable: track-reviewer · `test_every_twenty_minutes` asserted `STILL_SECONDS` and patched `notify.time` before touching `still`, so its red would have been another `AttributeError` than the spec's.
+- **Defect** D25.59 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 25 · catchable: track-reviewer · `test_in_a_session_and_in_a_wait` touched `still` only in its subprocess, so on `main` it would have been red on an `AssertionError`, not the spec's `AttributeError`.
+- **Defect** D25.60 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 25 · catchable: track-reviewer · the `-c` wrapper that sets `STILL_SECONDS = 1` imported `driver` from the current folder, the repository, not the copy `run-steps.py` runs from.
+- **Defect** D25.61 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 25 · catchable: track-reviewer · the general rule "a use of what the test needs" clashed with `QuietTest`'s red, an `AssertionError`, which needs no new name touched before the assertion.
+- **Defect** D25.62 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 25 · catchable: track-reviewer · `test_quiet_while_off` left open how the listener and the `on` run share a state folder, how the file is seen after each update, and pointed `test_limit_wait_told` at a file with no in-process call.
+- **Defect** D25.63 — found: track-reviewer · at: Track A2 brief · cause: process · made: Day 25 · catchable: self · the brief sent `still` through `_send`, not `tell` as the spec says, without asking for the departure to be recorded.
+- **Defect** D25.64 — found: review · at: Track A2 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `test_in_a_session_and_in_a_wait` passed with `wait_pr`'s `still` call removed: the merge and evidence waits each send one at their first turn; it now needs three or more over 6 s of pending checks.
+- **Defect** D25.65 — found: track-reviewer · at: Track A2 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `poll`'s and `wait_limit`'s `still` calls could be deleted with every test green (`test_limit_wait_told` mocks `wait_limit` away); `test_still_at_each_wait` now sees both, and three breaks are recorded.
+- **Defect** D25.66 — found: track-reviewer · at: Track A2 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `test_in_a_session_and_in_a_wait` bounded its run at 60 s, half `OnCase.on`'s 120, so CI load could give a red about time alone; it is 120 now.
+- **Defect** D25.67 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief ran `test_stop_before_once` through `self.run_steps`, which reads `self.secrets` only the box builders set, and in-process `--once` reaches `os.killpg` on POSIX; a subprocess now.
+- **Defect** D25.68 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief said today's red ends stdout with `halt: Telegram /stop; the session is stopped`; in `on` `halt: reported on #<n>` follows it, which would have stopped the implementer for nothing.
+- **Defect** D25.69 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 25 · catchable: track-reviewer · the audit case matched the `audit` prefix on a start line's session or outcome; it is the line's `prefix` field, and the `on` and `--once` runs need a build each (the offset survives `clear`).
+- **Defect** D25.70 — found: track-reviewer · at: Track B1 brief · cause: process · made: Day 25 · catchable: track-reviewer · `first_stop` read the bot with a halt file standing, overwriting its reason and exiting 1 where `ready` refuses with exit 2; it now returns None when the halt file exists.
+- **Defect** D25.71 — found: track-reviewer · at: Track B1 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `test_limit_wait.py`'s docstring said no compared value holds the session's uuid; the halt lines compared hold it.
+- **Defect** D25.72 — found: track-reviewer · at: Track B1 diff · cause: process · made: Day 25 · catchable: track-reviewer · the PR draft said all five C25.7 tests gate the bot on the project's read for step 2; only one does.
+- **Defect** D25.73 — found: track-reviewer · at: Track B1 diff · cause: process · made: Day 25 · catchable: track-reviewer · the PR draft said `test_no_stop_waits_out` leans on `still`'s 20 minutes; `still` returns at once there, the test's args holding no `told_last`.
+- **Defect** D25.74 — found: track-reviewer · at: Track B1 diff · cause: process · made: Day 25 · catchable: track-reviewer · the PR draft said a second `on` with `steps_per_night` 2 would start step 2 again, as seen; it was read, not run.
+- **Defect** D25.75 — found: CI · at: Track B1 PR · cause: implementation · made: Day 25 · catchable: review · the new read before `ready` repeated `if record is not None:` in `loop.py`, the find of two Day 06 breaks (C06.9), which then occurred twice; written `if record is None:` first now.
+- **Defect** D25.76 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief said `test_park_body.py`'s drift is Day 01 Track B; its `DASHED` is Track A, so the planted branch would not be a branch of the step.
+- **Defect** D25.77 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 25 · catchable: track-reviewer · the `day-09/other` sub-case had no branch of the step beside it, so `tree.to_main` moves to main and a session starts instead of the park.
+- **Defect** D25.78 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 25 · catchable: track-reviewer · the Telegram `/stop` test was to reuse `OnceStopTest.start`, which cannot name the bot before the Popen, and C25.7's `first_stop` would halt before any start line.
+- **Defect** D25.79 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 25 · catchable: track-reviewer · `GIT_TRACE` was to be passed to `once()`, which takes no env and is frozen; a substring parse would match temp folder names.
+- **Defect** D25.80 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief said `_audits` counts a stopped audit as a `none` verdict; it counts it in the total only.
+- **Defect** D25.81 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief let `runlog.end` share the report's `try`, so an end-line failure would print as a failed report.
+- **Defect** D25.82 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 25 · catchable: track-reviewer · the comment failure's line had no test and printed `exited None` on a timeout.
+- **Defect** D25.83 — found: track-reviewer · at: Track B2 brief · cause: process · made: Day 25 · catchable: track-reviewer · `test_notify.py:247` calls `stop_session` with no session; the brief would have written an end line with session null.
+- **Defect** D25.84 — found: track-reviewer · at: Track B2 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `lone_branch` read a git timeout (exit None) as no commit of its own, so a branch never read would get the comment; it now needs exit 0, as `tree.to_main` does.
+- **Defect** D25.85 — found: track-reviewer · at: Track B2 diff · cause: implementation · made: Day 25 · catchable: track-reviewer · the `"comment fails"` sub-test checked the exit and the lines only, not that the park's issue and message stayed as they are.
+- **Defect** D25.86 — found: track-reviewer · at: Track B2 diff · cause: process · made: Day 25 · catchable: track-reviewer · the PR body's draft said 377 changed lines (391 before the breaks), five cases with no command (four), and claimed a git list no test asserts.
+- **Defect** D25.87 — found: review · at: Track B2 diff · cause: implementation · made: Day 25 · catchable: break on purpose · the remote case's `[]` comparison printed a value unittest shortens, which `break.py` refuses to record; it compares a count now.
+- **Defect** D25.88 — found: CI · at: Track B2 PR · cause: process · made: Day 25 · catchable: track-reviewer · C22.22's recorded break diffs `test_once_stop.py` against 7cf5924, which this track changes as C25.11 allows; it was not retired, and the Linux replay failed on it.
+- **Defect** D25.89 — found: track-reviewer · at: Track C brief · cause: spec · made: Day 25 · catchable: spec-change PR · C25.14 adds a `telegram` `/stop` line after the halt, which `StopLeavesTest.test_telegram_stop_writes_the_end` (C25.9's `Test:`, not marked edited) refuses with its halt-only switch log; the brief edits that one assertion, a departure.
+- **Defect** D25.90 — found: track-reviewer · at: Track C brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief had `test_commands_while_off` build its expectation with `status.short`, which on `main` errors at the call instead of giving C25.13's `AssertionError`.
+- **Defect** D25.91 — found: track-reviewer · at: Track C brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief let C25.12's red come from "the code that uses" `short`; the driver is a subprocess that swallows the error, so each test must call `short` itself.
+- **Defect** D25.92 — found: track-reviewer · at: Track C brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief offered to freeze `lock.now` in a test whose driver is a subprocess, and left out the `quiet` file without which Track A1's messages add `sendMessage`s.
+- **Defect** D25.93 — found: track-reviewer · at: Track C brief · cause: process · made: Day 25 · catchable: track-reviewer · C25.14's set-up left the fake's states open: a read before the session (`first_stop`) would halt with no run's issue, `serve` cannot date or press, the other chat's `/status` after the last `/stop` is never read, and an `on` run adds an `on` line.
+- **Defect** D25.94 — found: track-reviewer · at: Track C brief · cause: process · made: Day 25 · catchable: track-reviewer · the brief named neither the `same()` keys two recorded C24.15 breaks report nor C23.9's break, which the `read_each` patch changes and Track C records again.
+- **Defect** D25.95 — found: track-reviewer · at: Track C brief · cause: process · made: Day 25 · catchable: track-reviewer · `test_telegram_off.py`'s module docstring also names `telegram.read`; the brief fixed only line 73's comment.
+- **Defect** D25.96 — found: track-reviewer · at: Track C diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `SwitchLogPhoneTest` checked each outcome only against the set of first lines sent, so one outcome written for every command passed; it compares the eleven outcomes as literals now.
+- **Defect** D25.97 — found: track-reviewer · at: Track C diff · cause: process · made: Day 25 · catchable: track-reviewer · the PR body's draft said no line after the steps is indented; the parks' and refusals' items are, and `short` rests on the unindented `parks by reason:` line.
+- **Defect** D25.98 — found: track-reviewer · at: Track D brief · cause: process · made: Day 25 · catchable: track-reviewer · Track D's brief left out C21.4's recorded break (`specs/breaks/day-21.json`), whose find is in `run_drift` and whose report the edited `test_spec_drift_in_the_box` changes; CI's replay would fail. The brief keeps the find line once; the PR retires the break.
+- **Defect** D25.99 — found: track-reviewer · at: Track D brief · cause: process · made: Day 25 · catchable: track-reviewer · Track D's brief had `test_no_state_keeps_no_cache` read what each run found from the cache, which without a state folder lives only in a deleted temporary folder; the planted script now appends it to `found.jsonl`.
+- **Defect** D25.100 — found: track-reviewer · at: Track D brief · cause: process · made: Day 25 · catchable: track-reviewer · Track D's brief read `<state>/drift-cache.json` unguarded, which on `main` raises `FileNotFoundError` instead of the red `AssertionError`.
+- **Defect** D25.101 — found: track-reviewer · at: Track D brief · cause: process · made: Day 25 · catchable: track-reviewer · Track D's brief kept a copied-in cache the script never wrote, against the spec's "a script that writes no `cache.json` keeps none", untested; recorded as a departure and pinned by a test, and the spec's no-state case moved back where the spec puts it.
+- **Defect** D25.102 — found: track-reviewer · at: Track D brief · cause: process · made: Day 25 · catchable: track-reviewer · Track D's brief reran a failed read in the same temporary folder, so a second run could read the first's stale `spec-drift.json`; each run has its own folder now.
+- **Defect** D25.103 — found: track-reviewer · at: Track D brief · cause: process · made: Day 25 · catchable: track-reviewer · Track D's brief counted a gap between two starts with no issue (`None == None`), against the spec's "names the same run's issue"; an issue is required on both.
+- **Defect** D25.104 — found: track-reviewer · at: Track D diff · cause: process · made: Day 25 · catchable: track-reviewer · Track D retired C21.4's break and recorded none in its place, so nothing broke the boxed read back onto the host; a C25.16 break `boxed = False` is recorded now.
+- **Defect** D25.105 — found: track-reviewer · at: Track D diff · cause: implementation · made: Day 25 · catchable: track-reviewer · no test reached `run_drift`'s removal of the kept cache after a read that left no `cache.json`; a script that deletes its cache is tested and broken on purpose now.
+- **Defect** D25.106 — found: track-reviewer · at: Track D diff · cause: implementation · made: Day 25 · catchable: track-reviewer · `preflight._forget` shared its name with `containers._forget`, which does another thing; renamed `_remove`.
+- **Defect** D25.107 — found: Track L · at: Track L build · cause: spec · made: Day 25 · catchable: auditor · C25.18 asks for a `told: merged: #` line for each pull request of the run, but C25.2 has a merge made by `/merge` told by its answer and "no `merged: #5`", and every merge of a Day from the phone is a `/merge`; the test reads either as the merge told (the maintainer accepted it, 2026-12-21).
+- **Defect** D25.108 — found: Track L · at: Track L build · cause: spec · made: Day 25 · catchable: auditor · C25.18's row at the PC is "the park's `git switch main; git branch -d`", but C25.10 names no command when the branch holds a commit of its own, which a `/stop` during a session that has committed leaves (Track L: `428f4eb` on `day-28/close-the-day`, park #208 with no command); `-d` refuses such a branch, and `-D` was run on the maintainer's word.
+- **Defect** D25.109 — found: rehearsal · at: rehearsal · cause: process · made: Day 25 · catchable: track-reviewer · C25.15, a `hold`, had no `broken:` line: Track C ran C23.9's break again and recorded none for it (#411); this close records it.
+- **Track L, the day from the phone** (C25.18, C25.19): bearing's Day 28 (Phase 20, `--data` a file) ran on 2026-12-21, from `listen` at 20:06Z to `done:` at 21:31Z, through #203 to #210: the phase-end audit, Track 0, Tracks A and B and the close, each merged by `/merge`. A `/stop` killed the close's session after it committed; `clear` at the PC, `/on`, park #208, the branch removed at the PC, and `close and on` resumed it. Its record is `docs/trial/day-25.md`, with its copies `run-25.jsonl`, `switches-25.jsonl`, `on-25.log` and `issues-25.json`, and the tests and copies landed in this close, as the spec's Track L said. Logged cost $5.54; the stopped close's session has no cost (spec Notes, C25.9).
+- **Departure** — C25.19 is not met: three gaps, 140, 153 and 147 s, median 2m27s, all over 120. The box is left unticked with `Not proven:`, and its test is an expected failure, as the maintainer accepted (2026-12-21). Day 24's 8m28s and 8m32s are gone; the next saving is H25.3's.
+- **Departure** — Track L was not run with nobody at the PC as the spec has it: the maintainer, away, asked the main session to start `listen` and to watch the run, and it reminded the maintainer once to send the `/stop`, which "Nobody tells the maintainer what to send" rules out. `clear` and the branch's removal were run by the main session on the maintainer's word. Recorded in the record's "Departures" 4 and "At the PC".
+- **Departure** — the tracks' small ones, each in its PR's "Where to look": a pull request found open at a start sends no `opened:` but its `ready:`, `merged:` and `done:` (#404); `still` sends through a private `_send`, not `tell`, a failing server is tried once each 20 minutes, `/quiet` and `/watch` ignore trailing text, and a fourth test `test_still_at_each_wait` beyond the spec's three (#405); `checked` reads the bot only before a session or the phase-end park, not on every `ready` (#408); a stop with no session in its record writes no end line (#409); `StopLeavesTest.test_telegram_stop_writes_the_end` (C25.9) edited in one assertion for C25.14's `telegram` line after the halt, and `/status <other text>` is the short answer (#411); a cache the script leaves untouched is kept, though C25.16 says "a script that writes no `cache.json` ... leaves no kept file" of a read with none copied in (#412).
+- **Departure** — an area PR merged while the Day was open: #406 (the README, 2026-12-20), which unblocked no step (`CLAUDE.md`, "While a Day is open"); and the README's "Why: no more babysitting" section with `docs/images/driver-diagram.png`, written by the maintainer, comes in this close at their request, not as a light area PR after it.
+- **Departure** — breaks retired and pinned, each said in its PR: Day 06's "the switches are not read between steps" (#408), C22.22's "a frozen test file changed" at `5dc1c21` (#409), C21.4's at `d968df5`, recorded again under C25.16 (#412).
+- **Known limit: branches no test fails without.** Track A1: the POSIX branch of `test_stop_issue_told` (run only in CI) (#404). Track A2: `still`'s own quiet check and its `told_last` guard (#405). Track B1: `checked`'s condition and `first_stop`'s halt-file guard (#408). Track B2: the comment's timeout and exception lines, `halt: no end line: ...`, `lone_branch`'s remote and kind checks, the no-session guard in `stop_session`; `on`'s park comment is tested through `--once` only (#409). Track C: the listener's `/status all` in more than one piece, a failing piece, a line over 4,096 characters (#411). Track D: the fake does not enforce `readonly` (#412).
+- **Known limit: C23.9's break (C25.15)** now fails by an error in `halted_answer` before the test's own assertions; its recorded report, `FAILED (errors=2)`, is unchanged, so it still replays, but it no longer proves C23.9's assertions themselves (#411).
+- **Known limit: the trial's `/status all` is recorded as `/status`** in the switch log (`docs/trial/day-25.md`, "What the day turned up" 3): C25.14's line holds the command's word, so only the issue's mirror tells them apart.
+- **Hand-off** H25.4 → the maintainer, at this Day's stop: a `/stop` during a session that has committed leaves a branch C25.10's park names no command for, and `git branch -d` refuses it (D25.108); whether the park should say so, or the driver keep the branch's commit somewhere first, is theirs (P48 forbids `branch -D` to the driver).
+- **Hand-off** H25.5 → the maintainer, at this Day's stop: the record's other findings, `docs/trial/day-25.md` "What the day turned up" 4 to 7: a second press of `close and on` gets `HTTP 400` and shows nothing; `/status` is not mirrored while the audit runs, nor on a park; the run's last issue (#209) stays open after `done:`; the reviewer's refused `Bash` call is on every review (Day 24's finding 8).
+- **Hand-off** H25.6 → the maintainer, at this Day's stop: the README gained a "Why: no more babysitting" section and the diagram `docs/images/driver-diagram.png` in this close, written by the maintainer; its figures line (25 Days specified, 24 closed) is not updated by this PR.

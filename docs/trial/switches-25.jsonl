@@ -1,0 +1,23 @@
+{"event": "telegram", "at": "2026-12-21T20:06:55Z", "command": "/on", "outcome": "on: started (pid 9196); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-21T20:08:10Z"}
+{"event": "telegram", "at": "2026-12-21T20:08:57Z", "command": "/status", "outcome": "mode: on (pid 9196, since 2026-12-21T20:06:56Z)"}
+{"event": "telegram", "at": "2026-12-21T20:12:35Z", "command": "/status", "outcome": "mode: on (pid 9196, since 2026-12-21T20:06:56Z)"}
+{"event": "telegram", "at": "2026-12-21T20:18:22Z", "command": "/status", "outcome": "mode: off"}
+{"event": "telegram", "at": "2026-12-21T20:18:46Z", "command": "on:203", "outcome": "closed #203; on: started (pid 17432); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-21T20:20:04Z"}
+{"event": "telegram", "at": "2026-12-21T20:29:00Z", "command": "/merge", "outcome": "merged #205 at d06716b"}
+{"event": "telegram", "at": "2026-12-21T20:40:32Z", "command": "/merge", "outcome": "merged #206 at d5c9d69"}
+{"event": "telegram", "at": "2026-12-21T20:52:21Z", "command": "/merge", "outcome": "merged #207 at d823e50"}
+{"event": "telegram", "at": "2026-12-21T21:08:08Z", "command": "/watch", "outcome": "watch: progress messages are on"}
+{"event": "telegram", "at": "2026-12-21T21:09:13Z", "command": "/quiet", "outcome": "quiet: no progress messages until /watch; parks and halts still come"}
+{"event": "telegram", "at": "2026-12-21T21:09:50Z", "command": "/status", "outcome": "mode: on (pid 17432, since 2026-12-21T20:18:46Z)"}
+{"event": "telegram", "at": "2026-12-21T21:10:24Z", "command": "/watch", "outcome": "watch: progress messages are on"}
+{"event": "halt", "at": "2026-12-21T21:10:56Z", "why": "Telegram /stop", "session": "a3b5514a-9a36-4e5e-9ac9-81e9ed16e079"}
+{"event": "telegram", "at": "2026-12-21T21:11:05Z", "command": "/stop", "outcome": "halted: Telegram /stop"}
+{"event": "clear", "at": "2026-12-21T21:11:38Z"}
+{"event": "telegram", "at": "2026-12-21T21:12:03Z", "command": "/on", "outcome": "on: started (pid 22164); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-21T21:13:23Z"}
+{"event": "telegram", "at": "2026-12-21T21:14:06Z", "command": "on:208", "outcome": "closed #208; on: started (pid 20872); its output in C:\\Users\\HackYourFuture\\yusup\\agentic-workflow-driver\\state\\on.log"}
+{"event": "on", "at": "2026-12-21T21:15:27Z"}
+{"event": "telegram", "at": "2026-12-21T21:15:30Z", "command": "on:208", "outcome": "#208 is not an open park"}
+{"event": "telegram", "at": "2026-12-21T21:31:19Z", "command": "/merge", "outcome": "merged #210 at 26a43cb"}

@@ -22,6 +22,30 @@ Built in the open, one Day at a time: 25 Days specified and 24 closed, 396 merge
 about 1,980 tests, 342 criteria in force. Every figure is recounted from git and GitHub on the
 [live dashboard](https://yusuprozimemet.github.io/agentic-workflow-driver/).
 
+## Why: no more babysitting
+
+The main problem with agentic software development is babysitting. You sit at the computer
+while the agent reads the context, writes the tests, runs the tests, and so on. The agent does
+the work, but you still can't leave.
+
+The driver is built to remove that. It is a Python script that runs on your computer and works
+through a plan step by step. Each step gets its own Claude Code session, and the work goes to
+GitHub as pull requests with CI. When it needs you, usually to approve a merge, it stops and
+sends you a Telegram message. As much of the rest as could be is automated.
+
+<img alt="Run the driver from your phone: Remote Control opens the main Claude Code session, which reads GitHub and the driver's run log and can start the driver; the Telegram bot sends status, stop and merge straight to the driver, which asks you when a step parks" src="docs/images/driver-diagram.png" width="560">
+
+From a phone there are two ways in:
+
+- 🔵 **Remote Control** opens the main Claude Code session. Ask "how's it going?", have it
+  explain a run, or tell it to start the driver.
+- 🟠 **The Telegram bot** goes straight to the driver, with three commands: `status`, `stop`,
+  `merge`.
+
+The merge decision stays with the maintainer on purpose: no need to watch every step, but a say
+in what gets merged. The driver is built; next, it is to be tested by building something
+meaningful with it.
+
 ## What it does
 
 `run-steps.py` runs the day loop of a project set up from the
