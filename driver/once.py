@@ -53,7 +53,7 @@ from driver import (
 from driver import home as driver_home
 from driver import settings as driver_settings
 from driver.config import load as load_config
-from driver.decide import decide
+from driver.decide import _is_branch_of, decide
 from driver.preflight import box_line, cli_lines, image_claude, kit_lines, token_line
 from driver.steps import classify
 
@@ -114,10 +114,13 @@ def park_issue(
     report=None,
     *,
     telegram=None,
+    branch=None,
 ):
     # Every park --once prints is an issue (Day 5): the maintainer closes it to let the driver go on.
     # A park before a session names none, and loop.py's between-steps record the string "none":
-    # both fall back to the newest session the log has for the step.
+    # both fall back to the newest session the log has for the step. branch, when given, is a
+    # branch a stop left with nothing of its own (N61): the issue and the message name the command
+    # that removes it, which the driver never runs (rule 7).
     runlog.park(state, sentence, line, pr, head)
     if session in (None, "none"):
         prefix = classify(sentence).prefix
@@ -129,13 +132,32 @@ def park_issue(
     number, reason = issues.park(project, gh, line, body, open_list)
     if reason:
         print(f"cannot open the park's issue: {reason}", file=sys.stderr)
+    command = f"git switch main; git branch -d {branch}" if branch else None
+    if number is not None and command:
+        text = (
+            f"The branch {branch} holds no commit of its own and the tree is clean. To remove it, at "
+            f"the PC, in the project's folder:\n\n    {command}"
+        )
+        # A comment that fails leaves the park as it is.
+        try:
+            code = issues._comment(project, gh, number, text, timeout=10)
+            failed = None
+            if code is None:
+                failed = "gh issue comment timed out"
+            elif code != 0:
+                failed = f"gh issue comment exited {code}"
+        except Exception as exc:  # noqa: BLE001 - a failed comment never stops the park
+            failed = type(exc).__name__
+        if failed:
+            print(f"cannot comment on the park's issue: {failed}", file=sys.stderr)
     if number is not None and telegram is not None:
         # telegram is the bot's conf here and hides the module, so ask is imported by its name.
         from driver.telegram import ask
 
         # The park's line and its two buttons; a failed send leaves the park as it is (D24.22).
+        text = f"{line}\n#{number}" + (f"\nat the PC first: {command}" if command else "")
         try:
-            reason = ask(telegram, f"{line}\n#{number}", number)
+            reason = ask(telegram, text, number)
         except Exception as exc:  # noqa: BLE001 - a park message that fails never stops the park
             reason = type(exc).__name__
         if reason:
@@ -309,11 +331,19 @@ def stop_session(proc, args, project, number, record, stop_number, why=None, *, 
     # still ends in the kill. On POSIX the kill is --once's own group, so this does not return.
     # why is the halt's reason when a STOP issue is not: "Telegram /stop", sent at date.
     if why is None:
+        line = f"halt: the STOP issue #{stop_number} is open; the session is stopped"
         write_halt(args.state, f"STOP issue #{stop_number}", record.get("session"))
-        print(f"halt: the STOP issue #{stop_number} is open; the session is stopped", flush=True)
     else:
+        line = f"halt: {why}; the session is stopped"
         write_halt(args.state, why, record.get("session"))
-        print(f"halt: {why}; the session is stopped", flush=True)
+    print(line, flush=True)
+    if record.get("session") is not None:
+        # The end line before the report and the kill: on POSIX the kill ends the driver (N61). The
+        # stopped session's cost is not known here. A failed write never skips the kill.
+        try:
+            runlog.end(args.state, record.get("session"), line, None, 0)
+        except Exception as exc:  # noqa: BLE001 - the kill comes next whatever the write raised
+            print(f"halt: no end line: {type(exc).__name__}", flush=True)
     try:
         # A session with no run's issue (the phase end's audit) has nothing to report on.
         if number is not None:
@@ -572,7 +602,7 @@ def run_session(command, prompt, args, project, number, record):
 
 # kind is "start", "running" (a live session), "wait", "park" or "end"; ready() says which, and why.
 # drift is the one ready() decided from when it read the kit again after the tree moved, else None.
-Ready = namedtuple("Ready", "kind line code sentence open_list drift", defaults=(None,))
+Ready = namedtuple("Ready", "kind line code sentence open_list drift branch", defaults=(None, None))
 
 
 def say(line, code):
@@ -833,6 +863,25 @@ def container_running(docker, name):
     return done.stdout.strip() == "true"
 
 
+def lone_branch(project, line, step, facts):
+    # The branch a stop left (N61), when decide parked on it: a branch of the step, local only, with
+    # no commit of its own. None in any other case. The tree is clean here: decide parks on a dirty
+    # tree first. The read runs only when the line names such a branch.
+    for head in ("park: the project is on ", "park: a branch of this step exists: "):
+        if line.startswith(head):
+            name = line[len(head) :].removesuffix(", not on main")
+            break
+    else:
+        return None
+    if step.kind != "step" or not _is_branch_of(step, name):
+        return None
+    if name not in facts.branches or name in facts.remote_branches:
+        return None
+    if tree._run(boxgit.prefix(project), project, ["merge-base", "--is-ancestor", name, "main"]):
+        return None
+    return name
+
+
 def ready(args, project, read_facts, drift, boxed=False):
     # The step --once would reach, as a Ready. Nothing is printed and no park issue is opened here:
     # stopped() and finish() do both, so that `on` ends its run through the same lines.
@@ -930,7 +979,8 @@ def ready(args, project, read_facts, drift, boxed=False):
         action = decide(drift, facts, answered)
     if action.kind != "start":
         if action.kind == "park":
-            return parked_on(action.line)
+            branch = lone_branch(project, action.line, classify(sentence), facts)
+            return Ready("park", action.line, 1, sentence, open_list, fresh, branch)
         return Ready("wait", action.line, 0, sentence, open_list, fresh)
     line = github.evidence_line(project, args.gh, facts.origin_main)
     if line:
@@ -976,6 +1026,7 @@ def stopped(args, project, step, report=None, session=None):
             step.open_list,
             report=report,
             telegram=getattr(args, "telegram", None),
+            branch=step.branch,
         )
     date = getattr(args, "telegram_on", None)
     if date is not None:
