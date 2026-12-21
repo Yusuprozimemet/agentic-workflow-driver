@@ -877,7 +877,10 @@ def lone_branch(project, line, step, facts):
         return None
     if name not in facts.branches or name in facts.remote_branches:
         return None
-    if tree._run(boxgit.prefix(project), project, ["merge-base", "--is-ancestor", name, "main"]):
+    if (
+        tree._run(boxgit.prefix(project), project, ["merge-base", "--is-ancestor", name, "main"])
+        != 0
+    ):
         return None
     return name
 

@@ -296,6 +296,11 @@ class StopLeavesTest(unittest.TestCase):
                 self.assertEqual([m.get("text") for m in sent(fake)], [f"{line}\n#{number}"])
 
         with self.subTest("comment fails"):
-            code, lines, err, folder, _, _ = self.parked(on_branch, comment_code=1)
+            code, lines, err, folder, fake, _ = self.parked(on_branch, comment_code=1)
             failed = "cannot comment on the park's issue: gh issue comment exited 1"
             self.assertEqual((code, lines[-1:], failed in err.splitlines()), (1, [ON_BRANCH], True))
+            # The park stays as it is: its one issue, C07.15's body, and the message of three lines.
+            number, body = self.park(folder)
+            self.assertTrue(body)
+            texts = [m.get("text", "").split("\n") for m in sent(fake)]
+            self.assertEqual(texts, [[ON_BRANCH, f"#{number}", f"at the PC first: {COMMAND}"]])
