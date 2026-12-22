@@ -262,7 +262,8 @@ class ReviewReportTest(unittest.TestCase):
         recorded = {"verdict": 2, "named": 1, "runs": 3, "cases": [{"case": "gone#1"}]}
         lines, _ = agent_cases.review_report([FAULT, CLEAN], [[OTHER, NONE]], recorded)
         self.assertEqual("recorded over other cases (1, not 2): not compared", lines[-1])
-        self.assertEqual([], [x for x in lines if x.startswith(("recorded: ", "lower", "not "))])
+        compared = [x.split(":")[0] for x in lines if x.startswith(("recorded: ", "lower", "not "))]
+        self.assertEqual([], compared)
 
     def test_a_fall_below_the_recorded_count_is_named(self):
         recorded = {"verdict": 2, "named": 1, "runs": 3, "brief": "abc1234"}

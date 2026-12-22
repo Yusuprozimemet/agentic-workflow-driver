@@ -202,8 +202,10 @@ class LoopTest(unittest.TestCase):
         finally:
             improve_loop.subprocess = real
         [(command, cwd)] = started
-        self.assertEqual(["-p", "--setting-sources", "user", "--agents"], command[:4])
-        self.assertEqual(["--agent", "brief-improver"], command[5:])
+        flags = [x for x in command if x.startswith("-") and "\n" not in x]
+        self.assertEqual(["-p", "--setting-sources", "--agents", "--agent"], flags)
+        self.assertEqual("user", command[2])
+        self.assertEqual("brief-improver", command[-1])
         self.assertEqual(os.path.join(self.out, "improver"), cwd)
 
     def test_a_review_counts_cases_are_not_compared(self):
