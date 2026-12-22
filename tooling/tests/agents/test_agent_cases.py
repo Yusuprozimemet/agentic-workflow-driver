@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -256,6 +257,22 @@ class ReviewReportTest(unittest.TestCase):
         self.assertIsNone(worst)
 
 
+def places(test, agent, where="os.getcwd()"):
+    """The folders two runs of the agent's two cases ran in, each from a runner that only says
+    where it is: its reply's first line, read back from the replies kept."""
+    script = os.path.join(test.repo, "where.py")
+    with open(script, "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"import os, sys\nsys.stdin.read()\nprint({where})\n")
+    with contextlib.redirect_stdout(io.StringIO()):
+        agent_cases.main([agent, "--runs", "2"], test.repo, [sys.executable, script])
+    replies = os.path.join(test.repo, ".claude", "state", "agent-cases", agent, "replies")
+    found = set()
+    for name in os.listdir(replies):
+        with open(os.path.join(replies, name), encoding="utf-8") as f:
+            found.add(f.readline().strip())
+    return found
+
+
 class ReviewRunTest(unittest.TestCase):
     """A scratch repository as the case's: its note at the case's commit is what the runner reads."""
 
@@ -322,6 +339,10 @@ class ReviewRunTest(unittest.TestCase):
             {"verdict": 2, "named": 1, "runs": 2},
             {k: recorded[k] for k in ("verdict", "named", "runs")},
         )
+
+    def test_each_run_of_a_case_has_a_checkout_of_its_own(self):
+        # two runs of two cases: four folders, so one run's files never reach another's
+        self.assertEqual(4, len(places(self, "reviewer")), "two runs of a case share a checkout")
 
 
 BRIEF = {
@@ -439,6 +460,11 @@ class TrackRunTest(unittest.TestCase):
             self.assertEqual("brief\n", json.load(f)["track-reviewer"]["prompt"])
         with open(self.cases, encoding="utf-8") as f:
             self.assertEqual(2, json.load(f)["recorded"]["named"])
+
+    def test_each_run_of_a_case_has_a_checkout_of_its_own(self):
+        self.assertEqual(
+            4, len(places(self, "track-reviewer")), "two runs of a case share a checkout"
+        )
 
 
 AUDIT = {
@@ -564,6 +590,39 @@ class AuditRunTest(unittest.TestCase):
         with open(self.cases, encoding="utf-8") as f:
             recorded = json.load(f)["recorded"]
         self.assertEqual({"named": 1, "clean": 1}, {k: recorded[k] for k in ("named", "clean")})
+
+    def test_each_run_of_a_case_has_its_own_folder_for_the_case_and_what_is_beside_it(self):
+        # the folder above the checkout holds `../there` too: four, so no run shares either
+        above = places(self, "spec-auditor", "os.path.dirname(os.getcwd())")
+        self.assertEqual(4, len(above), "two runs of a case share a folder")
+
+
+class Stopped(Exception):
+    pass
+
+
+class KeptTest(unittest.TestCase):
+    """A count that is stopped keeps the replies of the runs that had finished."""
+
+    def test_a_finished_reply_is_kept_when_a_later_run_stops_the_count(self):
+        out = tempfile.mkdtemp()
+        paths = [os.path.join(out, "run1", name) for name in ("a", "b")]
+        kept = os.path.join(out, "replies", "a-run1.txt")
+
+        def one(job):
+            if job == 0:
+                return "said"
+            for _ in range(100):  # the second run stops the count once the first's reply is kept
+                if os.path.exists(kept):
+                    break
+                time.sleep(0.05)
+            raise Stopped
+
+        with self.assertRaises(Stopped):
+            agent_cases.pooled(one, 1, paths, out)
+        self.assertTrue(os.path.exists(kept), "a finished reply was lost with the stopped count")
+        with open(kept, encoding="utf-8") as f:
+            self.assertEqual("said", f.read())
 
 
 if __name__ == "__main__":
