@@ -112,14 +112,30 @@ def changed(before, after):
 
 def fetched(project, number, head, git=None):
     # Whether the project's checkout holds the pull request's head, fetched when it does not. Called
-    # before the first snapshot, with no tags: a ref the fetch moves is not the reviewer's change. A
-    # fetch that fails does not park: the reviewer still has gh.
+    # before the first snapshot: a ref the fetch moves is not the reviewer's change. A fetch that
+    # fails, or runs past the bound, does not park: the reviewer still has gh.
     if git is None:
         git = boxgit.prefix(project)
     there = ("cat-file", "-e", f"{head}^{{commit}}")
     if _read(project, git, *there) is not None:
         return True
-    _read(project, git, "fetch", "--no-tags", "origin", f"pull/{number}/head")
+    # boxgit bounds only a boxed git; the host's gets its timeout here. No pipes: a child of a killed
+    # git could hold them open.
+    bound = {"timeout": containers.BOUND_SECONDS} if boxgit.current is None else {}
+    try:
+        boxgit.run(
+            git,
+            ("fetch", "--no-tags", "origin", f"pull/{number}/head"),
+            containers.BOUND_SECONDS,
+            cwd=project,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            **bound,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
     return _read(project, git, *there) is not None
 
 
