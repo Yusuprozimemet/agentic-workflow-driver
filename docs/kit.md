@@ -233,7 +233,7 @@ for this repository only:
   `kit/` named after it, and two of its day specs in [kit/examples/](https://github.com/Yusuprozimemet/agentic-workflow-kit/blob/393dda6/kit/examples/), kept as
   references. They are not instructions for this repository. [kit/lessons/](https://github.com/Yusuprozimemet/agentic-workflow-kit/blob/393dda6/kit/lessons/): the
   lessons its maintainer kept.
-- `kit/compare-page.py`: the source project's data drawn by this page, box by box, against a saved run.
-- `kit/starter-check.py`: what a copy starts with. It builds HEAD without `kit/` in a fresh
+- [kit/compare-page.py](https://github.com/Yusuprozimemet/agentic-workflow-kit/blob/393dda6/kit/compare-page.py): the source project's data drawn by this page, box by box, against a saved run.
+- [kit/starter-check.py](https://github.com/Yusuprozimemet/agentic-workflow-kit/blob/393dda6/kit/starter-check.py): what a copy starts with. It builds HEAD without `kit/` in a fresh
   folder and checks that the dashboard builds and draws with no remote and that no line names the
-  source project. CI runs it on every pull request ("The starter names no project").
+  source project.

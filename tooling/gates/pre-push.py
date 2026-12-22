@@ -42,7 +42,7 @@ DRIFT_PATHS = re.compile(r"^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README
                          r"\.claude/agents/.*\.md$|"
                          r"\.claude/settings\.json$|"
                          r"dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|"
-                         r"kit/(compare-page\.py|page/.*)$|\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)")
+                         r"\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)")
 EXCLUDED = (":(exclude)**/uv.lock", ":(exclude)**/package-lock.json", ":(exclude)**/poetry.lock",
             ":(exclude)**/*.lock", ":(exclude)**/target/**", ":(exclude)**/dbt_packages/**",
             ":(exclude)**/node_modules/**")
@@ -61,7 +61,7 @@ def changed_lines(base):
 
 
 def has(path):
-    """CI's hashFiles() conditions: a project with no services/ or no kit/ skips those steps."""
+    """CI's hashFiles() conditions: a project with no services/ skips those steps."""
     return os.path.exists(os.path.join(ROOT, path))
 
 
@@ -112,7 +112,6 @@ def checks(a, base, branch, files):
         ("Drift and gap move when they should", [[PY, t] for t in scripts_tests]
          if any(DRIFT_PATHS.match(f) for f in files) else []),
         ("Token counts on Windows", "skip: in the line above" if any(DRIFT_PATHS.match(f) for f in files) else []),
-        ("The starter names no project", [[PY, "kit/starter-check.py"]] if has("kit/starter-check.py") else []),
         ("A closed day's evidence replays", [[PY, "tooling/close/close-evidence.py", "--rehearse", branch, "--base", base,
                                               "--head", "HEAD"]]),
         ("A track's breaks replay", "skip: needs Linux, CI replays it on the merge commit; rehearse with "

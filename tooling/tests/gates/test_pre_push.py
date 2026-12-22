@@ -4,6 +4,7 @@ import argparse
 import glob
 import importlib.util
 import os
+import re
 import unittest
 
 import yaml
@@ -124,6 +125,20 @@ class PrePushTest(unittest.TestCase):
         run = "\n".join(s.get("run", "") for s in links[0].get("steps", []))
         self.assertIn("tooling/gates/check-links.py", run)
         self.assertIn("'*.md'", run)
+
+    # A step behind hashFiles() for a file that is gone passes on every pull request and checks
+    # nothing (#374 T8).
+    def test_every_script_a_workflow_runs_is_there(self):
+        root = os.path.join(HERE, "..")
+        missing = sorted(
+            f"{flow}: {path}"
+            for flow, _, jobs in workflows()
+            for job in jobs.values()
+            for step in job.get("steps", [])
+            for path in re.findall(r"python3? +([\w./-]+\.py)\b", step.get("run", ""))
+            if not os.path.isfile(os.path.join(root, path))
+        )
+        self.assertFalse(missing, "scripts a workflow runs that are not in the repository")
 
     def test_what_only_a_pull_request_has_is_a_skip_that_names_it(self):
         checks = self.names()
