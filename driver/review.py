@@ -125,7 +125,7 @@ def fetched(project, number, head, git=None):
     try:
         boxgit.run(
             git,
-            ("fetch", "--no-tags", "origin", f"pull/{number}/head"),
+            ("fetch", "origin", f"pull/{number}/head"),
             containers.BOUND_SECONDS,
             cwd=project,
             stdin=subprocess.DEVNULL,

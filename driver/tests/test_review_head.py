@@ -41,10 +41,9 @@ class ReviewHeadTest(ReviewCase, unittest.TestCase):
     def test_head_is_fetched_before_the_review(self):
         self.review("head-fetched", [{"text": NONE_ONLY}])
         project, remote = self.folder / "project", self.folder / "remote.git"
-        # A commit only the remote has, under the pull ref alone, and a tag on it.
+        # A commit only the remote has, under the pull ref alone.
         head = git(remote, "commit-tree", "main^{tree}", "-p", "main", "-m", "x").stdout.strip()
         git(remote, "update-ref", "refs/pull/12/head", head)
-        git(remote, "tag", "on-the-head", head)
         # The project keeps a ref for each pull request, so the fetch moves one: a fetch after the
         # first snapshot would park the run as the reviewer's change.
         kept = "+refs/pull/*/head:refs/remotes/origin/pr/*"
@@ -54,7 +53,6 @@ class ReviewHeadTest(ReviewCase, unittest.TestCase):
         self.assertEqual(["The commit is in this checkout"], told)
         self.assertEqual((0, True), (code, shown))
         self.assertEqual("commit", git(project, "cat-file", "-t", head).stdout.strip())
-        self.assertEqual("", git(project, "tag", "--list").stdout.strip())
 
     def test_head_not_found_is_told_and_the_review_runs(self):
         # HEAD is no commit anywhere, and the remote has no pull ref: the fetch fails.
