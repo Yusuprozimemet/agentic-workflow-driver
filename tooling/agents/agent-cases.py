@@ -30,9 +30,11 @@ worst of its runs beside the recorded count and exits 0. A reply it cannot read 
 the driver parks on a verdict it cannot read; left out, two unreadable runs of three scored as
 well as three good ones. Exit 1 means no reply could be read at all. Each run is its own `claude
 -p` session, which reads the brief as it is on disk: an edited brief is measured before the
-session that edited it could use it. The defect-rater's recorded count was partly shaped by the
-rater (a close may take its label), so read a fall, not the level. A pull request that edits a
-brief with cases shows this count on its body (tooling/gates/case-count.py, CI).
+session that edited it could use it. Where a case is a checkout, each run has its own, under
+`run<N>/` in the replies' folder, and its reply is written to `replies/` as the run ends. The
+defect-rater's recorded count was partly shaped by the rater (a close may take its label), so
+read a fall, not the level. A pull request that edits a brief with cases shows this count on its
+body (tooling/gates/case-count.py, CI).
 """
 
 import argparse
@@ -276,9 +278,17 @@ def _writable(func, path, _):
     func(path)
 
 
-def checkout(case, out, tag="", dest=None):
+def run_root(out, run):
+    """The folder of run `run`, counted from 1, under `out`. Each run of a case works in a checkout
+    of its own there: the runs of a case go at once, and in one shared folder a run waited on
+    another's break lock and read the files it left (#374, I1)."""
+    return os.path.join(out, f"run{run}")
+
+
+def checkout(case, out, tag="", dest=None, root=None):
     """A clone of the case's repository (a local path, or owner/name on GitHub) at its commit, at
-    `dest` or in `out`; `tag` keeps two cases on one pull request apart."""
+    `dest`, or in `root` (a run's folder) or `out`; `tag` keeps two cases on one pull request
+    apart. The clone it is made from is kept once, under `out`."""
     repo = case["repo"]
     name = os.path.basename(repo.rstrip("/\\")) if os.path.isdir(repo) else repo.replace("/", "-")
     base = os.path.join(out, "clones", name)
@@ -290,7 +300,7 @@ def checkout(case, out, tag="", dest=None):
         # A squash-merged pull request's head may be reachable only from GitHub's pull ref.
         pull = f"+pull/{case['pr']}/head:refs/cases/{case['pr']}"
         subprocess.run(["git", "-C", base, "fetch", "--quiet", "origin", pull], capture_output=True)
-    path = dest or os.path.join(out, f"{name}-{case.get('pr')}{tag}")
+    path = dest or os.path.join(root or out, f"{name}-{case.get('pr')}{tag}")
     if os.path.isdir(path):
         shutil.rmtree(path, onerror=_writable)
     git(out, "clone", "--quiet", "--shared", "--no-checkout", base, path)
@@ -325,11 +335,13 @@ def review_agents(out, brief):
 
 
 def reviews(data, runs, out, runner, brief=None):
-    """Each run's replies, one per case, from the driver's reviewer agent in the case's checkout.
-    The project's own settings are not loaded (`--setting-sources user`): an old commit's
-    session hooks would push counts from the scratch clone."""
+    """Each run's replies, one per case, from the driver's reviewer agent in the run's own checkout
+    of the case. The project's own settings are not loaded (`--setting-sources user`): an old
+    commit's session hooks would push counts from the scratch clone."""
     cases = data["cases"]
-    paths = [checkout(case, out) for case in cases]
+    paths = []  # one per job, run by run
+    for run in range(1, runs + 1):
+        paths += [checkout(case, out, root=run_root(out, run)) for case in cases]
     agents = review_agents(out, brief)
     if runner is None:
         runner = [
@@ -353,7 +365,7 @@ def reviews(data, runs, out, runner, brief=None):
         ]
 
     def one(job):
-        case, path = cases[job % len(cases)], paths[job % len(cases)]
+        case, path = cases[job % len(cases)], paths[job]
         env = None if os.path.isdir(case["repo"]) else {**os.environ, "GH_REPO": case["repo"]}
         return ask(runner, PROMPT.format(**case), path, env)
 
@@ -361,22 +373,25 @@ def reviews(data, runs, out, runner, brief=None):
 
 
 def pooled(one, runs, paths, out):
-    """one(job) for every run of every case, six at a time, each reply kept beside the count."""
-    n = len(paths)
+    """one(job) for every run of every case, six at a time; `paths` holds each job's own checkout,
+    run by run. Each reply is kept beside the count, so a count can be read back to what the agent
+    said, and written as its run ends: a count that was stopped lost every finished reply
+    (#374, I2)."""
+    n = len(paths) // runs
     jobs = range(runs * n)
-    with ThreadPoolExecutor(min(6, len(jobs))) as pool:
-        got = list(pool.map(one, jobs))
-    # Each reply is kept, so a count can be read back to what the agent said.
     os.makedirs(os.path.join(out, "replies"), exist_ok=True)
-    for job, reply in zip(jobs, got):
-        # the path under `out`: an audit's checkouts share the repository's name
-        name = os.path.relpath(paths[job % n], out).replace(os.sep, "-")
-        with open(
-            os.path.join(out, "replies", f"{name}-run{job // n + 1}.txt"),
-            "w",
-            encoding="utf-8",
-        ) as f:
+
+    def kept(job):
+        reply = one(job)
+        run = job // n + 1
+        # the path under the run's folder: an audit's checkouts share the repository's name
+        name = os.path.relpath(paths[job], run_root(out, run)).replace(os.sep, "-")
+        with open(os.path.join(out, "replies", f"{name}-run{run}.txt"), "w", encoding="utf-8") as f:
             f.write(reply)
+        return reply
+
+    with ThreadPoolExecutor(min(6, len(jobs))) as pool:
+        got = list(pool.map(kept, jobs))
     return [got[r * n : (r + 1) * n] for r in range(runs)]
 
 
@@ -413,15 +428,18 @@ def pr_body(case, repo):
 
 
 def tracks(data, runs, out, runner, repo, brief=None):
-    """Each run's replies from the track-reviewer, one per case, in the case's checkout with `main`
-    where the brief was written or at the diff's base, and no remote to read later commits from.
-    The project's own settings are not loaded, as for the reviewer."""
+    """Each run's replies from the track-reviewer, one per case, in the run's own checkout of the
+    case with `main` where the brief was written or at the diff's base, and no remote to read later
+    commits from. The project's own settings are not loaded, as for the reviewer."""
     cases = [dict(c, repo=data["repo"]) for c in data["cases"]]
-    paths, prompts = [], []
+    paths, prompts = [], []  # paths: one per job, run by run; prompts: one per case
+    for run in range(1, runs + 1):
+        for case in cases:
+            path = checkout(case, out, "-" + case["moment"], root=run_root(out, run))
+            git(path, "branch", "--quiet", "--force", "main", case.get("base", case["at"]))
+            git(path, "remote", "remove", "origin")
+            paths.append(path)
     for case in cases:
-        path = checkout(case, out, "-" + case["moment"])
-        git(path, "branch", "--quiet", "--force", "main", case.get("base", case["at"]))
-        git(path, "remote", "remove", "origin")
         fields = dict(case)
         if case["moment"] == "brief":
             fields["file"] = os.path.join(out, "briefs", os.path.basename(case["file"]))
@@ -432,7 +450,6 @@ def tracks(data, runs, out, runner, repo, brief=None):
             os.makedirs(os.path.dirname(fields["body"]), exist_ok=True)
             with open(fields["body"], "w", encoding="utf-8", newline="\n") as f:
                 f.write(pr_body(case, data["repo"]))
-        paths.append(path)
         prompts.append(TRACK_PROMPTS[case["moment"]].format(**fields))
     agents = track_agents(repo, out, path=brief)
     if runner is None:
@@ -452,27 +469,29 @@ def tracks(data, runs, out, runner, repo, brief=None):
             "track-reviewer",
         ]
     n = len(cases)
-    return pooled(lambda job: ask(runner, prompts[job % n], paths[job % n]), runs, paths, out)
+    return pooled(lambda job: ask(runner, prompts[job % n], paths[job]), runs, paths, out)
 
 
 def audits(data, runs, out, runner, repo, brief=None):
     """Each run's replies from the spec-auditor, one per case: the repository at the spec's commit
-    in a folder of its own, `main` at the base, no remote, and each repository the case puts
+    in a folder of the run's own, `main` at the base, no remote, and each repository the case puts
     beside it at its commit. The project's own settings are not loaded, as for the reviewer."""
     cases = [dict(c, repo=data["repo"]) for c in data["cases"]]
-    paths, prompts = [], []
+    paths, prompts = [], []  # paths: one per job, run by run; prompts: one per case
+    for run in range(1, runs + 1):
+        for case in cases:
+            here = os.path.join(run_root(out, run), "cases", f"{case['day']}-{case['at'][:7]}")
+            name = os.path.basename(case["repo"].rstrip("/\\"))
+            path = checkout(case, out, dest=os.path.join(here, name))
+            git(path, "branch", "--quiet", "--force", "main", case["base"])
+            git(path, "remote", "remove", "origin")
+            for other in case.get("beside", []):
+                there = checkout(other, out, dest=os.path.join(here, other["as"]))
+                git(there, "remote", "remove", "origin")
+            paths.append(path)
     for case in cases:
-        here = os.path.join(out, "cases", f"{case['day']}-{case['at'][:7]}")
-        name = os.path.basename(case["repo"].rstrip("/\\"))
-        path = checkout(case, out, dest=os.path.join(here, name))
-        git(path, "branch", "--quiet", "--force", "main", case["base"])
-        git(path, "remote", "remove", "origin")
-        beside = ""
-        for other in case.get("beside", []):
-            there = checkout(other, out, dest=os.path.join(here, other["as"]))
-            git(there, "remote", "remove", "origin")
-            beside += f" `../{other['as']}` is {other['as']} as it stood then."
-        paths.append(path)
+        names = [other["as"] for other in case.get("beside", [])]
+        beside = "".join(f" `../{name}` is {name} as it stood then." for name in names)
         prompts.append(AUDIT_PROMPT.format(**dict(case, beside=beside)))
     agents = track_agents(repo, out, "spec-auditor", brief)
     if runner is None:
@@ -492,7 +511,7 @@ def audits(data, runs, out, runner, repo, brief=None):
             "spec-auditor",
         ]
     n = len(cases)
-    return pooled(lambda job: ask(runner, prompts[job % n], paths[job % n]), runs, paths, out)
+    return pooled(lambda job: ask(runner, prompts[job % n], paths[job]), runs, paths, out)
 
 
 def count(agent, runs=3, brief=None, out=None, repo=ROOT, runner=None):
