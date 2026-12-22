@@ -604,15 +604,17 @@ class Stopped(Exception):
 class KeptTest(unittest.TestCase):
     """A count that is stopped keeps the replies of the runs that had finished."""
 
-    def test_a_finished_reply_is_kept_when_a_later_run_stops_the_count(self):
+    def test_a_finished_reply_is_kept_when_an_earlier_run_stops_the_count(self):
         out = tempfile.mkdtemp()
         paths = [os.path.join(out, "run1", name) for name in ("a", "b")]
-        kept = os.path.join(out, "replies", "a-run1.txt")
+        kept = os.path.join(out, "replies", "b-run1.txt")
 
         def one(job):
-            if job == 0:
+            if job == 1:
                 return "said"
-            for _ in range(100):  # the second run stops the count once the first's reply is kept
+            # The first run stops the count once the second's reply is kept: only the worker that
+            # got the reply can have written it, since nothing is read past the run that stopped.
+            for _ in range(100):
                 if os.path.exists(kept):
                     break
                 time.sleep(0.05)

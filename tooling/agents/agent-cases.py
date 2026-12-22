@@ -31,9 +31,10 @@ the driver parks on a verdict it cannot read; left out, two unreadable runs of t
 well as three good ones. Exit 1 means no reply could be read at all. Each run is its own `claude
 -p` session, which reads the brief as it is on disk: an edited brief is measured before the
 session that edited it could use it. Where a case is a checkout, each run has its own, under
-`run<N>/` in the replies' folder, and its reply is written to `replies/` as the run ends. The defect-rater's recorded count was partly shaped by the
-rater (a close may take its label), so read a fall, not the level. A pull request that edits a
-brief with cases shows this count on its body (tooling/gates/case-count.py, CI).
+`run<N>/` in the replies' folder, and its reply is written to `replies/` as the run ends. The
+defect-rater's recorded count was partly shaped by the rater (a close may take its label), so
+read a fall, not the level. A pull request that edits a brief with cases shows this count on its
+body (tooling/gates/case-count.py, CI).
 """
 
 import argparse
