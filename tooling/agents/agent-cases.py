@@ -514,16 +514,22 @@ def audits(data, runs, out, runner, repo, brief=None):
     return pooled(lambda job: ask(runner, prompts[job % n], paths[job]), runs, paths, out)
 
 
-def count(agent, runs=3, brief=None, out=None, repo=ROOT, runner=None):
+def count(agent, runs=3, brief=None, out=None, repo=ROOT, runner=None, held=None):
     """(header, lines, worst) of `runs` runs of the agent on its known cases, with its own brief or
-    the draft at `brief`; worst is None when no run could be counted. Replies go under `out`."""
+    the draft at `brief`; worst is None when no run could be counted. Replies go under `out`.
+    `held` True counts only the cases marked `"held": true`, False only the others, each without
+    the recorded count beside it, which is of all the cases (improve-loop.py, #374 I4)."""
     with open(os.path.join(repo, "specs", "agent-cases", agent + ".json"), encoding="utf-8") as f:
         data = json.load(f)
+    if held is not None:
+        data["cases"] = [c for c in data["cases"] if bool(c.get("held")) == held]
+        data.pop("recorded", None)
     out = out or os.path.join(repo, ".claude", "state", "agent-cases", agent)
     os.makedirs(out, exist_ok=True)
     path = brief or data.get("brief", f".claude/agents/{agent}.md")
     sha = git(repo, "hash-object", path).strip()[:7]
-    head = f"{agent}: {len(data['cases'])} cases, {runs} runs, brief {sha}"
+    which = {None: "", True: " held out", False: " seen"}[held]
+    head = f"{agent}: {len(data['cases'])}{which} cases, {runs} runs, brief {sha}"
     if data.get("kind") == "review":
         replies = reviews(data, runs, out, runner, brief)
         lines, worst = review_report(data["cases"], replies, data.get("recorded"))
@@ -546,7 +552,7 @@ def count(agent, runs=3, brief=None, out=None, repo=ROOT, runner=None):
             runner = runner or ["claude", "-p", "--agents", agents, "--agent", agent]
         runner = runner or ["claude", "-p", "--agent", agent]
         n = len(data["cases"])
-        head = f"{agent}: {len(key)} entries from {n} specs, {runs} runs, brief {sha}"
+        head = f"{agent}: {len(key)} entries from {n}{which} specs, {runs} runs, brief {sha}"
         with ThreadPoolExecutor(runs) as pool:
             replies = list(pool.map(lambda _: ask(runner, prompt, repo), range(runs)))
         lines, worst = report(key, replies, data.get("recorded"))

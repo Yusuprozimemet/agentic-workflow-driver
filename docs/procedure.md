@@ -199,8 +199,10 @@ The defect-rater, the track-reviewer, the spec-auditor and the driver's reviewer
   **brief-improver**: it returns a drafted brief, and the script counts it, before and after, and
   each cut of an unused passage alone, into `.claude/state/improve-loop/<agent>/report.md`. A
   rerun first copies the last run's draft, proposal, report and reply to
-  `.claude/state/improve-loop/<agent>.kept/<its time>/`. An approved draft goes in a
-  `tooling/brief-<agent>` PR, counted and recorded there with
+  `.claude/state/improve-loop/<agent>.kept/<its time>/`. Cases marked `"held": true` are held
+  out: the improver never reads them, and every count is reported twice, on the seen cases and on
+  the held-out ones, so a gain on the seen cases alone reads as fitting them. An approved draft
+  goes in a `tooling/brief-<agent>` PR, counted and recorded there with
   `agent-cases.py`.
 
 ## Where the counts live

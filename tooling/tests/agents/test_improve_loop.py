@@ -49,27 +49,35 @@ class LoopTest(unittest.TestCase):
             os.makedirs(os.path.dirname(os.path.join(self.repo, path)), exist_ok=True)
             with open(os.path.join(self.repo, path), "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
-        self.calls = []
+        self.calls, self.held_after_reply = [], []
+        self.out = os.path.join(self.repo, ".claude", "state", "improve-loop", "rater")
         self.real = improve_loop.cases.count
         improve_loop.cases.count = self.count
 
     def tearDown(self):
         improve_loop.cases.count = self.real
 
-    def count(self, agent, runs, brief, out, repo, runner):
-        """Stage 2 with KEEP in the brief counted (and on the agent's own), 1 without."""
-        text = "KEEP" if brief is None else open(brief, encoding="utf-8").read()
-        self.calls.append(os.path.basename(brief) if brief else "brief")
+    def count(self, agent, runs, brief, out, repo, runner, held=None):
+        """Stage 2 with KEEP in the brief counted (and on the agent's own), 1 without; on the
+        held-out cases, TRIM in place of KEEP. A call is named for its brief and its part."""
+        text = "KEEP TRIM" if brief is None else open(brief, encoding="utf-8").read()
+        word = {None: "", False: " seen", True: " held"}[held]
+        self.calls.append((os.path.basename(brief) if brief else "brief") + word)
+        if held:
+            text = text.replace("KEEP", "").replace("TRIM", "KEEP")
+            # No reply on a held case may be on disk while the improver reads.
+            self.held_after_reply.append(os.path.isfile(os.path.join(self.out, "reply.txt")))
         os.makedirs(out, exist_ok=True)  # a count's folder, as the real one leaves
         with open(os.path.join(out, "count.txt"), "w") as f:
             f.write("count\n")
         return f"{agent}: head", ["a line"], {"stage": 2 if "KEEP" in text else 1, "runs": runs}
 
-    def run_it(self, reply):
+    def run_it(self, text):
         with open(os.path.join(self.repo, "reply.txt"), "w", encoding="utf-8") as f:
-            f.write(reply)
+            f.write(text)
         prompt = os.path.join(self.repo, "prompt.txt")
-        drafter = [sys.executable, os.path.join(self.repo, "reply.py"), "reply.txt", prompt]
+        reply = os.path.join(self.repo, "reply.txt")  # absolute: a held case moves the drafter
+        drafter = [sys.executable, os.path.join(self.repo, "reply.py"), reply, prompt]
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = improve_loop.main(["rater", "--runs", "2"], repo=self.repo, drafter=drafter)
@@ -125,6 +133,43 @@ class LoopTest(unittest.TestCase):
         code, _ = self.run_it(REPLY)
         self.assertEqual(0, code)
         self.assertIn(f"recorded on today's brief {sha}: stage 2 (3 runs)", self.read("report.md"))
+
+    def test_held_out_cases_are_hidden_from_the_improver_and_counted_apart(self):
+        # #374 I4: the improver saw every case its draft was then scored on.
+        folder = os.path.join(self.repo, "specs/agent-cases/rater")
+        os.makedirs(folder)
+        for name in ("seen.md", "held.md"):
+            with open(os.path.join(folder, name), "w") as f:
+                f.write(name + "\n")
+        seen = {"file": "specs/agent-cases/rater/seen.md", "known": []}
+        held = {"file": "specs/agent-cases/rater/held.md", "known": [], "held": True}
+        record = {"stage": 2, "runs": 3, "brief": "abc1234", "cases": [{"case": "held"}]}
+        with open(os.path.join(self.repo, "specs/agent-cases/rater.json"), "w") as f:
+            json.dump({"cases": [seen, held], "recorded": record}, f)
+        git = ["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        git += ["-c", "core.autocrlf=false"]
+        subprocess.run(git + ["add", "."], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "cases"], check=True)
+        code, prompt = self.run_it(REPLY)
+        self.assertEqual(0, code)
+        self.assertEqual(
+            ["brief seen", "brief held", "draft.md seen", "draft.md held"],
+            self.calls[:4],
+        )
+        self.assertEqual([True] * 4, self.held_after_reply)
+        where = os.path.join(self.out, "improver")
+        self.assertIn(os.path.join(where, "specs", "agent-cases", "rater") + ".json", prompt)
+        self.assertIn(os.path.join(where, "misses.txt"), prompt)
+        with open(os.path.join(where, "specs/agent-cases/rater.json")) as f:
+            shown = json.load(f)
+        self.assertEqual([seen], shown["cases"])
+        self.assertNotIn("recorded", shown)
+        self.assertTrue(os.path.isfile(os.path.join(where, "specs/agent-cases/rater/seen.md")))
+        self.assertFalse(os.path.exists(os.path.join(where, "specs/agent-cases/rater/held.md")))
+        report = self.read("report.md").splitlines()
+        self.assertIn("1. 'TRIM' (unused): not proposed, held out stage 1 < 2", report)
+        self.assertIn("2. 'KEEP' (unused): not proposed, seen stage 1 < 2", report)
+        self.assertEqual("a\nTRIM\nKEEP\n", self.read("proposed.md"))
 
     def test_a_review_counts_cases_are_not_compared(self):
         worst = {"verdict": 1, "named": 2, "runs": 3, "cases": [{"case": "a#1"}]}

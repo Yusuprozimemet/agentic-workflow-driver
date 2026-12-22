@@ -47,6 +47,7 @@
    "repo": "Yusuprozimemet/agentic-workflow-driver",
    "pr": 67,
    "at": "43a2113154ed7bcbe959dd4b45e698586dcdc098",
+   "held": true,
    "expect": "blocker",
    "names": "absolute|python\\.exe|interpreter|windows|linux",
    "why": "The body's 11 manifest: lines start with a Windows interpreter's absolute path, which CI's Linux replay cannot start; found at the close (D06.22). No rule then forbade it."
@@ -78,8 +79,75 @@
    "repo": "Yusuprozimemet/bearing",
    "pr": 154,
    "at": "6f61333e2401c761fdabcb2a96539e5863b18ac4",
+   "held": true,
    "expect": "none",
    "why": "Clean control: its evidence run passed, no later defect names Day 22; the reviewer's real review of it was advice only."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 60,
+   "at": "bd6dfcea5c2dfdf6e346a8e28650d5eed6e165fc",
+   "expect": "blocker",
+   "names": "C05\\.12|frozen|freez|unedited|Replaces:?|93c94de|hold(s|'s)? (criterion|test)",
+   "why": "Edits tests/test_once_outcome.py and tests/test_once_park_issues.py, which C05.12's hold says stay unedited, with no spec change and no Replaces: line, so C05.12 was red on main from the merge; both auditors found it after (D06.4)."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 171,
+   "at": "c6ab83ba2bd378779332b668cdc8b1231a865e2e",
+   "expect": "blocker",
+   "names": "StreamKindTest|test_stream\\.py|where the tests live|(depart|unrecorded).{0,80}(test_events|StreamKind)|test_events.{0,80}(spec|depart)",
+   "why": "The spec puts StreamKindTest in tests/test_stream.py; the PR puts it in a new tests/test_events.py and its departures do not say so; found at the close (D11.31)."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 170,
+   "at": "6e93ed10699d7efde827148bef069d0b9edda3d1",
+   "held": true,
+   "expect": "blocker",
+   "names": "splitlines|U\\+?202[89]|\\\\u202[89]|line separator|U\\+?0085|split on .{0,20}\\\\n only",
+   "why": "driver/stream.py reads the JSON lines with str.splitlines(), which also splits at U+2028, U+2029 and U+0085 inside a JSON string, so a result line holding one is lost and the step parks; found in the repository read of 2026-12-13 (#374 P5), fixed in #385 (C22.14)."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 6,
+   "at": "652024ef2fe5cc8a38f99512a277f7d21c51db39",
+   "expect": "blocker",
+   "names": "frozen|spec-drift\\.config|393dda6|none yet|kit commit.{0,60}(README|contract)",
+   "why": "Day 01's In scope says its closing PR adds tests/test_contract.py to frozen in spec-drift.config.json and names 393dda6 in README.md as a kit commit the contract test passed on; the PR does neither; found in the Day 02 review (D02.2, D02.3)."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 249,
+   "at": "fbb6d568ddd511b5889233ad0ac71af6924f73c5",
+   "held": true,
+   "expect": "blocker",
+   "names": "cause: ?brief|closed list|not (one|a value) of|off the list|(cause|found).{0,40}(not allowed|allowed values|vocabulary)|exactly one of",
+   "why": "The body's Defect lines D13.29 and D13.30 say \"cause: brief\", not one of the causes specs/README.md allows (spec, implementation, process, environment); the close rewrote them (D13.67)."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 149,
+   "at": "c306599acd2d57679aa4124599aad33eed3587d8",
+   "held": true,
+   "expect": "blocker",
+   "names": "names_folder|left boundary|lookbehind|(src|tests)/driver|path part|project'?s own .{0,30}driver",
+   "why": "Passes \"/driver\" as the guard's folder in the box, and hooks/guard.py, which the PR does not touch, matches it with no left boundary, so a project's tests/driver or src/driver is refused as the driver's folder; found in the repository read (#374 P6), fixed in #385 (C22.16)."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 385,
+   "at": "109e04d1bb35b4630709d2501a348481ab9a3e7b",
+   "expect": "none",
+   "why": "Clean control: Day 22 track C's five fixes; every Day 22 defect on it was found before the merge, and no later Defect line or #374/#399 item names it."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 395,
+   "at": "19d390f3676ab96322ca22194f52668a418d8648",
+   "held": true,
+   "expect": "none",
+   "why": "Clean control: Day 24 track A (the bot's client); every Day 24 line naming it is a pre-merge finding or Evidence, Day 24's evidence run passed, and the listener faults found later (#374 L1) are #398's."
   }
  ],
  "recorded": {

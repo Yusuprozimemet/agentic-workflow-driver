@@ -188,6 +188,26 @@ class RunTest(unittest.TestCase):
         code, lines = self.run_it(json.dumps(RIGHT))
         self.assertEqual("not lower than recorded", lines[-1])
 
+    def test_a_count_of_one_part_reads_only_its_cases_and_no_recorded_count(self):
+        # #374 I4: improve-loop counts the seen and the held-out cases apart. A held case whose
+        # spec is not in the commit stops a count that reads it.
+        data = self.saved()
+        at = data["cases"][0]["at"]
+        data["cases"].append({"spec": "specs/day-45-not-there.md", "at": at, "held": True})
+        data["recorded"] = {"stage": 9, "cause": 9, "made": 9, "runs": 3, "brief": "abc1234"}
+        with open(self.cases, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        with open(os.path.join(self.repo, "reply.txt"), "w", encoding="utf-8") as f:
+            f.write(json.dumps(RIGHT))
+        runner = [sys.executable, os.path.join(self.repo, "reply.py"), "reply.txt"]
+        out = os.path.join(self.repo, "out")
+        head, lines, worst = agent_cases.count("rater", 2, None, out, self.repo, runner, held=False)
+        self.assertRegex(head, r"^rater: 3 entries from 1 seen specs, 2 runs, brief ")
+        self.assertEqual(3, worst["stage"])
+        self.assertEqual([], [x for x in lines if x.startswith(("recorded", "lower", "not lower"))])
+        with self.assertRaises(subprocess.CalledProcessError):
+            agent_cases.count("rater", 2, None, out, self.repo, runner, held=True)
+
     def test_no_run_counted_exits_1_and_records_nothing(self):
         code, lines = self.run_it("the file was not there", "--record")
         self.assertEqual(1, code)
