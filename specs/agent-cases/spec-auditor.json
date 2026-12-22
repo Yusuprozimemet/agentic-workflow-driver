@@ -227,6 +227,7 @@
   },
   {
    "moment": "audit",
+   "held": true,
    "day": "15",
    "spec": "specs/day-15-the-gate-by-name.md",
    "pr": 280,
@@ -298,6 +299,7 @@
   },
   {
    "moment": "second recheck",
+   "held": true,
    "day": "14",
    "spec": "specs/day-14-the-level-2-record.md",
    "pr": 267,

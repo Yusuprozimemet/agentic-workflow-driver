@@ -11,6 +11,7 @@
   },
   {
    "spec": "specs/day-11-where-am-i.md",
+   "held": true,
    "at": "173e525e18f59bb1ae6747a65e597e3fd0353a30"
   }
  ],
