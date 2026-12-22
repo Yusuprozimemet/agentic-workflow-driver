@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -193,6 +194,130 @@ class RunTest(unittest.TestCase):
             self.assertIn("specs/agent-cases/reviewer.json: its cases changed", out.getvalue())
         finally:
             os.chdir(cwd)
+
+    def scratch(self, files):
+        """A scratch repository whose `main` holds `files`, and a function that commits on it."""
+        repo = tempfile.mkdtemp()
+        git = ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        git += ["-c", "core.autocrlf=false"]
+
+        def write(path, text):
+            os.makedirs(os.path.dirname(os.path.join(repo, path)), exist_ok=True)
+            with open(os.path.join(repo, path), "wb") as f:
+                f.write(text.encode("utf-8"))
+
+        def commit(changes):
+            # A path mapped to None is deleted; `git add -A` takes new files in too.
+            for path, text in changes.items():
+                if text is None:
+                    os.remove(os.path.join(repo, path))
+                else:
+                    write(path, text)
+            subprocess.run(git + ["add", "-A"], check=True)
+            subprocess.run(git + ["commit", "-q", "-m", "c"], check=True)
+
+        subprocess.run(git + ["init", "-q", "-b", "main"], check=True)
+        commit(files)
+        return repo, git, commit
+
+    def run_main(self, repo, base="HEAD~1"):
+        """case-count.py on the last commit, with a body that shows no count: (exit code, output)."""
+        body = os.path.join(tempfile.mkdtemp(), "body.md")
+        with open(body, "wb") as f:
+            f.write(b"nothing\n")
+        out = io.StringIO()
+        cwd = os.getcwd()
+        os.chdir(repo)
+        try:
+            with contextlib.redirect_stdout(out):
+                got = case_count.main([base, "HEAD", "--body", body])
+        finally:
+            os.chdir(cwd)
+        # A blob hash differs between machines: a failure shows a fixed word in its place.
+        return got, re.sub(r"brief [0-9a-f]{7}\b", "brief <head>", out.getvalue())
+
+    def test_a_brief_whose_cases_file_goes_with_the_edit_is_refused(self):
+        # The briefs with cases are the base's too: a branch that deletes, repoints or renames the
+        # cases file beside its edit, or moves the brief away from it, still needs the check.
+        brief = "".join(f"line {i} of the brief\n" for i in range(40))
+        edited = brief + "one line more\n"
+        other = json.dumps({"agent": "other", "brief": "rules/other.md", "cases": [{"pr": 2}]})
+        repo, git, commit = self.scratch({
+            "rules/reviewer.md": brief,
+            "rules/other.md": "other brief\n",
+            "specs/agent-cases/reviewer.json": json.dumps(dict(CASES, brief="rules/reviewer.md")),
+            "specs/agent-cases/other.json": other,
+        })
+        repointed = json.dumps(dict(CASES, brief="rules/other.md"))
+        moved = {"rules/reviewer.md": None, "driver/reviewer.md": edited}
+        changed = "specs/agent-cases/reviewer.json: its cases changed"
+        gone = "rules/reviewer.md is gone"
+        cases = {
+            "deleted": ({"rules/reviewer.md": edited, "specs/agent-cases/reviewer.json": None}, 1, changed),
+            "repointed": ({"rules/reviewer.md": edited, "specs/agent-cases/reviewer.json": repointed}, 1, changed),
+            "renamed": (
+                {
+                    "rules/reviewer.md": edited,
+                    "specs/agent-cases/reviewer.json": None,
+                    "specs/agent-cases/second.json": json.dumps(dict(CASES, agent="second")),
+                },
+                1,
+                changed,
+            ),
+            "moved": (dict(moved, **{"specs/agent-cases/reviewer.json": None}), 1, changed),
+            "moved and repointed": (dict(moved, **{"specs/agent-cases/reviewer.json": repointed}), 1, changed),
+            "moved onto another": (
+                dict(moved, **{"specs/agent-cases/reviewer.json": repointed, "rules/other.md": "other, edited\n"}),
+                1,
+                changed,
+            ),
+            "copied": (
+                {
+                    "rules/reviewer.md": edited,
+                    "driver/reviewer.md": brief,
+                    "specs/agent-cases/reviewer.json": json.dumps(dict(CASES, brief="driver/reviewer.md")),
+                },
+                1,
+                changed,
+            ),
+            "gone, still named": ({"rules/reviewer.md": None}, 1, gone),
+            "moved, still named": (moved, 1, gone),
+            "retired": ({"rules/reviewer.md": None, "specs/agent-cases/reviewer.json": None}, 1, changed),
+            "cases alone": ({"specs/agent-cases/reviewer.json": None}, 0, None),
+        }
+        for name, (changes, code, text) in cases.items():
+            with self.subTest(name):
+                commit(changes)
+                try:
+                    got, out = self.run_main(repo)
+                except subprocess.CalledProcessError as e:
+                    got, out = None, f"git {e.cmd[1]} failed"
+                finally:
+                    subprocess.run(git + ["reset", "-q", "--hard", "HEAD~1"], check=True)
+                self.assertEqual(code, got, f"{name}: {out}")
+                if text:
+                    self.assertIn(text, out, name)
+
+    def test_the_briefs_with_cases_are_read_where_the_branch_left_main(self):
+        # main took the cases out after the branch left it: the branch still took them out beside its edit.
+        cases = "specs/agent-cases/reviewer.json"
+        repo, git, commit = self.scratch(
+            {"rules/reviewer.md": "brief\n", cases: json.dumps(dict(CASES, brief="rules/reviewer.md"))}
+        )
+        subprocess.run(git + ["switch", "-q", "-c", "branch"], check=True)
+        commit({"rules/reviewer.md": "brief, edited\n", cases: None})
+        subprocess.run(git + ["switch", "-q", "main"], check=True)
+        commit({cases: None})
+        subprocess.run(git + ["switch", "-q", "branch"], check=True)
+        got, out = self.run_main(repo, "main")
+        self.assertEqual(1, got, out)
+        self.assertIn(f"{cases}: its cases changed", out)
+
+    def test_a_base_with_no_cases_folder_has_no_known_briefs(self):
+        repo, _, commit = self.scratch({"rules/reviewer.md": "brief\n"})
+        commit({"specs/agent-cases/reviewer.json": json.dumps(dict(CASES, brief="rules/reviewer.md"))})
+        got, out = self.run_main(repo)
+        self.assertEqual(0, got, out)
 
 
 if __name__ == "__main__":

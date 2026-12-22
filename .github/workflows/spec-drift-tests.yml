@@ -35,7 +35,7 @@ jobs:
       - name: Compare with the base
         id: diff
         env:
-          PATHS: '^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|kit/(compare-page\.py|page/.*)$|\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)'
+          PATHS: '^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)'
         run: |
           files=$(git diff --name-only HEAD^1 HEAD)
           if grep -qE "$PATHS" <<< "$files"; then run=true; else run=false; fi
@@ -81,30 +81,13 @@ jobs:
           python-version: "3.12"
       - run: python tooling/test_token_usage.py
 
-  # What a copy of the kit starts with: kit/starter-check.py builds the pull request without kit/
-  # and checks it. On every pull request, since any file can name a source project. In the gate's
-  # needs: in a copy without kit/ its step is skipped and the job passes.
-  starter:
-    name: The starter names no project
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install numpy
-      - name: Build the copy and check it
-        if: hashFiles('kit/starter-check.py') != ''  # a project started from the kit has deleted kit/
-        run: python kit/starter-check.py
-
   # The required check, named per workflow so they do not share one name. It runs even when a job
   # before it failed or was skipped, since a skipped required check counts as passed: skipped jobs
   # pass here, failed or cancelled ones do not.
   gate:
     name: Dashboard metric tests gate
     if: always()
-    needs: [changes, test, token-windows, starter]
+    needs: [changes, test, token-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

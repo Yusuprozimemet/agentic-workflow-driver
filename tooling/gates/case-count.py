@@ -14,6 +14,9 @@ The same pull request must leave that agent's cases as they were: its cases file
 in `recorded` (a count kept with --record), and nothing under specs/agent-cases/<agent>/ may
 change. A brief's proposer never edits its cases, or the count could be raised by writing the
 cases to fit the brief. A first case set, where the base has no cases file, is not an edit.
+The briefs with cases are the base's as well as the head's, so deleting or repointing a cases
+file beside the edit does not lift the check; retiring an agent takes its cases out in a pull
+request of their own first.
 """
 
 import argparse
@@ -86,6 +89,20 @@ def case_set(ref, agent):
         return None
 
 
+def named(ref, agent):
+    """The brief path `agent`'s cases file names at `ref`, or None when it has no cases file."""
+    data = case_set(ref, agent)
+    return None if data is None else data.get("brief", f".claude/agents/{agent}.md")
+
+
+def exists(ref, path):
+    try:
+        git("cat-file", "-e", f"{ref}:{path}")
+        return True
+    except subprocess.CalledProcessError:
+        return False
+
+
 def moved_only(base, head, path, agent):
     """True when the brief at `path` is the brief the base's cases file named, moved byte for byte."""
     before = case_set(base, agent)
@@ -106,19 +123,35 @@ def main(argv):
     a = ap.parse_args(argv)
     with open(a.body, encoding="utf-8") as f:
         body = f.read().replace("\r\n", "\n")
-    try:
-        cased = briefs(a.head)
-    except subprocess.CalledProcessError:
-        cased = {}
-    changed = git("diff", "--name-only", f"{a.base}...{a.head}").split()
     base = git("merge-base", a.base, a.head).strip()
+    known = {}
+    for ref in (base, a.head):
+        try:
+            known[ref] = briefs(ref)
+        except subprocess.CalledProcessError:
+            known[ref] = {}
+    # Without renames, a moved brief's old path is in the list too.
+    changed = git("diff", "--name-only", "--no-renames", f"{a.base}...{a.head}").split()
+    cased = {**known[a.head], **known[base]}
+    for p, agent in known[base].items():
+        # The brief moved to where its cases file now points: the head's entry judges it.
+        now = named(a.head, agent)
+        if not exists(a.head, p) and now in changed and now not in known[base]:
+            del cased[p]
     # A brief moved with its text unchanged (the repository's layout, #336) is no edit: the count
     # is on its text. Its cases file then changes only in `brief`, the path it names.
     moved = {p: agent for p, agent in cased.items() if p in changed and moved_only(base, a.head, p, agent)}
     cased = {p: agent for p, agent in cased.items() if p not in moved}
     there = [p for p in changed if p in cased]
-    hashes = {p: git("rev-parse", f"{a.head}:{p}").strip()[:7] for p in there}
-    msgs = missing(there, cased, hashes, body)
+    here = [p for p in there if exists(a.head, p)]
+    hashes = {p: git("rev-parse", f"{a.head}:{p}").strip()[:7] for p in here}
+    msgs = missing(here, cased, hashes, body)
+    for p in there:
+        if p not in here and named(a.head, cased[p]) == p:
+            msgs.append(
+                f"{p} is gone, and specs/agent-cases/{cased[p]}.json still names it: move"
+                ' it unedited, "brief" with it, and edit it in a PR of its own, or take the cases out first'
+            )
     sets = {cased[p]: (case_set(base, cased[p]), case_set(a.head, cased[p])) for p in there}
     msgs += cases_moved(changed, cased, sets)
     # A moved brief's cases stay as they were too, but for the `brief` path that follows it.
