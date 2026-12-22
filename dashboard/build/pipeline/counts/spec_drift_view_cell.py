@@ -36,6 +36,11 @@ def cell_cards(d, texts):
         if station in ("sa", "chap"):
             card.update(n=rec.get("named"), of=sum(len(c.get("known") or []) for c in cases))
         elif station == "ci":
+            # the count is over the cases it was recorded on: one added since is not in it
+            was = {x.get("case") for x in rec.get("cases") or []}
+            if was:
+                cases = [c for c in cases if f"{(c.get('repo') or '').split('/')[-1]}#{c.get('pr')}" in was]
+                card["cases"] = len(cases)
             card.update(n=rec.get("verdict"), of=len(cases), named=rec.get("named"),
                         named_of=sum(1 for c in cases if c.get("expect") == "blocker"))
         else:

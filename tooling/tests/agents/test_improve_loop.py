@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -143,6 +144,8 @@ class LoopTest(unittest.TestCase):
                 f.write(name + "\n")
         seen = {"file": "specs/agent-cases/rater/seen.md", "known": []}
         held = {"file": "specs/agent-cases/rater/held.md", "known": [], "held": True}
+        with open(os.path.join(self.repo, "specs/agent-cases/other.json"), "w") as f:
+            f.write("{}")
         record = {"stage": 2, "runs": 3, "brief": "abc1234", "cases": [{"case": "held"}]}
         with open(os.path.join(self.repo, "specs/agent-cases/rater.json"), "w") as f:
             json.dump({"cases": [seen, held], "recorded": record}, f)
@@ -150,6 +153,8 @@ class LoopTest(unittest.TestCase):
         git += ["-c", "core.autocrlf=false"]
         subprocess.run(git + ["add", "."], check=True)
         subprocess.run(git + ["commit", "-q", "-m", "cases"], check=True)
+        with open(os.path.join(self.repo, ".claude/agents/rater.md"), "w") as f:
+            f.write("brief not committed\n")
         code, prompt = self.run_it(REPLY)
         self.assertEqual(0, code)
         self.assertEqual(
@@ -166,10 +171,40 @@ class LoopTest(unittest.TestCase):
         self.assertNotIn("recorded", shown)
         self.assertTrue(os.path.isfile(os.path.join(where, "specs/agent-cases/rater/seen.md")))
         self.assertFalse(os.path.exists(os.path.join(where, "specs/agent-cases/rater/held.md")))
+        left = sorted(os.listdir(os.path.join(where, "specs/agent-cases")))
+        self.assertEqual(["rater", "rater.json"], left)
+        with open(os.path.join(where, ".claude/agents/rater.md")) as f:
+            self.assertEqual("brief not committed\n", f.read())
+        self.assertEqual("", improve_loop.cases.git(where, "remote"))
         report = self.read("report.md").splitlines()
         self.assertIn("1. 'TRIM' (unused): not proposed, held out stage 1 < 2", report)
         self.assertIn("2. 'KEEP' (unused): not proposed, seen stage 1 < 2", report)
         self.assertEqual("a\nTRIM\nKEEP\n", self.read("proposed.md"))
+
+    def test_with_held_cases_the_improver_starts_without_the_checkouts_settings(self):
+        with open(os.path.join(self.repo, "specs/agent-cases/rater.json"), "w") as f:
+            json.dump({"cases": [{"known": []}, {"known": [], "held": True}]}, f)
+        with open(os.path.join(self.repo, ".claude/agents/brief-improver.md"), "w") as f:
+            f.write("---\nname: brief-improver\ntools: Read\n---\nimprove\n")
+        git = ["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(git + ["add", "."], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "cases"], check=True)
+        started = []
+
+        def run(command, **kw):
+            started.append((command[1:], kw["cwd"]))
+            return types.SimpleNamespace(stdout=b"no draft")
+
+        real, improve_loop.subprocess = improve_loop.subprocess, types.SimpleNamespace(run=run)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                improve_loop.main(["rater"], repo=self.repo)
+        finally:
+            improve_loop.subprocess = real
+        [(command, cwd)] = started
+        self.assertEqual(["-p", "--setting-sources", "user", "--agents"], command[:4])
+        self.assertEqual(["--agent", "brief-improver"], command[5:])
+        self.assertEqual(os.path.join(self.out, "improver"), cwd)
 
     def test_a_review_counts_cases_are_not_compared(self):
         worst = {"verdict": 1, "named": 2, "runs": 3, "cases": [{"case": "a#1"}]}

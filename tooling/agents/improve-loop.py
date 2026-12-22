@@ -13,12 +13,13 @@ when no axis falls below the draft's. Deletions are not counted together.
 Cases marked `"held": true` in the cases file are held out (#374 I4): a draft scored only on the
 cases its writer read cannot tell a gain from fitting them. The improver then works in a checkout
 of HEAD under the run's folder that has the held cases' entries, their files and `recorded` taken
-out, with the brief as it is on disk and the misses of the seen cases only; it gets its own
+out, and the other agents' case files (one fault can be a case of two agents), with the brief as it is on disk and the misses of the seen cases only; it gets its own
 settings, not the checkout's. Every count is then two, the seen cases and the held-out ones,
 reported apart; the recorded count, which is of all the cases, is not used as "before"; the held
-count of today's brief runs after the improver replied; and a deletion is proposed only when
+count of today's brief runs after the improver replied, so none of this run's replies on a held
+case is there to read; and a deletion is proposed only when
 neither part falls. It hides which cases there are and their answers, not the pull requests and
-specs a case is made from.
+specs a case is made from, nor an earlier count's replies under .claude/state/, by full path.
 
 Everything goes to .claude/state/improve-loop/<agent>/: draft.md, proposed.md (the draft less the
 proposed deletions), report.md (counts, deletions, the diff) and each count's replies. A rerun
@@ -99,7 +100,8 @@ def fell(worst, than):
 def hidden(repo, data, agent, brief, out):
     """A checkout of HEAD at `out` with the held cases gone, for the brief-improver to read (#374
     I4): its cases file keeps the other cases and loses `recorded` (whose per-case list names every
-    case), the held cases' files in the agent's folder are deleted, the brief is the one on disk,
+    case), the held cases' files in the agent's folder are deleted, as are the other agents' cases (one
+    fault can be a case of two agents), the brief is the one on disk,
     and no remote names this repository. Hides what a case is and its answer, not the commits or
     specs a case is made from: every merged pull request and Day stays readable."""
     cases.git(repo, "clone", "--quiet", "--no-checkout", repo, out)
@@ -108,7 +110,14 @@ def hidden(repo, data, agent, brief, out):
     rel = os.path.join("specs", "agent-cases", agent)
     for case in data["cases"]:
         if case.get("held") and case.get("file", "").startswith(rel.replace(os.sep, "/") + "/"):
-            os.remove(os.path.join(out, case["file"]))
+            path = os.path.join(out, case["file"])
+            if os.path.exists(path):  # not there when the case is not committed yet
+                os.remove(path)
+    folder = os.path.dirname(os.path.join(out, rel))
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        if name not in (agent, agent + ".json"):
+            shutil.rmtree(path, onerror=cases._writable) if os.path.isdir(path) else os.remove(path)
     seen = {k: v for k, v in data.items() if k != "recorded"}
     seen["cases"] = [c for c in data["cases"] if not c.get("held")]
     with open(os.path.join(out, rel + ".json"), "w", encoding="utf-8", newline="\n") as f:
@@ -164,7 +173,7 @@ def main(argv, repo=ROOT, drafter=None, runner=None):
             last = None
     else:
         # With cases held out, the held count of today's brief runs after the draft is written,
-        # so no reply on a held case is on disk while the improver reads.
+        # so none of this run's replies on a held case is on disk while the improver reads.
         before, worst, last = counted("before", None, parts[0])
         if worst is None:
             print("\n".join(before))

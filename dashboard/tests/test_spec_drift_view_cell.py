@@ -26,6 +26,13 @@ def cases(cases, recorded=None):
 
 
 class CellCardsTest(unittest.TestCase):
+    def test_a_case_added_after_the_recorded_count_is_not_in_its_total(self):
+        # #374 I4: six cases added to the reviewer's ten made the page say 4 of 16 right verdicts.
+        added = [dict(repo="o/r", pr=n, expect="blocker") for n in (1, 2)]
+        rec = dict(verdict=1, named=0, runs=3, cases=[dict(case="r#1")])
+        card = view().cell_cards({}, {"reviewer": cases(added, rec)})["ci"]
+        self.assertEqual((1, 1, 1), (card["cases"], card["of"], card["named_of"]))
+
     def test_a_card_is_the_recorded_count_over_the_known_cases(self):
         self.assertTrue(os.path.isfile(MODULE), "dashboard/build/pipeline/counts/spec_drift_view_cell.py")
         texts = {

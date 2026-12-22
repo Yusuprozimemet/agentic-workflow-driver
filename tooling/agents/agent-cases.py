@@ -198,7 +198,11 @@ def review_report(cases, replies, recorded):
         "verdict": len(cases),
         "named": sum(c["expect"] == "blocker" for c in cases),
     }
-    lines, worst = finish(lines, runs, totals, recorded, REVIEW_AXES)
+    was = [c["case"] for c in (recorded or {}).get("cases", [])]
+    other = bool(was) and was != names  # a count of other cases says nothing about this one
+    lines, worst = finish(lines, runs, totals, None if other else recorded, REVIEW_AXES)
+    if other:
+        lines.append(f"recorded over other cases ({len(was)}, not {len(names)}): not compared")
     # Each case's runs, kept by --record: the worst counts alone cannot say which case fell.
     worst["cases"] = [{"case": n, "said": s, "named": k} for n, s, k in zip(names, said, named)]
     return lines, worst
