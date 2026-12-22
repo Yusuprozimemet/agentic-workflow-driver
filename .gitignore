@@ -29,3 +29,6 @@ docs/dashboard/replay-history.json
 # --- the driver's own: its config and its state folder (halt, lock, settings), never committed ---
 /driver.json
 /state/
+
+# --- a break's lock while it runs, and the copy break.py --restore leaves beside one it refused (tooling/breaks/break.py) ---
+/.break-active*

@@ -45,12 +45,14 @@ The closing PR, `day-NN/close-the-day` (`CLAUDE.md`, "A day, in order", step 3):
 ## Seen red
 
 Every track PR shows its new tests failing first (`specs/README.md`). When the tests live under
-`driver/tests/`, `dashboard/tests/` or `tooling/tests/`, `python tooling/breaks/seen-red.py --expect <regex> -- <the test command>` runs the branch's
+`driver/tests/`, `dashboard/tests/` or `tooling/tests/`, or beside their scripts under `tooling/`
+(`tooling/test_token_usage.py`), `python tooling/breaks/seen-red.py --expect <regex> -- <the test command>` runs the branch's
 tests on `main`'s code in a scratch worktree and prints the `seen red: ... → <what it reported>`
 line for the PR; exit 1 means they pass there, or fail for another reason than `--expect`, the
 spec's Red today (D08.67), or a failure line holds what `break.py` refuses in a break's report (a
 uuid, a pid, a commit hash, an absolute path, "[N chars]"): the test is rewritten then, before the
-code, not at the break (D12.37, D12.40). A red that passes is not a break's report proved fit: a
+code, not at the break (D12.37, D12.40). A run of no test is refused too (unittest's "NO TESTS
+RAN" exits 5): it failed without seeing anything. A red that passes is not a break's report proved fit: a
 break may reach another assertion. Otherwise, without a Track 0 or an extra commit, stash the code
 change (`git stash push -- <the code's directory>`), run the new tests on `main`'s code, compare
 with what the spec says fails today, `git stash pop`, and put what they reported in the PR. CI's
@@ -123,6 +125,10 @@ wording.
   uuid, a commit hash or an absolute path: have the test print a fixed word there (`<uuid>`,
   `<head>`), in a fixture too. Hand-run breaks have half-applied, skipped the compile, never
   started the build, and lost unstaged work.
+- A break stopped before it put the code back (killed, the shell closed) leaves its lock, and the
+  next run refuses on it: put the file back with `python tooling/breaks/break.py --restore`, never
+  with `git checkout`, which takes unstaged work with it. When the file changed since the break,
+  `--restore` refuses and names a copy of the code before it, to compare with.
 - Above the `broken:` line it prints `manifest: {...}`, the break's entry for the close's break
   manifest: put it in the PR beside its `broken:` line. Paste it as printed into the body file and
   check it with `gh pr view <n> --json body`: retyped or passed through a shell string, it loses a

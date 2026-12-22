@@ -70,6 +70,7 @@ def load(name, file):
 
 ev = load("evidence", "close/evidence.py")
 bi = load("behaviour_index", "start/behaviour-index.py")
+break_ = load("break_", "breaks/break.py")
 pm = ev.path_map
 git = ev.git
 
@@ -256,7 +257,7 @@ def classify(entry, tests, report, worktree, sha, pre, env):
     if not os.path.isfile(path):
         return ("not yet in force" if pre else "break no longer applies"), f"{entry['file']} is gone"
     with open(path, "rb") as f:
-        count = f.read().count(entry["find"].encode())
+        count = break_.occurrences(entry["find"], f.read())  # in the file's own line endings, as break.py runs it
     if count != 1:
         return ("not yet in force" if pre else "break no longer applies"), f"the find text occurs {count} times"
     if entry.get("posix_only") and os.name == "nt":

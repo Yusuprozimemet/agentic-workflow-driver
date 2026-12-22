@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -59,11 +60,59 @@ class BreakTest(unittest.TestCase):
         self.original = b"class Guard {\r\n    boolean ok = true; // ok\r\n}\r\n"
         with open(self.file, "wb") as f:
             f.write(self.original)
+        # A lock of the test's own, for the tests that leave one behind on purpose.
+        self.lock = os.path.join(self.dir, "lock")
+        self.env = dict(os.environ, BREAK_LOCK=self.lock)
+        self.marker, self.stop = os.path.join(self.dir, "waiting"), os.path.join(self.dir, "stop")
 
-    def run_break(self, find, replace, command=None, extra=(), what="the guard removed", dash=("--",)):
+    def run_break(self, find, replace, command=None, extra=(), what="the guard removed", dash=("--",), env=None):
         return subprocess.run([sys.executable, SCRIPT, "--file", self.file, "--find", find, "--replace", replace,
                                "--what", what, *extra, *dash, *(command or check(self.file))],
-                              capture_output=True, text=True, encoding="utf-8")
+                              capture_output=True, text=True, encoding="utf-8", env=env)
+
+    def restore(self):
+        return subprocess.run([sys.executable, SCRIPT, "--restore"], capture_output=True, text=True, encoding="utf-8",
+                              env=self.env)
+
+    def start(self, broken=True):
+        """break.py under the test's own lock, its check waiting on the run with the break in (or, broken=False,
+        on the first run, without it) until the stop file exists, 30 seconds at most."""
+        waits = os.path.join(self.dir, "waits.py")
+        with open(waits, "wb") as f:
+            f.write((f"import os, sys, time\nt = open({self.file!r}).read()\n"
+                     f"if ('broken' in t) == {broken!r}:\n    open({self.marker!r}, 'w').close()\n"
+                     "    deadline = time.time() + 30\n"
+                     f"    while not os.path.exists({self.stop!r}) and time.time() < deadline:\n"
+                     "        time.sleep(0.05)\n"
+                     "sys.exit('AssertionError: expected ok but was broken') if 'broken' in t else print('1 passed')\n"
+                     ).encode())
+        proc = subprocess.Popen([sys.executable, SCRIPT, "--file", self.file, "--find", "// ok", "--replace", "// broken",
+                                 "--what", "the guard removed", "--", sys.executable, waits],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=self.env)
+        self.addCleanup(self.finish, proc)
+        deadline = time.time() + 30
+        while not os.path.exists(self.marker) and proc.poll() is None and time.time() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(os.path.exists(self.marker), "the check never reached its wait")
+        return proc
+
+    def finish(self, proc):
+        """Let a waiting check go, and the break.py it runs under end, 60 seconds at most."""
+        with open(self.stop, "wb"):
+            pass
+        try:
+            proc.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+    def kill(self, proc):
+        try:
+            proc.kill()
+            proc.wait()
+        finally:
+            with open(self.stop, "wb"):
+                pass
 
     def contents(self):
         with open(self.file, "rb") as f:
@@ -348,6 +397,120 @@ class BreakTest(unittest.TestCase):
         self.assertEqual(run.returncode, 2)
         self.assertIn("another break is active", run.stderr)
         self.assertEqual(self.contents(), self.original)
+
+    # #374 G9: a break killed with the fault in left it there, and the next run said only "--find occurs 0 times".
+    def test_a_killed_break_is_put_back_by_restore(self):
+        self.kill(self.start())
+        self.assertEqual(self.contents(), self.original.replace(b"// ok", b"// broken"))
+        run = self.run_break("// ok", "// broken", env=self.env)
+        self.assertTrue("--restore" in run.stderr, "the refusal names no way back")
+        self.assertNotIn("--find occurs", run.stderr)
+        self.assertEqual(run.returncode, 2)
+        run = self.restore()
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(self.contents(), self.original)
+        self.assertFalse(os.path.exists(self.lock))
+        self.assertEqual(self.run_break("// ok", "// broken", env=self.env).returncode, 0)
+
+    def test_restore_leaves_a_running_break_alone(self):
+        proc = self.start()
+        run = self.restore()
+        self.assertTrue("is running" in run.stderr, "the restore does not see the running break")
+        self.assertEqual(run.returncode, 2)
+        run = self.run_break("// ok", "// broken", env=self.env)
+        self.assertTrue("let it finish" in run.stderr, "the refusal does not see the running break")
+        self.assertNotIn("--restore", run.stderr)
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(self.contents(), self.original.replace(b"// ok", b"// broken"))
+        self.finish(proc)
+        self.assertEqual(self.contents(), self.original)
+        self.assertFalse(os.path.exists(self.lock))
+
+    def test_restore_leaves_a_file_changed_since_the_kill(self):
+        self.kill(self.start())
+        with open(self.file, "ab") as f:
+            f.write(b"// edited since\r\n")
+        edited = self.contents()
+        copy = self.lock + ".original"
+        run = self.restore()
+        self.assertTrue("changed since the break" in run.stderr, "the restore does not see the file changed")
+        self.assertEqual(run.returncode, 2)
+        self.assertIn(os.path.basename(copy), run.stderr)
+        self.assertEqual(self.contents(), edited)
+        self.assertTrue(os.path.exists(self.lock))
+        with open(copy, "rb") as f:
+            self.assertEqual(f.read(), self.original)
+        with self.subTest("the file deleted"):
+            os.remove(self.file)
+            run = self.restore()
+            self.assertTrue("changed since the break" in run.stderr, "the restore does not see the file gone")
+            self.assertEqual(run.returncode, 2)
+            self.assertFalse(os.path.exists(self.file))
+            self.assertTrue(os.path.exists(self.lock))
+
+    def test_restore_with_no_break_says_so(self):
+        run = self.restore()
+        self.assertTrue("no break to restore" in run.stderr, "the restore does not say there is no break")
+        self.assertEqual(run.returncode, 2)
+
+    def test_restore_of_a_lock_with_no_record_points_at_git_diff(self):
+        with open(self.lock, "wb") as f:
+            f.write(b"other")
+        run = self.restore()
+        self.assertTrue("holds no copy" in run.stderr, "the restore does not point at git diff")
+        self.assertEqual(run.returncode, 2)
+        self.assertTrue(os.path.exists(self.lock))
+
+    def test_restore_when_the_file_is_whole_only_removes_the_lock(self):
+        self.kill(self.start(broken=False))
+        run = self.restore()
+        self.assertTrue("as it was" in run.stdout, "the restore does not say the file is whole")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(self.contents(), self.original)
+        self.assertFalse(os.path.exists(self.lock))
+
+    def test_a_refused_restore_keeps_the_copy_an_earlier_one_left(self):
+        copy = self.lock + ".original"
+        with open(copy, "wb") as f:
+            f.write(b"an earlier break's code")
+        self.kill(self.start())
+        with open(self.file, "ab") as f:
+            f.write(b"// edited since\r\n")
+        run = self.restore()
+        with open(copy, "rb") as f:
+            self.assertTrue(f.read() == b"an earlier break's code", "the earlier copy is written over")
+        self.assertIn(os.path.basename(copy) + "-2", run.stderr)
+        with open(copy + "-2", "rb") as f:
+            self.assertEqual(f.read(), self.original)
+        self.restore()  # the same copy again takes no third name
+        self.assertFalse(os.path.exists(copy + "-3"))
+
+    def test_a_restore_that_cannot_read_the_file_names_the_copy(self):
+        self.kill(self.start())
+        os.remove(self.file)
+        os.mkdir(self.file)
+        run = self.restore()
+        self.assertTrue("cannot be read or written" in run.stderr, "the restore ends in a traceback")
+        self.assertEqual(run.returncode, 2)
+        with open(self.lock + ".original", "rb") as f:
+            self.assertEqual(f.read(), self.original)
+        self.assertTrue(os.path.exists(self.lock))
+
+    def test_one_look_does_not_settle_whether_a_break_is_running(self):
+        # A rival's look takes the lock for an instant, and a break makes its lock before it holds it.
+        script = load()
+        for name, looks, want in (("a rival looking", [False, True, False, True, True], "stopped"),
+                                  ("a break that has just started", [False, False], "running"),
+                                  ("a break that has just ended", [True, None], None)):
+            then = {"stopped": False, "running": True, None: None}[want]
+            with self.subTest(name), mock.patch.object(script, "held", side_effect=lambda _, n=list(looks), t=then: n.pop(0) if n else t):
+                self.assertEqual(script.lock_state("lock"), want)
+
+    def test_a_lock_a_rival_has_open_is_removed_once_it_lets_go(self):
+        script = load()
+        with mock.patch.object(script.os, "remove", side_effect=[PermissionError, PermissionError, None]) as removed:
+            script.remove("lock")
+        self.assertEqual(removed.call_count, 3)
 
     def test_the_check_runs_twice_with_the_break_in(self):
         # the baseline, then two runs with the break in: the count is what the replay on another machine repeats

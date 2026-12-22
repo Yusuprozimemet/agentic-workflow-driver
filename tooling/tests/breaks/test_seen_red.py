@@ -7,6 +7,7 @@ changes the test or the module in the working tree and runs seen-red.py there as
 """
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -184,6 +185,62 @@ class SeenRedTest(unittest.TestCase):
         run = self.seen_red(check=[python, "-m", "unittest", "tests.test_extra"])
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn(" on main → FAILED (errors=1)", run.stdout)  # the ImportError of pkg.extra
+
+    def test_a_run_of_no_test_is_not_a_red(self):
+        # #374 G7: unittest exits 5 on "NO TESTS RAN", and any non-zero exit was recorded as a red.
+        self.write("tests/test_app.py", NEW_TEST)
+        run = self.seen_red(check=[sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", ".",
+                                   "-p", "nothing*.py"])
+        self.assertEqual(run.returncode, 1)
+        self.assertNotIn("seen red:", run.stdout)
+        self.assertIn("ran no test", run.stdout)
+
+    def test_a_class_whose_set_up_fails_on_the_base_is_still_seen_red(self):
+        # "Ran 0 tests" with "FAILED (errors=1)": the class ran, and failed before its tests.
+        self.write("app.py", "def double(x):\n    return x * 2\n")
+        self.write("tests/test_new.py", "import unittest\nfrom app import double\n\n"
+                                        "class N(unittest.TestCase):\n    @classmethod\n    def setUpClass(cls):\n"
+                                        "        assert double('ab') == 'abab', 'a string is not doubled'\n\n"
+                                        "    def test_it(self):\n        pass\n")
+        run = self.seen_red(check=[sys.executable, "-m", "unittest", "tests.test_new"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("seen red: ", run.stdout)
+
+    def test_a_test_file_beside_its_script_under_tooling_is_copied_in(self):
+        # #374 G8: tooling/test_token_usage.py and tooling/start/test_setup_check.py sit beside their scripts.
+        self.write("tooling/start/test_x.py", "import unittest\nfrom app import double\n\n"
+                                              "class X(unittest.TestCase):\n    def test_it(self):\n"
+                                              "        self.assertEqual(double('ab'), 'abab')\n\n\n"
+                                              "if __name__ == '__main__':\n    unittest.main()\n")
+        run = self.seen_red(check=[sys.executable, "tooling/start/test_x.py"])
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn(" on main → AssertionError: 'ab' != 'abab'", run.stdout)
+
+    def test_what_counts_as_no_test_run(self):
+        spec = importlib.util.spec_from_file_location("seen_red", SCRIPT)
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+        quoted = "AssertionError: 'bash: x: command not found' != ''\n"
+        cases = (
+            ("tests ran, a red quoting a shell", 1, "F\n" + quoted + "Ran 3 tests in 0.1s\n\nFAILED (failures=1)\n", None, False),
+            ("unittest found none", 5, "\nRan 0 tests in 0.000s\n\nNO TESTS RAN\n", None, True),
+            ("a class failed in its setUpClass", 1, "E\nRan 0 tests in 0.000s\n\nFAILED (errors=1)\n", None, False),
+            ("pytest found none", 5, "===== no tests ran in 0.01s =====\n", None, True),
+            ("pytest deselected all", 5, "===== 3 deselected in 0.01s =====\n", None, True),
+            ("pytest failed", 1, "===== 1 failed in 0.10s =====\n", None, False),
+            ("pytest failed, quoting a shell", 1, "E  " + quoted + "===== 1 failed in 0.10s =====\n", None, False),
+            ("pytest failed, quoting pytest", 1, "no tests ran in 0.1s\n1 failed, 2 passed in 0.10s\n", None, False),
+            ("a setUpClass quoting a shell", 1, quoted + "Ran 0 tests in 0.0s\n\nFAILED (errors=1)\n", None, False),
+            ("the shell found no program", 127, "bash: pytest: command not found\n", None, True),
+            ("the test file is missing", 2, "Python.exe: can't open file 'x/test_y.py': [Errno 2]\n", None, True),
+            ("missing, a Python with a space in its path", 2,
+             "C:\\Program Files\\Python312\\python.exe: can't open file 'x.py': [Errno 2]\n", None, True),
+            ("the missing script is the red", 2, "python3: can't open file 'x/y.py': [Errno 2]\n", "can't open", False),
+            ("a missing file the red did not expect", 2, "python: can't open file 'x/y.py': [Errno 2]\n", "KeyError", True),
+        )
+        for name, code, output, expect, none_ran in cases:
+            with self.subTest(name):
+                self.assertEqual(script.ran_no_test(code, output, expect and re.compile(expect)), none_ran)
 
     def test_the_scratch_worktree_is_removed(self):
         self.write("tests/test_app.py", NEW_TEST)

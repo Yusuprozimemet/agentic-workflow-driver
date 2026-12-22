@@ -154,6 +154,13 @@ class PrePushTest(unittest.TestCase):
             for key, job in jobs.items():
                 self.assertIsInstance(job.get("timeout-minutes"), int, f"{flow}: job {key} has no timeout-minutes")
 
+    def test_the_full_test_run_has_a_time_budget(self):
+        # #374 Z7: past 12 minutes the serial run has outgrown its budget; the job's own limit is 30.
+        steps = [step for flow, _, jobs in workflows() if flow == "tests.yml" for job in jobs.values()
+                 for step in job.get("steps", []) if "-s driver/tests" in step.get("run", "")]
+        self.assertEqual(len(steps), 1, "tests.yml has not one step that runs driver/tests")
+        self.assertEqual(steps[0].get("timeout-minutes"), 12, "the driver's tests have no 12-minute budget")
+
     def test_the_settings_are_checked_on_a_schedule(self):
         # #211 N2: a setting that drifts from the documents fails where it is seen.
         on = {flow: on for flow, on, _ in workflows()}["setup-check.yml"]

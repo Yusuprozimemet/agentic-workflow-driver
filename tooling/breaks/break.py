@@ -7,11 +7,15 @@ for example `... --what "the guard removed" python -m unittest tests.test_cli`: 
 command on is the command's, options included.
 
 The break is one exact replacement in one file: --find must occur exactly once. The file's bytes are
-kept in memory and written back as they were, line endings included, whatever the command does; git
-is never used to revert, so unstaged work elsewhere is untouched. The command runs as an argument
-list, with no shell: on Windows, `mvnw` runs as `mvnw.cmd`. A Maven command must clean, or an
-incremental build can skip the broken source and pass. One break at a time: a second run while one
-is active refuses; a break run by the check of another takes a lock of its own. --file is taken
+copied into the lock file before the check runs and written back as they were, line endings included,
+whatever the command does; git is never used to revert, so unstaged work elsewhere is untouched. A
+break killed before it put them back leaves its lock, which the next run refuses on, before it
+counts the find: `python tooling/breaks/break.py --restore` writes the copy back, and refuses, naming
+a copy to compare with, a file changed since. The command runs as an argument list, with no shell:
+on Windows, `mvnw` runs as `mvnw.cmd`. A Maven command must clean, or an incremental build can skip
+the broken source and pass. One break at a time: a second run while one is active refuses, and says
+whether it is running or was stopped (the system's lock on the lock file, freed when its process
+ends however it ends, tells them apart); a break run by the check of another takes a lock of its own. --file is taken
 from where break.py runs; with --cwd it must sit in the tree the check runs in (--cwd's git work
 tree, or --cwd outside git): a break in one tree with the check in another is refused, not run.
 
@@ -64,6 +68,8 @@ that skipped a break (D23-027), breaks run through cmd.exe into WSL's bash that 
 (D26-056), `git checkout` over unstaged work (D21-007, D25-050), two breaks run together (D25-043).
 """
 import argparse
+import base64
+import hashlib
 import json
 import os
 import re
@@ -71,6 +77,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 # The lines a failed check reports, in order of preference: a JUnit or pytest summary, then an
 # assertion, then a failure line. The last match of the first pattern found is the report.
@@ -369,6 +381,164 @@ def endings(find, replace, original):
     return find, replace
 
 
+def occurrences(find, content):
+    """How often a find (text) occurs in content (bytes), in the content's own line endings: a find
+    typed with LF counted in a CRLF checkout's raw bytes occurs 0 times (#374 G10)."""
+    return content.count(endings(find.encode(), b"", content)[0])
+
+
+# Windows locks a byte past the record, so a rival can still read the record while it is held.
+HELD_AT = 1 << 30
+
+
+def take(fd):
+    """One try at the system's lock on the open lock file; True when taken. The system frees it when
+    the process that took it ends, however it ends: a process id is never tested, since
+    os.kill(pid, 0) ends a process on Windows."""
+    try:
+        if os.name == "nt":
+            os.lseek(fd, HELD_AT, os.SEEK_SET)  # msvcrt locks at the file position
+            try:
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            finally:
+                os.lseek(fd, 0, os.SEEK_SET)
+        else:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+def hold(fd):
+    """Take the lock on the break's own lock file, trying for 1 second: a rival's look takes it for an
+    instant. True when taken."""
+    deadline = time.monotonic() + 1
+    while not take(fd):
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
+    return True
+
+
+def held(lock):
+    """True when a process holds the lock file, False when none does, None when it is gone."""
+    try:
+        fd = os.open(lock, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+    except OSError:
+        return None
+    try:
+        if not take(fd):
+            return True
+        if os.name == "nt":
+            os.lseek(fd, HELD_AT, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        return False
+    finally:
+        os.close(fd)
+
+
+def lock_state(lock):
+    """"running", "stopped", or None when there is no lock. A rival looks between its create and its
+    hold, and a look takes the lock for an instant, so one look can be wrong: a lock is running when it
+    is held on three looks in a row, stopped when 1 second passes without that; gone, no lock."""
+    deadline, row = time.monotonic() + 1, 0
+    while True:
+        state = held(lock)
+        if state is None:
+            return None
+        row = row + 1 if state else 0
+        if row == 3:
+            return "running"
+        if not state and time.monotonic() >= deadline:
+            return "stopped"
+        time.sleep(0.1)
+
+
+def active(lock):
+    """Why a break cannot start while the lock is there, or None when it is gone."""
+    state, where = lock_state(lock), os.path.normpath(lock)
+    if state == "running":
+        return f"another break is active ({where}); it is running, let it finish"
+    if state == "stopped":
+        return (f"another break is active ({where}) but was stopped before it put the code back: run "
+                "python tooling/breaks/break.py --restore")
+    return None
+
+
+def remove(lock):
+    """Remove the lock. On Windows a rival that has it open to look makes that fail for an instant."""
+    deadline = time.monotonic() + 2
+    while True:
+        try:
+            os.remove(lock)
+            return
+        except FileNotFoundError:
+            return
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
+
+
+def lock_path():
+    # A break's check that runs break.py itself (a break of break.py, or of evidence.py) takes the
+    # lock its parent names, in a directory of its own: one under the same root would be refused.
+    return os.environ.get("BREAK_LOCK") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", LOCK)
+
+
+def keep(lock, original):
+    """Write a stopped break's code beside its lock and return the path; an earlier copy that differs is
+    never written over, since it can be the only record of unstaged work."""
+    base = lock + ".original"
+    path, n = base, 1
+    while os.path.exists(path):
+        with open(path, "rb") as f:
+            if f.read() == original:
+                return path
+        n += 1
+        path = f"{base}-{n}"
+    with open(path, "xb") as f:
+        f.write(original)
+    return path
+
+
+def restore(lock):
+    """Put back the file a stopped break left broken, from the copy in its lock, and remove the lock;
+    0 only when both are done. A file changed since the break is left alone, the copy written beside."""
+    state = lock_state(lock)
+    if state is None:
+        return refuse(f"no break to restore: there is no {os.path.normpath(lock)}")
+    if state == "running":
+        return refuse(f"the break is running ({os.path.normpath(lock)}): let it finish")
+    try:
+        with open(lock, "rb") as f:
+            kept = json.loads(f.read().decode("utf-8"))
+        file, original, broken = kept["file"], base64.b64decode(kept["original"], validate=True), kept["broken"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return refuse(f"{os.path.normpath(lock)} holds no copy of the code: read git diff, put the file back by "
+                      "hand, then delete it")
+    why, done = "changed since the break", None
+    try:
+        with open(file, "rb") as f:
+            now = f.read()
+        if now == original:
+            done = f"nothing to restore: {file} is as it was; the lock is removed"
+        elif hashlib.sha256(now).hexdigest() == broken:
+            with open(file, "wb") as f:
+                f.write(original)
+            done = f"restored: {file}"
+    except FileNotFoundError:
+        why = "is gone: changed since the break"
+    except OSError as e:
+        why = f"cannot be read or written ({type(e).__name__})"
+    if done:
+        remove(lock)
+        print(done)
+        return 0
+    return refuse(f"{file} {why}; the code before it is in {os.path.normpath(keep(lock, original))}: compare "
+                  f"them, put back what is missing, then delete that copy and {os.path.normpath(lock)}")
+
+
 # What Git Bash makes of "/state/sessions" (its install root put in front) and of "/F" (a drive).
 MSYS_PATH = re.compile(r"[A-Za-z]:[/\\]Program Files[/\\]Git[/\\]|(?<![\w/])[A-Za-z]:/")
 
@@ -414,6 +584,8 @@ def main(args=None):
     p.add_argument("--at", metavar="COMMIT", help="with --retire: the commit to pin at (default: where HEAD left main)")
     p.add_argument("--take-reports", metavar="FILE",
                    help="write the reports CI's Linux replay saved (track-breaks.py --reports) into the record")
+    p.add_argument("--restore", action="store_true",
+                   help="put back the file a stopped break left broken, from the copy in its lock; runs nothing")
     p.add_argument("command", nargs=argparse.REMAINDER, help="the check, with its options; a leading -- is dropped")
     a = p.parse_args(args)
     sys.stdout.reconfigure(encoding="utf-8")  # the arrow; a Windows console's default is cp1252
@@ -421,6 +593,8 @@ def main(args=None):
         return retire(a.retire, a.what, a.at)
     if a.take_reports:
         return take_reports(a.take_reports)
+    if a.restore:
+        return restore(lock_path())
     missing = [f"--{name}" for name in ("file", "find", "replace", "what") if getattr(a, name) is None]
     if missing:
         p.error(f"the following arguments are required: {', '.join(missing)}")
@@ -452,6 +626,10 @@ def main(args=None):
         target, why = record_path(a.record)
         if target is None or (why := closed_day_misses(target, entry_of(a)["file"], a.find)):
             return refuse(why)
+    # Before the find is counted: a stopped break's file still holds its fault, and the find is gone.
+    lock = lock_path()
+    if why := active(lock):
+        return refuse(why)
     with open(a.file, "rb") as f:
         original = f.read()
     blob = blob_of(entry_of(a)["file"], original) if target else None
@@ -467,18 +645,22 @@ def main(args=None):
         return refuse(f"--find occurs {original.count(find)} times in {a.file}{where}, want exactly once")
     if why := does_not_load(a.file, original, original.replace(find, replace)):
         return refuse(why)
-    # A break's check that runs break.py itself (a break of break.py, or of evidence.py) takes the
-    # lock its parent names, in a directory of its own: one under the same root would be refused.
-    lock = os.environ.get("BREAK_LOCK") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", LOCK)
     try:
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0))
     except FileExistsError:
-        return refuse(f"another break is active ({os.path.normpath(lock)}); finish it, or delete the file")
+        return refuse(active(lock) or f"another break is active ({os.path.normpath(lock)})")
+    # Held until this process ends, however it ends: a lock no one holds is a break that was stopped.
+    if not hold(fd):
+        os.close(fd)
+        remove(lock)
+        return refuse(f"could not take the system's lock on {os.path.normpath(lock)}: run the break again")
     nested = tempfile.mkdtemp()
     env = dict(os.environ, BREAK_LOCK=os.path.join(nested, LOCK))
     try:
-        os.write(fd, a.file.encode())
-        os.close(fd)
+        # The way back, on disk before anything changes: --restore reads it after a kill.
+        os.write(fd, json.dumps({"file": os.path.abspath(a.file), "original": base64.b64encode(original).decode(),
+                                 "broken": hashlib.sha256(original.replace(find, replace)).hexdigest()}).encode())
+        os.fsync(fd)
         try:
             baseline = subprocess.run(argv_for(a.command, a.cwd), cwd=a.cwd, capture_output=True, text=True,
                                       encoding="utf-8", errors="replace", env=env)
@@ -504,7 +686,8 @@ def main(args=None):
     finally:
         with open(a.file, "wb") as f:
             f.write(original)
-        os.remove(lock)
+        os.close(fd)
+        remove(lock)
         shutil.rmtree(nested, ignore_errors=True)
     with open(a.file, "rb") as f:
         if f.read() != original:

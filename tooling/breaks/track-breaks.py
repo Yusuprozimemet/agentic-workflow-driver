@@ -50,6 +50,9 @@ _spec = importlib.util.spec_from_file_location(
     "behaviour_index", os.path.join(HERE, os.pardir, "start", "behaviour-index.py"))
 bi = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bi)
+_spec = importlib.util.spec_from_file_location("break_", os.path.join(HERE, "break.py"))
+break_ = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(break_)
 
 TRACK = re.compile(r"^day-(\d+)/track-")
 DAY = re.compile(r"^day-(\d+)/")
@@ -151,7 +154,7 @@ def stale(entry, root):
     if not os.path.isfile(path):
         return f"{entry['file']} is gone"
     with open(path, "rb") as f:
-        count = f.read().count(entry["find"].encode())
+        count = break_.occurrences(entry["find"], f.read())  # in the file's own line endings, as break.py runs it
     return None if count == 1 else f"the find occurs {count} times in {entry['file']}"
 
 
