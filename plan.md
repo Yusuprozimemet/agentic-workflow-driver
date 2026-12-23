@@ -1143,9 +1143,12 @@ plan was not read. The maintainer chose (2026-12-20):
   races, an undated queued `on:<n>` press, `spec-drift.py` naming a Track 0 with no pull request
   as the next step, C07.6's race line held only at `a883be1`) go into #374. H18.3 stays in
   "Unverified".
-- **#374's Z4, the split of `driver/once.py` and `driver/loop.py`, needs a Day:** 223 of the 563
-  unpinned recorded breaks find their text in those two files, and "A track's breaks replay" is
-  a required check. It is not added now; it is decided at Day 25's stop.
+- **#374's Z4, the split of `driver/once.py` and `driver/loop.py`:** put off to Day 25's stop, as
+  needing a Day: 223 of the 563 unpinned recorded breaks found their text in those two files, and "A
+  track's breaks replay" is a required check. **Decided 2026-12-23: area pull requests, not a Day.**
+  The split changes nothing the driver does. First the replay learns to follow a break's text to the
+  file it moved to (243 unpinned breaks by then, 218 of them read by the check); then the two files
+  are split, in separate pull requests.
 - **The trial's cost** (`docs/trial/day-24.md`): $7.15 logged over the 3 pull requests the run's
   sessions made, $2.38 each beside the baseline's $1.86. The record does not count replies.
 - **For Day 25's spec, from the audit.** Frozen tests call `park_issue` and `wait_merge`
