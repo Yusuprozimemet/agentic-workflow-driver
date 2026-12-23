@@ -11,20 +11,29 @@ plan-auditors in the same context (D01.24). A rule the model can skip was skippe
 cannot. Built in bearing's #9 and copied here.
 
 "merged" is a short prompt (six words at most) holding the word, with no question mark and no
-"not": "merged", "Merged #8.", "#8 merged". A longer message that mentions a merge is not one. On
-it, the marker `.claude/state/step-guard.json` records the session's id, and the turn is told the
-rule. While the marker names this session, these are refused:
+denial ("not", "never", "isn't", "wasn't", "hasn't", ... with or without the apostrophe, typed or
+curly): "merged", "Merged #8.", "#8 merged". A longer message that mentions a merge is not one. On
+it, the session's own marker `.claude/state/step-guard/<session id>.json` records its id, and the
+turn is told the rule. One marker per session, so another session's start or "merged" leaves this
+one's alone. While this session's marker is set, these are refused:
 
 - every subagent (Agent, Task): an auditor or implementer starts the next step;
 - an Edit, Write or NotebookEdit of a file inside the repository (the scratchpad stays open);
-- in Bash or PowerShell: creating a branch, `git commit`, `git push`, `git merge`, `git rebase`,
-  `git cherry-pick`, `git stash`, `gh pr create|merge|edit|comment|review|close|ready` and
-  `gh issue create`.
+- in Bash or PowerShell: creating a branch (`-c`, `-b`, `--create`, `--force-create`, `--orphan`),
+  `git commit`, `git push`, `git merge`, `git rebase`, `git cherry-pick`, `git stash`, with any
+  global options before the verb (`-C <dir>`, `-c <name=value>`, `--git-dir`, `--no-pager`, ...),
+  `gh pr create|merge|edit|comment|review|close|ready` and `gh issue create`, with `-R`/`--repo`
+  before or after `pr`/`issue`, and a `gh api` write (a method other than GET, or a field with
+  none) to pulls, merges or git/refs.
 
 Step 5 itself still runs: `git pull`, `git switch main`, `gh run list|view|download`,
-`tooling/close/evidence.py` and `dashboard/build/spec-drift.py`. SessionStart clears the marker on a new session,
-`/clear` or `/compact` (not on resume, which is the same context); a new session has another id,
-so a marker it never cleared does not apply to it either.
+`tooling/close/evidence.py`, `dashboard/build/spec-drift.py`, and `gh api` writes elsewhere, such
+as ticking an issue. SessionStart clears this session's marker on a new session, `/clear` or
+`/compact` (not on resume, which is the same context), and removes any marker older than 30 days;
+a new session has another id, so a marker it never cleared does not apply to it either.
+
+Reads that share a word with these pass: `git merge-base`, `git stash list|show`, `git branch --contains`.
+It reads the command's text, not what runs: a `gh api graphql` mutation is not read.
 
 The settings' command finds this script through CLAUDE_PROJECT_DIR, read in Python, and exits 0
 without it (see auditor-guard.py).
@@ -33,6 +42,7 @@ import json
 import os
 import re
 import sys
+import time
 
 try:
     from refusal_log import record
@@ -42,7 +52,7 @@ except ImportError:  # a copy of this script without refusal_log.py still refuse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or os.path.dirname(os.path.dirname(HERE))
-MARKER = os.path.join(ROOT, ".claude", "state", "step-guard.json")
+MARKERS = os.path.join(ROOT, ".claude", "state", "step-guard")
 
 REMINDER = (
     'step-guard: the maintainer said "merged". Do step 5 only: for a closing PR, check its '
@@ -58,26 +68,79 @@ COMMAND_TOOLS = ("Bash", "PowerShell")
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "MultiEdit")
 AGENT_TOOLS = ("Agent", "Task")
 
+ARG = r"""(?:"[^"]*"|'[^']*'|[^\s"'])+"""  # one shell word, quotes and all
+# git's options that take the next word as their value; any other option is one word. The second
+# form must not take these, or `git -C commit-notes log` would read `commit-notes` as the verb.
+GIT_VALUED = r"(?:-C|-c|--git-dir|--work-tree|--namespace)"
+GIT_OPTIONS = rf"(?:{GIT_VALUED}\s+{ARG}\s+|(?!{GIT_VALUED}(?:\s|$))-{ARG}\s+)*"
+GH_REPO = rf"(?:(?:-R|--repo)\s+{ARG}\s+|(?:-R|--repo=){ARG}\s+)*"
 NEW_WORK = re.compile(
-    r"\bgit\s+(?:-c\s+\S+\s+)*(?:"
-    r"(?:switch|checkout)\s+(?:.*\s)?-[cCbB]\b|branch\s+(?!-(?:-list|-show-current|a|r|v|vv)\b)[\w./-]+"
-    r"|commit\b|push\b|merge\b|rebase\b|cherry-pick\b|stash\b)"
-    r"|\bgh\s+pr\s+(?:create|merge|edit|comment|review|close|ready)\b"
-    r"|\bgh\s+issue\s+create\b"
+    rf"\bgit\s+{GIT_OPTIONS}(?:"
+    r"(?:switch|checkout)\s+(?:[^\n;|&]*\s)?(?:-[cCbB]\b|--(?:create|force-create|orphan)\b)"
+    r"|branch\s+(?!-(?:-list|-show-current|-(?:no-)?contains|-(?:no-)?merged|a|r|v|vv)\b)[\w./-]+"
+    r"|commit\b|push\b|merge\b(?!-)|rebase\b|cherry-pick\b|stash\b(?!\s+(?:list|show)\b))"
+    rf"|\bgh\s+{GH_REPO}pr\s+{GH_REPO}(?:create|new|merge|edit|comment|review|close|ready)\b"
+    rf"|\bgh\s+{GH_REPO}issue\s+{GH_REPO}(?:create|new)\b"
 )
+GH_API_TARGET = re.compile(
+    r"""["']?(?:https://[^/]+/)?/?repos/[^/]+/[^/]+/(?:pulls|merges|git/refs)\b"""
+)
+GH_API_FIELDS = ("-f", "-F", "--field", "--raw-field", "--input")
+DENIALS = {
+    "not", "never", "unmerged", "isn't", "isnt", "wasn't", "wasnt", "hasn't", "hasnt", "aren't", "arent",
+    "haven't", "havent", "weren't", "werent", "can't", "cant", "cannot", "won't", "wont",
+}
+
+
+def _joined(command):
+    """The command with its continued lines (a backslash, or PowerShell's backtick) made one."""
+    return re.sub(r"[\\`]\r?\n", " ", command or "")
+
+
+def gh_api_write(command):
+    """The `gh api` call in `command` that opens, edits or merges a pull request or moves a ref, or None."""
+    for piece in re.findall(r"""(?:"[^"]*"|'[^']*'|[^\n;|&"'])+""", _joined(command)):
+        found = re.search(r"\bgh\s+api\b", piece)
+        if not found:
+            continue
+        words = re.findall(ARG, piece[found.end() :])
+        method, fields = None, False
+        for i, word in enumerate(words):
+            following = words[i + 1] if i + 1 < len(words) else ""
+            if word in ("-X", "--method"):
+                method = following
+            elif word.startswith("--method="):
+                method = word.split("=", 1)[1]
+            elif word.startswith("-X"):
+                method = word[2:]
+            elif word.split("=")[0] in GH_API_FIELDS or (
+                word[:2] in ("-f", "-F") and not word.startswith("--")
+            ):
+                fields = True
+        writes = method.strip("\"'").upper() != "GET" if method is not None else fields
+        if writes and any(GH_API_TARGET.match(word) for word in words):
+            return piece[found.start() :].strip()
+    return None
 
 
 def is_merged(prompt):
     """True when the prompt is the maintainer's short "merged", not a message about a merge."""
-    text = (prompt or "").strip().lower()
-    words = re.findall(r"[\w#]+", text)
-    return (0 < len(words) <= 6 and "merged" in words and "?" not in text
-            and not {"not", "isn't", "unmerged"} & set(words))
+    text = (prompt or "").strip().lower().replace("\u2019", "'")
+    words = [word.strip("'") for word in re.findall(r"[\w#']+", text)]
+    return (
+        0 < len(words) <= 6 and "merged" in words and "?" not in text and not DENIALS & set(words)
+    )
 
 
-def marked(session_id, path=MARKER):
+def marker_path(session_id, folder=MARKERS):
+    """This session's marker: its id, with what a file name cannot hold turned into `_`."""
+    name = re.sub(r"[^\w-]", "_", str(session_id)) if session_id else "none"
+    return os.path.join(folder, f"{name}.json")
+
+
+def marked(session_id, folder=MARKERS):
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(marker_path(session_id, folder), encoding="utf-8") as f:
             return json.load(f).get("session_id") == session_id
     except (OSError, ValueError, AttributeError):
         return False
@@ -92,9 +155,9 @@ def inside(path, root=ROOT):
         return False
 
 
-def refusal(data, path=MARKER, root=ROOT):
+def refusal(data, folder=MARKERS, root=ROOT):
     """The reason to refuse this tool call, or None to let it run."""
-    if not marked(data.get("session_id"), path):
+    if not marked(data.get("session_id"), folder):
         return None
     tool = data.get("tool_name")
     args = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
@@ -106,9 +169,13 @@ def refusal(data, path=MARKER, root=ROOT):
         if target and inside(target, root):
             what = f"an edit of {target}"
     elif tool in COMMAND_TOOLS:
-        found = NEW_WORK.search(args.get("command") or "")
+        command = args.get("command") or ""
+        found = NEW_WORK.search(_joined(command))
+        api = gh_api_write(command)
         if found:
             what = f"`{found.group(0).strip()}`"
+        elif api:
+            what = f"`{api}`"
     if what is None:
         return None
     return (f'step-guard: refused {what}. The maintainer said "merged" in this session, so new '
@@ -117,17 +184,33 @@ def refusal(data, path=MARKER, root=ROOT):
             "one-line prompt for the next step, and stop.")
 
 
-def set_marker(session_id, path=MARKER):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+def set_marker(session_id, folder=MARKERS):
+    os.makedirs(folder, exist_ok=True)
+    with open(marker_path(session_id, folder), "w", encoding="utf-8") as f:
         json.dump({"session_id": session_id}, f)
 
 
-def clear_marker(path=MARKER):
+def clear_marker(session_id, folder=MARKERS):
     try:
-        os.remove(path)
+        os.remove(marker_path(session_id, folder))
     except OSError:
         pass
+
+
+def clear_old(folder=MARKERS, days=30):
+    """Remove the markers of sessions that never started again; a guard's start must never fail."""
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return
+    limit = time.time() - days * 24 * 3600
+    for name in names:
+        path = os.path.join(folder, name)
+        try:
+            if os.path.isfile(path) and os.path.getmtime(path) < limit:
+                os.remove(path)
+        except OSError:
+            pass
 
 
 def main(argv):
@@ -145,7 +228,8 @@ def main(argv):
         return 0
     if mode == "start":
         if data.get("source") != "resume":
-            clear_marker()
+            clear_marker(data.get("session_id"))
+        clear_old()
         return 0
     if mode == "pre":
         reason = refusal(data)

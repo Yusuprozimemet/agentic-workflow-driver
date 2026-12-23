@@ -28,7 +28,7 @@ class GuardsRootTest(unittest.TestCase):
                          os.path.join(ROOT, ".claude", "state", "refusals.jsonl"))
 
     def test_the_step_guards_marker_is_the_repositorys(self):
-        self.assertEqual(shown("step-guard.py", "m.MARKER"), os.path.join(ROOT, ".claude", "state", "step-guard.json"))
+        self.assertEqual(shown("step-guard.py", "m.MARKERS"), os.path.join(ROOT, ".claude", "state", "step-guard"))
 
     def test_the_session_size_state_is_the_repositorys(self):
         self.assertEqual(shown("session-size.py", "m.STATE"),

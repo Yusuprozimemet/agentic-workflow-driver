@@ -15,11 +15,20 @@ changes a repository (checkout, commit, stash, a new branch, fetch, ...) and a g
 not a read (anything but list, view, status, diff, checks, and `gh api` GETs). One write passes:
 `git -C <absolute path> fetch` into another repository, so the instrument-auditor can bring its
 scratch clone up to date (blocked in its audit of 2026-11-15); "another" means a different git
-common directory, so a worktree of this repository, which shares its refs, is still blocked. It reads the
-command, not what a program does: `python -c` with `open(..., "w")` or `subprocess` gets through.
+common directory, so a worktree of this repository, which shares its refs, is still blocked.
+
+It reads past what runs the next word: assignments (`FOO=1`) and wrappers (`env`, `timeout`, `nice`,
+`xargs`, `sudo`, `stdbuf`, `setsid`, `winpty`, `nohup`, ...) with their options, their values and
+their own words (`timeout -s KILL 60`), one after another; and opens a shell's command (`bash -lc`,
+`pwsh -command`). It reads each line alone and the whole command at once, so a `--field` behind a
+backslash or a quote that spans lines is still seen. It reads the command, not what a program does:
+`python -c` with `open(..., "w")` or `subprocess` gets through, and so does a command inside
+`"$(...)"` or behind `env -S`.
 So `stop` compares the repository with what it was before the auditor's first command: HEAD, the
-branch, every ref, the stash and `git status`. A change sends the auditor back to put it back and
-say so; a second stop lets it end, with the change named to the main session.
+branch, every ref, the stash, `git status`, and `contents`, a hash of what each file `git status`
+names holds (a file modified before the audit and rewritten during it keeps its status line). A
+change sends the auditor back to put back what it changed, leave what it did not (another session
+may be at work here) and say so; a second stop lets it end, with the change named to the main session.
 
 The settings' command finds this script through CLAUDE_PROJECT_DIR, read in Python so that no
 shell has to expand it, and exits 0 without it: VS Code Copilot reads the same settings, runs the
@@ -29,6 +38,7 @@ hook for every tool and sets no such variable, and a script path that resolved t
 The repository is CLAUDE_PROJECT_DIR, else the hook's `cwd`. The snapshot is a file per agent in
 the system's temp directory, removed at the stop.
 """
+import hashlib
 import json
 import os
 import re
@@ -63,9 +73,21 @@ LISTING_WRITE_FLAGS = {  # `git branch` and `git tag` list unless given a name o
 CONFIG_READ_FLAGS = {"--get", "--get-all", "--get-regexp", "--list", "-l"}
 GH_READ_VERBS = {"list", "view", "status", "diff", "checks", "ls"}
 GH_FIELD_FLAGS = {"-f", "-F", "--field", "--raw-field", "--input"}
-WRAPPERS = {"env", "command", "time", "nohup", "xargs", "sudo", "exec", "then", "do", "else",
-            "if", "while", "until", "!", "{", "}"}
-SHELLS = {"bash", "sh", "zsh", "powershell", "pwsh"}
+WRAPPERS = {  # a word that runs the next: its options that take a separate value, and its own words after them
+    "timeout": ({"-s", "--signal", "-k", "--kill-after"}, 1),
+    "nice": ({"-n", "--adjustment"}, 0),
+    "xargs": ({"-I", "-n", "-P", "-L", "-d", "-a", "-E", "-s", "--max-args", "--max-procs", "--max-lines",
+               "--max-chars", "--delimiter", "--arg-file"}, 0),
+    "env": ({"-u", "--unset", "-C", "--chdir"}, 0),
+    "sudo": ({"-u", "-g", "-p", "-h", "-D", "--user", "--group", "--prompt", "--host", "--chdir"}, 0),
+    "stdbuf": ({"-i", "-o", "-e", "--input", "--output", "--error"}, 0),
+    "time": ({"-o", "-f", "--output", "--format"}, 0),
+    "exec": ({"-a"}, 0),
+    **{name: (set(), 0) for name in ("setsid", "winpty", "command", "nohup", "then", "do",
+                                     "else", "if", "while", "until", "!", "{", "}")},
+}
+SHELLS = {"bash", "sh", "zsh", "powershell", "pwsh", "cmd"}
+SHELL_COMMAND_FLAG = re.compile(r"^(?:-[a-z]*c[a-z]*|//?[ck])$", re.I)  # -c, -lc, -cx, -Command, cmd's /c
 AUDITORS = {"plan-auditor", "spec-auditor", "security-ops-auditor", "agentic-engineering-auditor",
             "architecture-auditor", "instrument-auditor", "track-reviewer"}
 SEPARATORS = {";", "|", "||", "&", "&&", "(", ")", ">", ">>", "<", "<<", "|&", ";;"}
@@ -80,9 +102,58 @@ def _tokens(line):
         return line.split()
 
 
+def _uncommented(command):
+    """The command without its comments: an unquoted `#` at a word's start, to the line's end."""
+    out, quote, i = [], None, 0
+    while i < len(command):
+        c = command[i]
+        if c == "\\" and quote != "'" and i + 1 < len(command):
+            out.append(command[i : i + 2])
+            i += 2
+            continue
+        if quote:
+            quote = None if c == quote else quote
+        elif c in "\"'":
+            quote = c
+        elif c == "#" and (not out or out[-1][-1] in " \t\r\n;&|()<>"):
+            end = command.find("\n", i)
+            i = len(command) if end < 0 else end
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def _whole(command):
+    """The command read at once, the newline an operator: a quote may span lines."""
+    operators = ";&|()<>\n"
+    lexer = shlex.shlex(_uncommented(command), posix=True, punctuation_chars=operators)
+    lexer.whitespace_split = True
+    lexer.whitespace = " \t\r"
+    lexer.commenters = ""
+    try:
+        tokens = list(lexer)
+    except ValueError:  # it does not parse as a whole: the lines alone are read
+        return
+    segment = []
+    for token in tokens:
+        if token and all(c in operators for c in token):
+            if segment:
+                yield segment
+            segment = []
+        else:
+            segment.append(token)
+    if segment:
+        yield segment
+
+
 def _segments(command):
-    """Each simple command, as tokens, split at newlines and shell operators."""
-    for line in command.splitlines():
+    """Each simple command, as tokens, split at newlines and shell operators: line by line, then
+    the whole command at once. Both: read whole alone, two apostrophes in comments could hide the
+    command between them; read by line alone, a quote that spans lines hides what follows it."""
+    joined = re.sub(r"\\\r?\n", "", command)
+    # the lines as they stand too: a comment that ends in a backslash does not continue
+    for line in command.splitlines() + (joined.splitlines() if joined != command else []):
         segment = []
         for token in _tokens(line):
             if token in SEPARATORS:
@@ -93,6 +164,7 @@ def _segments(command):
                 segment.append(token)
         if segment:
             yield segment
+    yield from _whole(command)
 
 
 def _program(token):
@@ -159,7 +231,12 @@ def _gh(args):
             elif a.startswith("-X") and len(a) > 2:
                 method = a[2:]
         if method is None:
-            method = "POST" if any(a.split("=")[0] in GH_FIELD_FLAGS for a in args) else "GET"
+            fields = any(
+                a.split("=")[0] in GH_FIELD_FLAGS
+                or (a[:2] in ("-f", "-F") and not a.startswith("--"))
+                for a in args
+            )  # -fbody=x: the value attached
+            method = "POST" if fields else "GET"
         return None if method.upper() == "GET" else f"gh api {method.upper()} writes to GitHub"
     verb = args[1] if len(args) > 1 else ""
     if verb in GH_READ_VERBS or (args[0] == "auth" and verb == "status"):
@@ -172,17 +249,32 @@ def blocked(command, repo=None):
     repository the auditor must leave as it found it."""
     for segment in _segments(command):
         i = 0
-        while i < len(segment) and (_program(segment[i]) in WRAPPERS or "=" in segment[i].split("/")[0]
-                                    or (i and segment[i].startswith("-"))):
+        while i < len(segment):  # past assignments and wrappers, with their options and own words
+            if re.match(r"^\w+=", segment[i]):
+                i += 1
+                continue
+            if _program(segment[i]) not in WRAPPERS:
+                break
+            valued, own = WRAPPERS[_program(segment[i])]
             i += 1
+            while i < len(segment) and segment[i].startswith("-"):
+                i += 2 if segment[i] in valued else 1
+            i += own
         if i >= len(segment):
             continue
         program, args = _program(segment[i]), segment[i + 1:]
         reason = _git(args, repo) if program == "git" else _gh(args) if program == "gh" else None
         if program in SHELLS or program == "eval":
             for j, arg in enumerate(args):
-                if program == "eval" or (j and args[j - 1] in ("-c", "-Command")):
+                if program == "eval":
                     reason = reason or blocked(arg, repo)
+                elif SHELL_COMMAND_FLAG.match(
+                    arg
+                ):  # its command: the words after it and its other flags
+                    rest = args[j + 1 :]
+                    while rest and rest[0].startswith("-"):
+                        rest = rest[1:]
+                    reason = reason or blocked(" ".join(rest), repo)
         if reason:
             return reason
     return None
@@ -200,7 +292,37 @@ def state(repo):
         "refs": _git_out(repo, "for-each-ref", "--format=%(refname) %(objectname)").splitlines(),
         "stash": _git_out(repo, "stash", "list").splitlines(),
         "status": _git_out(repo, "status", "--porcelain").splitlines(),
+        "contents": _contents(repo),
     }
+
+
+def _contents(repo):
+    """What each file `git status` names holds: a file modified before the audit and rewritten
+    during it keeps the same status line."""
+    # bytes, not _git_out: its ANSI codepage fails on a name in raw UTF-8
+    out = subprocess.run(
+        ["git", "-C", repo, "status", "--porcelain", "-z", "-uall"], capture_output=True
+    ).stdout
+    entries, lines, i = out.split(b"\0"), [], 0
+    while i < len(entries):
+        entry, i = entries[i], i + 1
+        if len(entry) < 4:
+            continue
+        if entry[:1] in b"RC" or entry[1:2] in b"RC":
+            i += 1  # a rename's or copy's old name follows: skip it
+        path = entry[3:].decode("utf-8", "surrogateescape")
+        full = os.path.join(repo, path)
+        if os.path.isfile(full):
+            try:
+                with open(full, "rb") as f:
+                    lines.append(f"{path} {hashlib.sha256(f.read()).hexdigest()}")
+            except OSError:  # locked by another program: the hook must still take its snapshot
+                lines.append(f"{path} (unreadable)")
+        elif not os.path.lexists(full):
+            lines.append(f"{path} (absent)")
+        else:
+            lines.append(f"{path} (not a file)")
+    return lines
 
 
 def changes(before, after):
@@ -241,7 +363,10 @@ def run(mode, data, repo, store):
         return 0, ""
     text = f"auditor-guard: {repo} changed during the audit:\n" + "\n".join(found)
     if not data.get("stop_hook_active"):
-        return 2, text + "\nPut it back as it was, then say in your report what you changed."
+        return 2, text + (
+            "\nPut back what you changed and leave what you did not (another session may be at "
+            "work here), then say in your report what you changed."
+        )
     os.remove(snapshot)
     return 0, json.dumps({"systemMessage": text})
 
@@ -253,7 +378,12 @@ def main():
     if code:
         record("auditor-guard", data, message, repo)
     if message:
-        print(message, file=sys.stderr if code else sys.stdout)
+        stream = sys.stderr if code else sys.stdout
+        if hasattr(
+            stream, "reconfigure"
+        ):  # a file name outside the console's codepage still prints
+            stream.reconfigure(errors="backslashreplace")
+        print(message, file=stream)
     sys.exit(code)
 
 

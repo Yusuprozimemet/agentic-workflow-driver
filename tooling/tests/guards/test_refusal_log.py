@@ -59,8 +59,8 @@ class GuardsLogTest(unittest.TestCase):
         self.assertTrue(got[0]["reason"].startswith("read-guard: "))
 
     def test_step_guard_logs_a_refusal(self):
-        os.makedirs(os.path.join(self.dir, ".claude", "state"))
-        with open(os.path.join(self.dir, ".claude", "state", "step-guard.json"), "w") as f:
+        os.makedirs(os.path.join(self.dir, ".claude", "state", "step-guard"))
+        with open(os.path.join(self.dir, ".claude", "state", "step-guard", "s2.json"), "w") as f:
             json.dump({"session_id": "s2"}, f)
         agent = {"session_id": "s2", "tool_name": "Agent", "tool_input": {"subagent_type": "Explore"}}
         self.assertEqual(run("step-guard.py", "pre", agent, self.env).returncode, 2)

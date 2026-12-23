@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 HERE = os.path.join(ROOT, "tooling", "guards")
@@ -32,6 +33,18 @@ WRITES = [
     "echo hi\ngit restore README.md", "gh pr comment 45 --body hi", "gh pr merge 45",
     "gh pr checkout 3", "gh issue create -t x", "gh api -X POST repos/o/r/issues",
     "gh api repos/o/r/issues -f title=t", "gh api --method=PATCH repos/o/r",
+    "timeout 60 gh pr comment 4 --body x", "timeout -s KILL 60 git commit -m x",
+    "timeout --kill-after=5 60 git commit", "nice -n 10 git commit", "nice git commit", "setsid git commit",
+    "stdbuf -oL git commit", "winpty git commit", "xargs -n 1 git commit", "xargs -I {} gh pr comment {}",
+    "env -u X git commit", "sudo -u x git commit", "sudo timeout 5 git commit",
+    "gh api repos/o/r/issues -fbody=x", "gh api repos/o/r/issues -Fbody=@x",
+    "gh api repos/o/r/issues \\\n  -f title=t", "gh api repos/o/r/issues --jq '\n.x' -f title=t",
+    'bash -lc "git checkout main"', 'bash -ec "git commit"', 'pwsh -command "git commit"',
+    'powershell -NoProfile -C "git commit"', "xargs --max-args 1 git commit", "sudo --user x git commit",
+    "stdbuf --output L git commit", "time -o f git commit", "exec -a x git commit",
+    "powershell -Command git commit", 'bash -cx "git commit"', 'bash -c -x "git commit"',
+    'cmd /c "git commit"', "# in C:\\x\\\ngit commit -m x",
+    "# don't\ngit commit\n# won't",  # blocked before the whole command was read, and still
 ]
 READS = [
     "git log --oneline -5", "git -C /tmp/x show HEAD:plan.md", "git status --short",
@@ -41,6 +54,9 @@ READS = [
     "gh auth status", "gh api repos/o/r/branches/main/protection",
     "gh api -X GET repos/o/r/pulls -f state=all", 'grep -rn "git checkout" .claude',
     "python -m unittest discover -s tests -t .", "python dashboard/build/spec-drift.py --out /tmp/d.json",
+    "timeout 60 gh pr view 4", "timeout 60 git log -1", "xargs -n 1 git show", "nice -n 10 python x.py",
+    'bash -lc "git log -1"', "gh api repos/o/r/pulls \\\n  --jq .title", "timeout 60 grep commit git",
+    "git log -1 # main (git checkout is refused)", "# step 1; git commit is not run\ngit log -1",
 ]
 
 
@@ -122,6 +138,44 @@ class StopTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("a.txt", json.loads(message)["systemMessage"])
         self.assertEqual(os.listdir(self.store), [])
+
+    def test_a_file_already_modified_and_rewritten_is_a_change(self):
+        cases = (("a.txt", "a.txt"), ("new/b.txt", "new/b.txt"), ("\u0141.txt", "\u0141.txt"))
+        for name, shown in cases:
+            with self.subTest(file=shown):
+                self.setUp()  # the first stop leaves its snapshot in the store
+                os.makedirs(os.path.dirname(os.path.join(self.repo, name)), exist_ok=True)
+                self.write(name, b"before\n")
+                code, message = self.audit(lambda: self.write(name, b"during\n"))
+                contents = [line for line in message.split("\n") if line.startswith("contents: ")]
+                self.assertEqual(
+                    (code, len(contents), shown in "".join(contents)),
+                    (2, 1, True),
+                    "(code, contents lines, file named)",
+                )
+
+    def test_a_file_already_modified_and_left_alone_is_not(self):
+        self.write("a.txt")
+        self.assertEqual(self.audit(lambda: None), (0, ""))
+
+    def test_a_renamed_file_is_read_once_under_its_new_name(self):
+        _git(self.repo, "mv", "a.txt", "c.txt")
+        self.assertEqual([line.split(" ")[0] for line in guard._contents(self.repo)], ["c.txt"])
+
+    def test_a_deleted_file_is_absent(self):
+        os.remove(os.path.join(self.repo, "a.txt"))
+        self.assertEqual(guard._contents(self.repo), ["a.txt (absent)"])
+
+    def test_a_file_that_cannot_be_opened_does_not_end_the_hook(self):
+        self.write("a.txt")
+        with mock.patch.object(guard, "open", side_effect=PermissionError, create=True):
+            self.assertEqual(guard._contents(self.repo), ["a.txt (unreadable)"])
+
+    def test_the_auditor_is_told_to_leave_what_it_did_not_change(self):
+        code, message = self.audit(lambda: self.write("a.txt"))
+        self.assertEqual(
+            (code, "leave what you did not" in message), (2, True), "(code, told to leave)"
+        )
 
     def test_an_untouched_repository_stops_clean(self):
         self.assertEqual(self.audit(lambda: None), (0, ""))
