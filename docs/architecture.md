@@ -138,7 +138,7 @@ sequenceDiagram
     G-->>A: exit 0, runs
     A->>H: finishes (SubagentStop)
     H->>G: stop
-    G->>Git: compare HEAD, refs, stash, status
+    G->>Git: compare HEAD, refs, stash, status, contents
     alt changed
         G-->>A: exit 2, sent back once
     else unchanged

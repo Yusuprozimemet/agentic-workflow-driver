@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -29,7 +30,8 @@ def tool(name, session="s1", **args):
 
 class MergedTests(unittest.TestCase):
     def test_short_merged_prompts_count(self):
-        for prompt in ("merged", "Merged.", "merged #8", "#8 merged", "  MERGED!  ", "ok, merged it"):
+        for prompt in ("merged", "Merged.", "merged #8", "#8 merged", "  MERGED!  ", "ok, merged it",
+                       "'merged'"):
             self.assertTrue(guard.is_merged(prompt), prompt)
 
     def test_messages_about_a_merge_do_not(self):
@@ -38,11 +40,19 @@ class MergedTests(unittest.TestCase):
                        "after i said merged you kept working on another thing in the same session"):
             self.assertFalse(guard.is_merged(prompt), prompt)
 
+    def test_messages_that_deny_a_merge_do_not(self):
+        for prompt in (
+            "it isn't merged", "it isn\u2019t merged", "#8 wasn't merged", "isnt merged", "never merged",
+            "can't be merged", "it won't be merged", "it hasn't merged yet",
+        ):
+            with self.subTest(prompt=prompt):
+                self.assertFalse(guard.is_merged(prompt), prompt)
+
 
 class RefusalTests(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
-        self.marker = os.path.join(self.root, ".claude", "state", "step-guard.json")
+        self.marker = os.path.join(self.root, ".claude", "state", "step-guard")
         guard.set_marker("s1", self.marker)
 
     def tearDown(self):
@@ -66,6 +76,50 @@ class RefusalTests(unittest.TestCase):
             for name in ("Bash", "PowerShell"):
                 self.assertIsNotNone(self.refused(tool(name, command=command)), f"{name}: {command}")
 
+    def test_new_work_behind_global_options_is_refused(self):
+        for command in (
+            "git -C ../x commit -m x", 'git -C "a b" commit -m x', "git --no-pager commit -m x",
+            "git -C x -c a.b=c --no-pager commit", "git --git-dir ../x commit", "git --work-tree=x commit",
+            'git -c user.name="a b" commit -m x', "git switch --create x", "git switch --force-create x",
+            "git switch --orphan x", "git checkout --orphan x", "gh -R o/r pr create",
+            "gh --repo=o/r pr merge 3", "gh pr -R o/r create", "gh -Ro/r pr create", "gh pr new",
+            "gh issue new", "git -C x \\\n commit -m x", "gh pr `\n  create", "gh -R o/r issue create",
+        ):
+            for name in ("Bash", "PowerShell"):
+                with self.subTest(tool=name, command=command):
+                    self.assertIsNotNone(
+                        self.refused(tool(name, command=command)), f"{name}: {command}"
+                    )
+
+    def test_a_gh_api_write_that_opens_or_merges_is_refused(self):
+        for command in (
+            "gh api -X POST repos/o/r/pulls", "gh api --method=POST repos/o/r/pulls",
+            "gh api repos/o/r/pulls --field title=t", "gh api repos/o/r/pulls -ftitle=t",
+            "gh api -XPUT repos/o/r/pulls/3/merge", "gh api -X POST repos/o/r/git/refs",
+            "gh api repos/o/r/pulls \\\n  --field title=t", 'gh api "repos/o/r/pulls?a=1&b=2" -X POST',
+            'gh api -X "POST" repos/o/r/merges', "gh api repos/o/r/pulls `\n  -f title=t",
+            "gh api repos/o/r/pulls --jq '.[] | .url' -f title=t",
+        ):
+            with self.subTest(command=command):
+                self.assertIsNotNone(self.refused(tool("Bash", command=command)), command)
+
+    def test_reads_behind_global_options_pass(self):
+        for command in (
+            "git -C x log --oneline -1", "git --no-pager diff --stat", "git -C x status --short",
+            "git -C commit-notes log", 'git -C "my commit notes" log', "gh -R o/r pr view 8",
+            "gh -R o/r run list", "gh api repos/o/r/pulls/3", "gh api repos/o/r/pulls/3 --jq .title",
+            "gh api -X GET repos/o/r/pulls -f state=open", "git -C ../x merge-base --is-ancestor a b",
+            "git merge-base main HEAD", "git --no-pager branch --contains abc", "git -C ../x stash list",
+            "git switch main && python x.py --orphan",
+            "gh api repos/o/r/issues/3/comments -f body='see /pulls/3'",
+            "gh api -X PATCH repos/o/r/issues/374 --input x/pulls/b.json",
+            # ticking an issue after a merge stays allowed
+            "gh api -X PATCH repos/o/r/issues/374 --input body.json",
+            "gh api repos/o/r/pulls/3; gh api -X PATCH repos/o/r/issues/374 --input b.json",
+        ):
+            with self.subTest(command=command):
+                self.assertTrue(self.refused(tool("Bash", command=command)) is None, command)
+
     def test_step_five_commands_pass(self):
         for command in ("git switch -q main && git pull -q --ff-only", "git log --oneline -1",
                         "gh run list --workflow evidence.yml --commit abc", "gh run view 1 --exit-status",
@@ -88,7 +142,7 @@ class RefusalTests(unittest.TestCase):
 
     def test_another_session_and_no_marker_pass(self):
         self.assertIsNone(self.refused(tool("Agent", session="s2", subagent_type="plan-auditor")))
-        guard.clear_marker(self.marker)
+        guard.clear_marker("s1", self.marker)
         self.assertIsNone(self.refused(tool("Agent", subagent_type="plan-auditor")))
         self.assertIsNone(self.refused(tool("Bash", command="git commit -m x")))
 
@@ -148,6 +202,32 @@ class SettingsTests(unittest.TestCase):
     def test_a_new_session_is_not_bound_by_the_old_marker(self):
         self.run_hook(self.prompt, {"session_id": "s1", "prompt": "merged #8"})
         self.assertEqual(self.run_hook(self.pre, tool("Agent", session="s2")).returncode, 0)
+
+    def test_another_sessions_start_or_merged_leaves_the_marker(self):
+        def code(session):
+            return self.run_hook(self.pre, tool("Agent", session=session)).returncode
+
+        self.run_hook(self.prompt, {"session_id": "s1", "prompt": "merged"})
+        self.run_hook(self.start, {"session_id": "s2", "source": "startup"})
+        self.assertEqual(code("s1"), 2, "s2's start cleared s1's marker")
+        self.run_hook(self.prompt, {"session_id": "s2", "prompt": "merged"})
+        self.assertEqual((code("s1"), code("s2")), (2, 2), "s2's merged replaced s1's marker")
+        self.run_hook(self.start, {"session_id": "s1", "source": "compact"})
+        self.assertEqual((code("s1"), code("s2")), (0, 2), "s1's /compact")
+
+    def test_a_marker_older_than_thirty_days_is_removed_at_a_start(self):
+        folder = os.path.join(self.project, ".claude", "state", "step-guard")
+        os.makedirs(folder)
+        old, fresh = os.path.join(folder, "old.json"), os.path.join(folder, "fresh.json")
+        for path, session in ((old, "old"), (fresh, "fresh")):
+            with open(path, "wb") as f:
+                f.write(json.dumps({"session_id": session}).encode())
+        month = time.time() - 31 * 24 * 3600
+        os.utime(old, (month, month))
+        self.run_hook(self.start, {"session_id": "s3", "source": "startup"})
+        self.assertEqual(
+            (os.path.exists(old), os.path.exists(fresh)), (False, True), "(old, fresh) kept"
+        )
 
     def test_passes_without_project_dir(self):
         self.run_hook(self.prompt, {"session_id": "s1", "prompt": "merged"})
