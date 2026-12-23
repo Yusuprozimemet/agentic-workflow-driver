@@ -12,3 +12,4 @@ of what they refuse. They moved here from `scripts/` in #337; their tests are in
 | `cap-output.py` | A long Bash result keeps its first and last 3,000 characters in the context; the rest is saved. |
 | `step-guard.py` | After the maintainer says "merged", the session finishes step 5 and stops: new work waits for a new session. |
 | `session-size.py` | Warn when a session's context passes 150k tokens, and again at each further 50k; never block. |
+| `file-size.py` | Tell the agent, after an edit, when the file it edited is over its size limit; never block. |
