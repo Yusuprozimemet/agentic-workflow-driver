@@ -164,7 +164,7 @@ class HandOffTest(unittest.TestCase):
             "src/Foo.java": "// Day 02 finishes this.\n// Day 03 removes this.\n",
         })
         repo.git("commit", "--amend", "-q", "-m", "Merge pull request #7 from o/day-02/track-a-x")
-        repo.snaps[-1]["sha"] = repo.git("rev-parse", "--short", "HEAD").strip()
+        repo.snaps[-1]["sha"] = repo.git("rev-parse", "HEAD").strip()
         days = [dict(day=n, file=f"specs/day-0{n}-{c}.md", status="done" if n < 2 else "ready")
                 for n, c in zip(range(1, 4), "abc")]
         try:

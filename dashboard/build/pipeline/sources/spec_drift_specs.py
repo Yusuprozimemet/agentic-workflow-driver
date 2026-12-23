@@ -429,7 +429,7 @@ def moves(snaps):
     at = {s["sha"]: i for i, s in enumerate(snaps)}
     added, deleted, i = collections.defaultdict(list), {}, None
     for line in run("git", "log", "--first-parent", "--diff-merges=first-parent", "--no-renames", "--reverse",
-                    "--name-status", "--format=@%h", snaps[-1]["sha"], "--", "*.java", "*.kt").splitlines():
+                    "--name-status", "--format=@%H", snaps[-1]["sha"], "--", "*.java", "*.kt").splitlines():
         if line.startswith("@"):
             i = at.get(line[1:])
         elif line[:1] in ("A", "D") and i is not None:

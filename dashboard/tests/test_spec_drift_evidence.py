@@ -87,7 +87,7 @@ class EvidenceTest(unittest.TestCase):
         self.repo.merge({"src/FooIT.java": ""})
         self.repo.git("rm", "-q", "src/FooIT.java")
         self.repo.git("commit", "-q", "-m", "gone")
-        self.repo.snaps.append(dict(self.repo.snaps[-1], sha=self.repo.git("rev-parse", "--short", "HEAD").strip()))
+        self.repo.snaps.append(dict(self.repo.snaps[-1], sha=self.repo.git("rev-parse", "HEAD").strip()))
         self.assertEqual(set(self.state()[0]["tests"].values()), {"missing"})
 
     def test_a_python_test_is_found_by_its_class_in_any_test_file(self):
