@@ -215,7 +215,9 @@ def next_step(days, open_prs, order, stop, lines=None):
     day = by_day[left[0]]
     if not any(p["kind"] == "spec" for p in day["prs"]):
         return f"Day {day['day']:02d}: read the spec against the code, then the spec-change PR"
-    left = [t for t in day["tracks"] if t not in day["tracks_merged"]]
+    # A track its row gives "no PR" can merge nothing, so it is the step only until another track merges (L2, #374).
+    left = [t for t in day["tracks"] if t not in day["tracks_merged"]
+            and not (day["tracks_merged"] and re.search(r"\bno PR\b", day["track_work"].get(t, ""), re.I))]
     if left:
         return f"Day {day['day']:02d} Track {left[0]}: {day['track_work'][left[0]]}"
     for t in day.get("tracks_unopened", []):

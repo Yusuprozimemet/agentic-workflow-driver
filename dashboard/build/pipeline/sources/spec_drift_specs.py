@@ -236,7 +236,7 @@ def where_rows(plan, spec_days):
     the list first names it: its Days as the list gives them, the Day its "Stop and evaluate" marks and
     whether a course correction lifted it, the Day its "numbered from N" starts at, and whether it is
     **cut**. Spec Days that no item names come first, under no phase. The short name of a Day with no
-    spec is the text after "- Day N:" under "## Phases", to its first colon, stop or bracket."""
+    spec is the text after "- Day N:" under "## Phases", to its first colon, stop or bracket outside backticks, under the Day's number as text (as JSON keys it and the views ask)."""
     rows, names = {}, {}
     for line in plan_items(plan):
         phase = re.search(r"Phase (\d+)", line)
@@ -256,7 +256,7 @@ def where_rows(plan, spec_days):
     if loose:
         rows = {None: dict(days=loose, stop=None, lifted=False, from_day=None, cut=False), **{k: v for k, v in rows.items() if k is not None}}
     for n, text in re.findall(r"^- Day (\d+): (.*(?:\n  +\S.*)*)", section(plan, "Phases"), re.M):
-        names[int(n)] = re.split(r"[.(;:]", " ".join(text.split()))[0].strip().rstrip(",")
+        names[str(int(n))] = re.match(r"(?:`[^`]*`|[^.(;:])*", " ".join(text.split()))[0].strip().rstrip(",")
     return dict(rows=[dict(phase=k, **v) for k, v in rows.items()], names=names)
 
 
