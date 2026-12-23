@@ -17,7 +17,16 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPT = os.path.join(HERE, "breaks", "break.py")
-LOCK = os.environ.get("BREAK_LOCK") or os.path.join(HERE, "..", ".break-active")
+REPO_LOCK = os.path.join(HERE, "..", ".break-active")
+
+
+def tests_lock(env):
+    """The lock these tests take when the caller named none. Never the repository's own: it holds the only
+    copy of the code a stopped break changed, and a test here writes and removes its lock."""
+    return env.get("BREAK_LOCK") or os.path.join(tempfile.mkdtemp(), ".break-active")
+
+
+LOCK = os.environ["BREAK_LOCK"] = tests_lock(os.environ)  # the runs of break.py below inherit it
 
 
 def check(path):
@@ -386,6 +395,10 @@ class BreakTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn("broken: the guard removed → ", run.stdout)
         self.assertEqual(self.contents(), self.original)
+
+    def test_these_tests_leave_the_repository_s_own_lock_alone(self):
+        same = os.path.realpath(tests_lock({})) == os.path.realpath(REPO_LOCK)
+        self.assertFalse(same, "the tests use the repository's own lock")
 
     def test_a_second_break_while_one_is_active_is_refused(self):
         with open(LOCK, "w") as f:
