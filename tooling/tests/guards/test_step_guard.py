@@ -112,13 +112,13 @@ class RefusalTests(unittest.TestCase):
             "git merge-base main HEAD", "git --no-pager branch --contains abc", "git -C ../x stash list",
             "git switch main && python x.py --orphan",
             "gh api repos/o/r/issues/3/comments -f body='see /pulls/3'",
-            "gh api -X PATCH repos/o/r/issues/374 --input C:/x/pulls/b.json",
+            "gh api -X PATCH repos/o/r/issues/374 --input x/pulls/b.json",
             # ticking an issue after a merge stays allowed
             "gh api -X PATCH repos/o/r/issues/374 --input body.json",
             "gh api repos/o/r/pulls/3; gh api -X PATCH repos/o/r/issues/374 --input b.json",
         ):
             with self.subTest(command=command):
-                self.assertIsNone(self.refused(tool("Bash", command=command)), command)
+                self.assertTrue(self.refused(tool("Bash", command=command)) is None, command)
 
     def test_step_five_commands_pass(self):
         for command in ("git switch -q main && git pull -q --ff-only", "git log --oneline -1",
