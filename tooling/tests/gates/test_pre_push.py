@@ -126,6 +126,22 @@ class PrePushTest(unittest.TestCase):
         self.assertIn("tooling/gates/check-links.py", run)
         self.assertIn("'*.md'", run)
 
+    # #374 Z2: the size check compares the list with the base's, so both places pass it --base.
+    def test_the_code_size_check_runs_against_the_base_in_both_places(self):
+        jobs = [job for flow, _, jobs in workflows() if flow == "pr-checks.yml"
+                for job in jobs.values() if job.get("name") == "Code size stays within limits"]
+        self.assertEqual(len(jobs), 1, "jobs of pr-checks.yml named Code size stays within limits")
+        run = "\n".join(s.get("run", "") for s in jobs[0].get("steps", []))
+        self.assertIn("tooling/tests/gates/test_code_size.py", run)
+        self.assertIn('tooling/gates/code-size.py --base "$BASE_SHA"', run)
+        checks = self.names()
+        self.assertIn("Code size stays within limits", checks)
+        # Without the interpreter's path, which differs between machines.
+        commands = [c[1:] for c in checks["Code size stays within limits"] if c[:1] == [pp.PY]]
+        self.assertEqual(len(commands), 2, "Python commands of the code size check")
+        self.assertIn(["tooling/tests/gates/test_code_size.py"], commands)
+        self.assertIn(["tooling/gates/code-size.py", "--base", "HEAD"], commands)
+
     # A step behind hashFiles() for a file that is gone passes on every pull request and checks
     # nothing (#374 T8).
     def test_every_script_a_workflow_runs_is_there(self):

@@ -47,6 +47,7 @@ OWN = (
     "Replaces: lines name real earlier criteria",
     "Style check",
     "Links in the Markdown touched",
+    "Code size stays within limits",
 )
 CHECKED = REQUIRED + OWN
 # Kit checks that are not required, so not the project's tests either.
