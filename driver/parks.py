@@ -69,7 +69,7 @@ def park_issue(
     branch=None,
 ):
     # Every park --once prints is an issue (Day 5): the maintainer closes it to let the driver go on.
-    # A park before a session names none, and loop.py's between-steps record the string "none":
+    # A park before a session names none, and night.py's between-steps record the string "none":
     # both fall back to the newest session the log has for the step. branch, when given, is a
     # branch a stop left with nothing of its own (N61): the issue and the message name the command
     # that removes it, which the driver never runs (rule 7).
