@@ -156,7 +156,7 @@ Go on.
         self.assertEqual([(r["phase"], r["days"], r["stop"], r["lifted"], r["from_day"], r["cut"]) for r in out["rows"]],
                          [(None, [0], None, False, None, False), (0, [1, 2], 2, True, None, False),
                           (1, [3, 4], 4, False, None, False), (2, [5, 6], None, False, 5, False), (9, [8, 9], None, False, None, True)])
-        self.assertEqual(out["names"], {3: "the reviewer", 4: "the trial's record at level 2"})
+        self.assertEqual(out["names"], {"3": "the reviewer", "4": "the trial's record at level 2"})
         self.assertEqual(sd.where_rows("# Plan\n", []), dict(rows=[], names={}))
 
     def test_a_course_corrections_entry_naming_the_phase_lifts_its_stop(self):
@@ -345,6 +345,32 @@ The cleanup day first.
         self.assertEqual(sd.next_step([], [], [], None),
                          "No day specs yet: fill in plan.md, then write the first day's spec (specs/README.md).")
         self.assertEqual(sd.next_step(sd.settle([a_day(1, kinds=["close"])], [1]), [], [1], None), "Every day is done.")
+
+    def test_a_track_the_spec_gives_no_pr_is_the_next_step_only_until_a_later_track_merges(self):
+        # L2 (#374): Day 24's Track 0, "live checks ... (no PR)", was the next step from the spec's
+        # merge to the close: no branch can merge for it, so it never left the list.
+        day = dict(a_day(24), status="active", prs=[dict(kind="spec")], tracks=["0", "A", "B", "L"],
+                   track_work={"0": "live checks of the buttons (no PR)", "A": "the buttons", "B": "the start",
+                               "L": "the live day (no PR)"})
+        self.assertEqual(sd.next_step([day], [], [24], None), "Day 24 Track 0: live checks of the buttons (no PR)")
+        day["tracks_merged"] = ["A"]
+        self.assertEqual(sd.next_step([day], [], [24], None), "Day 24 Track B: the start")
+        day["tracks_merged"] = ["A", "B"]  # no track after L has merged: it is still owed
+        self.assertEqual(sd.next_step([day], [], [24], None), "Day 24 Track L: the live day (no PR)")
+        # a track that only has no branch yet is still owed, in the table's order
+        day["track_work"]["0"], day["tracks_merged"] = "the tests", ["A"]
+        self.assertEqual(sd.next_step([day], [], [24], None), "Day 24 Track 0: the tests")
+
+    def test_a_days_name_from_the_plan_reaches_the_ring_and_is_not_cut_inside_backticks(self):
+        # D3 (#374): the names were stored under numbers and the views look them up under text, as
+        # JSON gives them, so the views the same run builds found none; and Day 21's name was cut at
+        # the full stop of its `.git`.
+        plan = ("# Toy plan\n\n## Phases\n\n### Phase 1 — Build it\n- Day 3: the host's own `.git` (H20.1): no hook\n"
+                "  runs.\n- Day 4: watch and stop: the bot.\n\n## Day-by-day specs\n\n1. Phase 1: Days 3-4.\n")
+        where = sd.where_rows(plan, [])
+        self.assertEqual(where["names"], {"3": "the host's own `.git`", "4": "watch and stop"})
+        ring = sd.where_ring(dict(meta=dict(where=where), order=[3, 4]))
+        self.assertEqual([s["name"] for s in ring["slots"]], ["the host's own .git", "watch and stop"])
 
     def test_numbered_tracks_are_their_own_and_a_split_track_is_its_letter(self):
         tracks_section = """| Track | Owner | Work |
