@@ -139,7 +139,7 @@ SOURCES = ("spec-drift.py", "pipeline/sources/spec_drift_common.py", "pipeline/s
 # The files that make each part of the cache: a part starts over when one of its files changes
 # (load_cache), and an edit to any other file keeps it. "git" is git's own output for commits named
 # by SHA, as spec_drift_git.py reads it. "code" and "flags" are what spec_drift_metrics.py counts in
-# git grep's output, with spec_drift_common.py's patterns, at the merges spec_drift_git.py lists.
+# the files, with spec_drift_common.py's patterns, at the merges spec_drift_git.py lists.
 # "comments" is the git grep spec_drift_handoffs.py runs at each merge (day_comments).
 COUNTED_BY = ("pipeline/sources/spec_drift_git.py", "pipeline/sources/spec_drift_common.py",
               "pipeline/counts/spec_drift_metrics.py")

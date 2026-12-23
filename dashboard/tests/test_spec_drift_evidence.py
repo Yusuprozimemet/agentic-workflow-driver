@@ -87,7 +87,7 @@ class EvidenceTest(unittest.TestCase):
         self.repo.merge({"src/FooIT.java": ""})
         self.repo.git("rm", "-q", "src/FooIT.java")
         self.repo.git("commit", "-q", "-m", "gone")
-        self.repo.snaps.append(dict(self.repo.snaps[-1], sha=self.repo.git("rev-parse", "--short", "HEAD").strip()))
+        self.repo.snaps.append(dict(self.repo.snaps[-1], sha=self.repo.git("rev-parse", "HEAD").strip()))
         self.assertEqual(set(self.state()[0]["tests"].values()), {"missing"})
 
     def test_a_python_test_is_found_by_its_class_in_any_test_file(self):
@@ -549,7 +549,10 @@ class EvidenceReportTest(unittest.TestCase):
 
     def test_a_report_checked_elsewhere_is_stale(self):
         first = self.repo.snaps[0]["sha"]
-        self.assertIn("checked at close", self.read(a_report(first, self.close, []))["days"][0]["why"][0])
+        why = self.read(a_report(first, self.close, []))["days"][0]["why"][0]
+        for sha, word in ((self.close, "<all 40>"), (self.close[:7], "<close>"), (first[:7], "<first>")):
+            why = why.replace(sha, word)
+        self.assertEqual(why, "checked at close <first>, main's is <close>")
         self.assertIn("was edited when checked", self.read(a_report(self.close, self.close, [], state="edited"))["days"][0]["why"][0])
         self.repo.merge({"specs/day-01-x.md": "# Day 01, edited\n"})
         got = self.read(a_report(self.close, self.close, []))["days"][0]

@@ -1,5 +1,5 @@
 """What keeps spec-drift.py fast: the cache's parts outlive an edit to a file that does not make
-them, a file is read once however many merges hold it, and the first run's greps overlap."""
+them, and a file is read once however many merges hold it."""
 
 import importlib.util
 import json
@@ -7,7 +7,6 @@ import os
 import shutil
 import sys
 import tempfile
-import threading
 import unittest
 from unittest import mock
 
@@ -182,48 +181,59 @@ class ReadOnceTest(unittest.TestCase):
         self.assertEqual(reads, 5)
 
 
-class GrepsOverlapTest(unittest.TestCase):
-    """count_code: which commits it greps, and that two greps are in flight at once."""
+INDEX = {"load_cache": 0, "FooService": 1}
+TREES = {
+    "new1": "100644 blob a1\trun.py\n100755 blob b1\tscripts/load_cache.py\n100644 blob c1\tspecs/load_cache.py\n",
+    "new2": "100644 blob a1\trun.py\n100644 blob b2\tscripts/load_cache.py\n100644 blob d1\tpicture.png\n"
+    "120000 blob e1\tlink.py\n160000 commit f1\tmodule\n",
+}
+TEXTS = {
+    "a1": "load_cache()\n# load_cache in a comment\nx = load_cache, my_load_cache\n",
+    "b1": "pass\n",
+    "b2": "FooService()\r\n",
+    "d1": "\0load_cache\n",
+}
+
+
+class CountedOnceTest(unittest.TestCase):
+    """count_code: which commits it counts, and that a file version is read once over all of them."""
 
     def setUp(self):
         self.addCleanup(metrics.CACHE.clear)
         metrics.CACHE.clear()
         metrics.CACHE["code"] = {"old": {"kept": {"a.py": 1}}}
+        self.read = []
 
-    def count(self, grep):
-        with (
-            mock.patch.object(metrics, "names_in_code", side_effect=grep),
-            mock.patch.object(
-                metrics, "at_commits", return_value="scripts/load_cache.py\nspecs/load_cache.py\n"
-            ),
-        ):
-            metrics.count_code(["old", "new1", "new2", "new1"], "load_cache\n", {"load_cache": 0})
+    def read_blob(self, oid):
+        self.read.append(oid)
+        return TEXTS[oid]
 
-    def test_only_the_commits_the_cache_lacks_are_grepped_and_each_once(self):
-        asked = []
-        self.count(lambda sha, patterns, index: asked.append(sha) or {"load_cache": {"run.py": 2}})
-        self.assertEqual(sorted(asked), ["new1", "new2"])
+    def count(self):
+        with mock.patch.object(metrics, "at_commits", side_effect=lambda *args: TREES[args[-1]]):
+            metrics.count_code(
+                ["old", "new1", "new2", "new1"], INDEX, mock.Mock(read_blob=self.read_blob)
+            )
+
+    def test_only_the_commits_the_cache_lacks_are_counted(self):
+        self.count()
         self.assertEqual(
             metrics.CACHE["code"],
             {
                 "old": {"kept": {"a.py": 1}},
                 "new1": {"load_cache": {"run.py": 2, "scripts/load_cache.py": 1}},
-                "new2": {"load_cache": {"run.py": 2, "scripts/load_cache.py": 1}},
+                "new2": {
+                    "load_cache": {"run.py": 2, "scripts/load_cache.py": 1},
+                    "FooService": {"scripts/load_cache.py": 1},
+                },
             },
         )
 
-    def test_two_greps_run_at_the_same_time(self):
-        both = threading.Barrier(2, timeout=5)
+    def test_a_binary_file_has_no_names(self):
+        self.assertEqual(metrics.names_in_text(TEXTS["d1"], INDEX), {})
 
-        def grep(sha, patterns, index):
-            try:
-                both.wait()
-            except threading.BrokenBarrierError:
-                raise AssertionError("one grep waited 5 s and no other started") from None
-            return {}
-
-        self.count(grep)
-        self.assertEqual(sorted(metrics.CACHE["code"]), ["new1", "new2", "old"])
+    def test_a_file_two_commits_share_is_read_once(self):
+        self.count()
+        self.assertEqual(self.read, ["a1", "b1", "b2", "d1"])
 
 
 if __name__ == "__main__":

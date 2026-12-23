@@ -106,7 +106,7 @@ class Repo:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", f"merge {len(self.snaps)}")
         n = len(self.snaps)
-        self.snaps.append(dict(sha=self.git("rev-parse", "--short", "HEAD").strip(), date="2026-09-20",
+        self.snaps.append(dict(sha=self.git("rev-parse", "HEAD").strip(), date="2026-09-20",
                                pr=n or None, title=f"Day 01 track A: {n}", branch="day-01/track-a-x" if n else ""))
         return self
 

@@ -227,7 +227,7 @@ def evidence_checks(days, snaps):
             close = max((p["number"] for p in d["prs"] if p["kind"] == "close"), default=None)
             close = merged.get(close)
             why = [] if close and (r.get("close_sha") or "").startswith(close) else [
-                f"checked at close {(r.get('close_sha') or 'none')[:7]}, main's is {close or 'none'}"]
+                f"checked at close {(r.get('close_sha') or 'none')[:7]}, main's is {(close or 'none')[:7]}"]
             why += [w for w in (input_drift(r.get("spec") or {}, head, d["file"]),
                                 input_drift(r.get("breaks") or {}, head, f"specs/breaks/day-{d['day']:02d}.json")) if w]
             counts = {}

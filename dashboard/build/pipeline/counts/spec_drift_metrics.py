@@ -2,7 +2,6 @@
 
 import builtins
 import collections
-import concurrent.futures
 import json
 import os
 import posixpath
@@ -307,7 +306,7 @@ PYTHON_NAMES = frozenset(dir(builtins))
 
 
 def is_code_path(path):
-    """Whether a path is one the code counts read: the same files git grep reads, set by NOT_CODE_DIRS."""
+    """Whether a path is one the code counts read: the same files code_flags's git grep reads, set by NOT_CODE_DIRS."""
     return not (path.endswith(".md") or posixpath.basename(path) == "package-lock.json"
                 or any(path == d or path.startswith(d + "/") for d in NOT_CODE_DIRS))
 
@@ -367,51 +366,50 @@ def code_flags(sha, flags):
     return set(cached["found"])
 
 
-def names_in_code(sha, patterns, index):
-    """The vocabulary names git grep finds in the code at sha, as name -> path -> count. patterns is
-    the vocabulary, one name a line. kit/ is the starter cleanup's tooling and the source project's
-    data, which a copy deletes: not this project's code. specs/ is the spec side, every file in it:
-    its break manifests copy the spec's names, and counted as code they narrowed the gap at #25
-    with no code changed."""
-    out = subprocess.run(["git", "grep", "-z", "-I", "-w", "-F", "-f", "-", sha, "--", ".",
-                          ":(exclude)*.md", ":(exclude)**/package-lock.json",
-                          *(f":(exclude){d}" for d in NOT_CODE_DIRS)], input=patterns,
-                         capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+def names_in_text(text, index):
+    """How often each vocabulary name is in one file's code, comments left out. A binary file, by git's
+    own test (a NUL near its start), has none."""
     counted = {}
-    for match in out.split("\n"):
-        where, _, text = match.partition("\0")  # -z: "<sha>:<path>\0<line>"
-        path = where.split(":", 1)[-1]
-        for line in text.splitlines():  # as the lines were read before the path was kept
-            for tok in code_names(line, index):
-                counted.setdefault(tok, {}).setdefault(path, 0)
-                counted[tok][path] += 1
+    if "\0" in text[:8000] or index.keys().isdisjoint(WORDS.findall(text)):
+        return counted
+    for line in text.splitlines():
+        for tok in code_names(line, index):
+            counted[tok] = counted.get(tok, 0) + 1
     return counted
 
 
-# A merge not counted yet is one git grep over its whole tree, and a first run has one for every
-# merge: they run side by side, this many at a time.
-GREP_WORKERS = max(2, os.cpu_count() or 0)
+def count_code(shas, index, blobs):
+    """Fill the cache's counts for the commits it lacks: the vocabulary names in the code at each, as
+    name -> path -> count. A SHA fixes its history, so counts cached under it stay right. kit/ is the
+    starter cleanup's tooling and the source project's data, which a copy deletes: not this project's
+    code. specs/ is the spec side, every file in it: its break manifests copy the spec's names, and
+    counted as code they narrowed the gap at #25 with no code changed.
 
-
-def count_code(shas, patterns, index):
-    """Fill the cache's counts for the commits it lacks, the greps side by side. A SHA fixes its
-    history, so counts cached under it stay right."""
-    cache = CACHE.setdefault("code", {})
-    todo = [sha for sha in dict.fromkeys(shas) if sha not in cache]
-    if not todo:
-        return
-    with concurrent.futures.ThreadPoolExecutor(GREP_WORKERS) as pool:
-        for sha, counted in zip(todo, pool.map(lambda sha: names_in_code(sha, patterns, index), todo)):
+    A file version is read and counted once, however many commits hold it. One git grep per commit read
+    every file again at each: about 18 s a merge, and with the cache lost the 407 merges outlasted the
+    Dashboard job's 45 minutes."""
+    cache, by_blob = CACHE.setdefault("code", {}), {}
+    for sha in dict.fromkeys(shas):
+        if sha in cache:
+            continue
+        counted = {}
+        for line in at_commits("ls-tree", "-r", sha).splitlines():
+            meta, path = line.split("\t", 1)
+            mode, _, oid = meta.split()
+            if not is_code_path(path):
+                continue
+            if mode.startswith("100"):  # a file: not a link or a submodule
+                if oid not in by_blob:
+                    by_blob[oid] = names_in_text(blobs.read_blob(oid), index)
+                for tok, n in by_blob[oid].items():
+                    counted.setdefault(tok, {})[path] = n
             # A spec cites a file by its path (`tests/test_config.py`): the file is the thing, though
             # no line holds its name. Each file or folder named so counts once, at its path.
-            for path in at_commits("ls-tree", "-r", "--name-only", sha).splitlines():
-                if not is_code_path(path):
-                    continue
-                for tok in path_names(path):
-                    if tok in index:
-                        counted.setdefault(tok, {}).setdefault(path, 0)
-                        counted[tok][path] += 1
-            cache[sha] = counted
+            for tok in path_names(path):
+                if tok in index:
+                    counted.setdefault(tok, {}).setdefault(path, 0)
+                    counted[tok][path] += 1
+        cache[sha] = counted
 
 
 def ranker(order):
@@ -441,7 +439,6 @@ def trajectory(snaps, blobs, order=()):
     vocab = sorted(first_seen)
     index = {v: i for i, v in enumerate(vocab)}
     born = np.array([first_seen[v] for v in vocab])
-    patterns = "\n".join(vocab) + "\n"
 
     def spec_counts(texts):
         c = np.zeros(len(vocab))
@@ -454,7 +451,7 @@ def trajectory(snaps, blobs, order=()):
 
     def code_counts(sha):
         """A merge's counts need only the names the specs had used by then (later ones are masked
-        by born); count_code has put them in the cache (names_in_code says what is counted).
+        by born); count_code has put them in the cache (it says what is counted).
         One count vector per place, by the file's work_kind: prod, test, tooling, and other for
         any box else; summed, they are the all-code counts. The cache keeps each name's count per
         path, so a merge's lists can say where a name is; the second return is name -> paths."""
@@ -465,7 +462,7 @@ def trajectory(snaps, blobs, order=()):
                 counts[place_of(path)][index[tok]] += n
         return counts, cached
 
-    count_code((s["sha"] for s in snaps), patterns, index)
+    count_code((s["sha"] for s in snaps), index, blobs)
     day, rows, ever, before = 0, [], np.zeros(len(vocab), dtype=bool), None
     for i, s in enumerate(snaps):
         touched = at_commits("diff", "--name-only", snaps[i - 1]["sha"], s["sha"], "--", "plan.md", "specs").split() if i else []

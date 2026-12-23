@@ -832,7 +832,7 @@ function model(DATA) {
     });
     ((DATA.protein || {}).chains || []).forEach(c => (c.cells || []).forEach(x => (ability[x.id] = ability[x.id] || []).push([c.key ? c.name : null, x.state])));
     const cur = (DATA.now || {}).current_day;
-    return { days, bio, learn, extra: { files, ability, file_head: F.head || null, file_total: [list.length, F.lines || 0] },
+    return { days, bio, learn, extra: { files, ability, file_head: F.head ? String(F.head).slice(0, 7) : null, file_total: [list.length, F.lines || 0] },
       start: days.some(d => d.d === cur) ? cur : days[days.length - 1].d };
   }
 

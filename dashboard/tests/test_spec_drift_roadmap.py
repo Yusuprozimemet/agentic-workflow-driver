@@ -60,6 +60,14 @@ Days keep their numbers; they run in this order:
         snaps = repo.inside(lambda blobs: sd.snapshots({}))
         self.assertEqual([(s["pr"], s["title"]) for s in snaps], [(None, "Start the toy project")])
 
+    def test_a_merge_is_named_by_its_full_sha(self):
+        # The cache is keyed by it: git's short form grows with the repository, and every key then misses.
+        repo = Repo().merge({"plan.md": "# Plan\n"})
+        self.addCleanup(repo.close)
+        repo.git("branch", "-M", "main")
+        snaps = repo.inside(lambda blobs: sd.snapshots({}))
+        self.assertEqual([len(s["sha"]) for s in snaps], [40])
+
     def test_a_squash_commit_reads_the_merged_pr_like_a_merge(self):
         repo = Repo().merge({"plan.md": "# Plan\n"})
         self.addCleanup(repo.close)

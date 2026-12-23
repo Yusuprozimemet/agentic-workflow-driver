@@ -88,17 +88,25 @@ class Blobs:
         self.proc.wait()
 
     def read(self, sha, path):
+        """A file as it stood at a commit; "" when the commit has none there."""
+        return self._read(f"{sha}:{path}", f"{path} at {sha}")
+
+    def read_blob(self, oid):
+        """A file's contents by its own id, the one git ls-tree gives."""
+        return self._read(oid, f"blob {oid}")
+
+    def _read(self, name, what):
         try:
-            self.proc.stdin.write(f"{sha}:{path}\n".encode())
+            self.proc.stdin.write(f"{name}\n".encode())
             self.proc.stdin.flush()
             header = self.proc.stdout.readline().split()
         except (OSError, ValueError) as e:
-            raise RuntimeError(f"git cat-file failed reading {path} at {sha}: {e}") from e
+            raise RuntimeError(f"git cat-file failed reading {what}: {e}") from e
         if header[-1:] == [b"missing"]:
             return ""
         if len(header) != 3 or not header[2].isdigit():
             said = b" ".join(header).decode("utf-8", "replace") or "nothing (the process ended)"
-            raise RuntimeError(f"git cat-file failed reading {path} at {sha}: it said {said}")
+            raise RuntimeError(f"git cat-file failed reading {what}: it said {said}")
         body = self.proc.stdout.read(int(header[2]))
         self.proc.stdout.read(1)
         return body.decode("utf-8", "replace")
@@ -235,8 +243,10 @@ def snapshots(prs):
     if subprocess.run(["git", "rev-parse", "--verify", "-q", "main"], capture_output=True).returncode:
         sys.exit("spec-drift.py reads the branch main, and this repository has none: git branch -m main")
     out = []
+    # %H, never %h: the cache is keyed by it, and git's short form grows with the repository. At 16,384
+    # objects it went from 7 characters to 8, every key missed, and no Dashboard build finished after 028422a3.
     for line in run("git", "log", "--first-parent", "main", "--reverse",
-                    "--format=%h|%ad|%P|%s", "--date=short").splitlines():
+                    "--format=%H|%ad|%P|%s", "--date=short").splitlines():
         sha, date, parents, subject = line.split("|", 3)
         m = re.match(r"Merge pull request #(\d+)", subject)
         if not m and len(parents.split()) == 1:
