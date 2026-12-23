@@ -44,6 +44,7 @@ WRITES = [
     "stdbuf --output L git commit", "time -o f git commit", "exec -a x git commit",
     "powershell -Command git commit", 'bash -cx "git commit"', 'bash -c -x "git commit"',
     'cmd /c "git commit"', "# in C:\\x\\\ngit commit -m x",
+    "gh api repos/o/r/issues \\\n  --jq '\n.x' -f title=t", "# in C:\\x\\\ngit commit\ncat <<E\nit's\nE",
     "# don't\ngit commit\n# won't",  # blocked before the whole command was read, and still
 ]
 READS = [

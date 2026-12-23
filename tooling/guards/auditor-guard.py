@@ -127,7 +127,8 @@ def _uncommented(command):
 def _whole(command):
     """The command read at once, the newline an operator: a quote may span lines."""
     operators = ";&|()<>\n"
-    lexer = shlex.shlex(_uncommented(command), posix=True, punctuation_chars=operators)
+    joined = re.sub(r"\\\r?\n", "", _uncommented(command))  # a comment does not continue, so it goes first
+    lexer = shlex.shlex(joined, posix=True, punctuation_chars=operators)
     lexer.whitespace_split = True
     lexer.whitespace = " \t\r"
     lexer.commenters = ""
