@@ -57,7 +57,7 @@ def cell_data(current_day=None):
                     days=[dict(day=1, n=0, before=[], past_fix=[], defects=3, share=0, gated=[], leaked=["D1.1", "D1.3"], fixes=[31]),
                           dict(day=2, n=1, before=[], past_fix=["D2.1"], defects=1, share=1.0, gated=["D2.1"], leaked=[], fixes=[32, 34])],
                     fixes=[fix(31, 1, "gone", 2, ["D2.1"]), fix(32, 2, None, 1), fix(33, None), fix(34, 2, None, 1)])
-    files = dict(head="abc1234", lines=135, files=[["plan.md", 100, 0, 0, 0], ["a.md", 10, 0, 1, 0], ["b.md", 20, 0, 1, 0], [".gitignore", 5, 3, 2, 0]],
+    files = dict(head="abc1234" + "0" * 33, lines=135, files=[["plan.md", 100, 0, 0, 0], ["a.md", 10, 0, 1, 0], ["b.md", 20, 0, 1, 0], [".gitignore", 5, 3, 2, 0]],
                  groups=[dict(label="plan.md", what="The plan.", at="station 1, the goal", files=1, lines=100),
                          dict(label="agent", what="The spec-auditor.", at="the spec-auditor's check, after station 2", files=2, lines=30),
                          dict(label="settings", what="Settings files.", at="on no station", files=1, lines=5)])
