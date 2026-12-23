@@ -346,16 +346,17 @@ The cleanup day first.
                          "No day specs yet: fill in plan.md, then write the first day's spec (specs/README.md).")
         self.assertEqual(sd.next_step(sd.settle([a_day(1, kinds=["close"])], [1]), [], [1], None), "Every day is done.")
 
-    def test_a_track_the_spec_gives_no_pr_is_the_next_step_only_until_another_track_merges(self):
+    def test_a_track_the_spec_gives_no_pr_is_the_next_step_only_until_a_later_track_merges(self):
         # L2 (#374): Day 24's Track 0, "live checks ... (no PR)", was the next step from the spec's
         # merge to the close: no branch can merge for it, so it never left the list.
-        day = dict(a_day(24), status="active", prs=[dict(kind="spec")], tracks=["0", "A", "B"],
-                   track_work={"0": "live checks of the buttons (no PR)", "A": "the buttons", "B": "the start"})
+        day = dict(a_day(24), status="active", prs=[dict(kind="spec")], tracks=["0", "A", "B", "L"],
+                   track_work={"0": "live checks of the buttons (no PR)", "A": "the buttons", "B": "the start",
+                               "L": "the live day (no PR)"})
         self.assertEqual(sd.next_step([day], [], [24], None), "Day 24 Track 0: live checks of the buttons (no PR)")
         day["tracks_merged"] = ["A"]
         self.assertEqual(sd.next_step([day], [], [24], None), "Day 24 Track B: the start")
-        day["tracks_merged"] = ["A", "B"]
-        self.assertEqual(sd.next_step([day], [], [24], None), "Day 24: the closing PR")
+        day["tracks_merged"] = ["A", "B"]  # no track after L has merged: it is still owed
+        self.assertEqual(sd.next_step([day], [], [24], None), "Day 24 Track L: the live day (no PR)")
         # a track that only has no branch yet is still owed, in the table's order
         day["track_work"]["0"], day["tracks_merged"] = "the tests", ["A"]
         self.assertEqual(sd.next_step([day], [], [24], None), "Day 24 Track 0: the tests")

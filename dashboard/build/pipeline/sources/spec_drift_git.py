@@ -269,8 +269,9 @@ def owners_prs(listed, owner):
 NO_REMOTE = "No GitHub remote: read from git only, so there are no PRs and the PR panels are empty."
 
 
-# What gh says when the checkout has no remote, or none on GitHub. Any other failure of its first
-# call is a GitHub remote that could not be read.
+# What gh says when the checkout has no remote, or none on GitHub. Without a login gh says neither
+# (it asks for the login first), so git is asked whether there is a remote at all. Any other
+# failure of the first call is a remote that could not be read.
 NO_REMOTE_SAID = ("no git remotes found", "point to a known GitHub host")
 OWNER = ("gh", "repo", "view", "--json", "owner", "-q", ".owner.login")
 
@@ -278,13 +279,14 @@ OWNER = ("gh", "repo", "view", "--json", "owner", "-q", ".owner.login")
 def github():
     """The owner's PRs and the CI runs, and a note: with no GitHub remote, none of either and the
     note says so, so a new repository gets a page from git alone. Only gh's own words for "no
-    remote" give that page: any other failure (a bad token, a rate limit, a server error) is tried
-    once more and then stops the build, where it was published as a page with no PRs (D2, #374)."""
+    remote", or git listing none, give that page: any other failure (a bad token, a rate limit, a
+    server error) is tried once more and then stops the build, where it was published as a page
+    with no PRs (D2, #374)."""
     try:
         owner = run(*OWNER).strip()
     except subprocess.CalledProcessError as e:
         said = (e.stderr or "").strip()
-        if any(words in said for words in NO_REMOTE_SAID):
+        if any(words in said for words in NO_REMOTE_SAID) or not run("git", "remote").strip():
             print(f"{NO_REMOTE} (gh repo view: {said})", file=sys.stderr)
             return [], [], NO_REMOTE
         print(f"gh repo view failed ({said or 'no message'}); trying again", file=sys.stderr)
