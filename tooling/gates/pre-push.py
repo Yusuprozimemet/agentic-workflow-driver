@@ -117,6 +117,8 @@ def checks(a, base, branch, files):
         ("A track's breaks replay", "skip: needs Linux, CI replays it on the merge commit; rehearse with "
                                     "break-lines.py and break.py"),
         ("Links in the Markdown touched", [[PY, "tooling/gates/check-links.py", f] for f in md]),
+        ("Code size stays within limits",
+         [[PY, "tooling/tests/gates/test_code_size.py"], [PY, "tooling/gates/code-size.py", "--base", base]]),
     ]
 
 

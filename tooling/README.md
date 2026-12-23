@@ -31,6 +31,7 @@ and `token-usage.py` stay in `tooling/` itself.
 | `criteria-wording.py` | Keep accepted day criteria unchanged outside `day-NN/spec-<slug>` PRs. |
 | `case-count.py` | Does a pull request that edits a brief with known cases show the cases' count on that brief? |
 | `check-links.py` | Check that every relative link in the given Markdown files points at a file that exists. |
+| `code-size.py` | No file or function grows past its size limit; the list of today's exceptions, `code-size.json`, only shrinks. |
 | `service-wiring.py` | Every service under services/ is wired into compose and Prometheus the way the first one was. |
 | `brief-check.py` | Check the paths and names a brief gives the implementer against the tree, before it is sent. |
 | `test-parallel.py` | Run driver/tests/ one file per process, in parallel; print failures and the counts. |

@@ -109,6 +109,10 @@ owns a `new` criterion and passes the rest.
 - The PR diff must stay under **400 changed lines** (CI: "Diff stays reviewable"). If it does not,
   split the PR along a line where each part stands alone. An `Oversized:` line in the description
   turns the failure into a warning. `main` is protected, so the check must pass before a merge.
+- A file holds 400 lines at most (800 for a test file and the dashboard's page), a function 60
+  (CI: "Code size stays within limits"). What is over today is listed in `tooling/gates/code-size.json`,
+  which only shrinks: after a shrink or a move, run `python tooling/gates/code-size.py --update`; if
+  it stops halfway through a move, restore the list from `main` and run it again.
 - A grep criterion cannot tell a comment from code: do not name, in a comment, the thing the day's
   grep checks is gone.
 
