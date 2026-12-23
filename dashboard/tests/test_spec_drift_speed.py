@@ -228,6 +228,9 @@ class CountedOnceTest(unittest.TestCase):
             },
         )
 
+    def test_a_binary_file_has_no_names(self):
+        self.assertEqual(metrics.names_in_text(TEXTS["d1"], INDEX), {})
+
     def test_a_file_two_commits_share_is_read_once(self):
         self.count()
         self.assertEqual(self.read, ["a1", "b1", "b2", "d1"])

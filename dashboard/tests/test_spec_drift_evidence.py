@@ -549,8 +549,10 @@ class EvidenceReportTest(unittest.TestCase):
 
     def test_a_report_checked_elsewhere_is_stale(self):
         first = self.repo.snaps[0]["sha"]
-        self.assertEqual(self.read(a_report(first, self.close, []))["days"][0]["why"][0],
-                         f"checked at close {first[:7]}, main's is {self.close[:7]}")
+        why = self.read(a_report(first, self.close, []))["days"][0]["why"][0]
+        for sha, word in ((self.close, "<all 40>"), (self.close[:7], "<close>"), (first[:7], "<first>")):
+            why = why.replace(sha, word)
+        self.assertEqual(why, "checked at close <first>, main's is <close>")
         self.assertIn("was edited when checked", self.read(a_report(self.close, self.close, [], state="edited"))["days"][0]["why"][0])
         self.repo.merge({"specs/day-01-x.md": "# Day 01, edited\n"})
         got = self.read(a_report(self.close, self.close, []))["days"][0]

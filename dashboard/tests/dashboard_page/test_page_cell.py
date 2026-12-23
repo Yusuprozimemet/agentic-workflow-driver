@@ -366,6 +366,7 @@ class CellPageTest(unittest.TestCase):
         self.assertEqual((L["past"], L["totals"], L["wait"], L["cards"]),
                          ({"D2.1": "gated", "D1.1": "leaked", "D1.3": "leaked"}, dict(repeats=1, past_fix=1, gated=1, leaked=2, defects=4), 5, cell_data()["cell"]["cards"]))
         # the files by the cell's station, longest first; C1.1 on two chains, one of them tied to no ability
+        self.assertEqual(len(C["extra"]["file_head"]), 7)
         self.assertEqual(C["extra"], dict(
             files=dict(gene=[dict(label="plan.md", what="The plan.", n=1, lines=100, files=[["plan.md", 100]])],
                        sa=[dict(label="agent", what="The spec-auditor.", n=2, lines=30, files=[["b.md", 20], ["a.md", 10]])],
