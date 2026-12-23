@@ -153,7 +153,7 @@ class RunLogPidTest(RunLogTest):
         with (
             mock.patch.object(github, "failed_lines", return_value=""),
             mock.patch.object(once_module, "outcome", return_value=("opened: #7", 0)),
-            mock.patch.object(once_module.subprocess, "Popen", side_effect=spy),
+            mock.patch.object(subprocess, "Popen", side_effect=spy),
         ):
             loop.resume(args, str(self.folder), 7, record, command, [{"name": "tests"}], 0)
         self.assertEqual(events(self.state), ["start", "pid", "end", "fix", "pid", "end"])

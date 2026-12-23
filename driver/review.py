@@ -19,7 +19,7 @@ import shutil
 import subprocess
 import uuid
 
-from driver import box, boxgit, containers, livecheck, once, runlog, stream
+from driver import box, boxgit, containers, livecheck, once, runlog, start, stream
 from driver import settings as driver_settings
 from driver.preflight import image_claude
 
@@ -147,7 +147,7 @@ def run(args, home, project, number, record, config, head):
         container=reviewer.get("container"),
         pr=number,
     )
-    argv = once.command(
+    argv = start.command(
         args,
         home,
         config,

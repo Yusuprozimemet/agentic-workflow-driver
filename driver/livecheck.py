@@ -1,7 +1,7 @@
 """The live check: `on` starts a session only on a Claude Code whose version is in
 <state>/live-checked.txt. `run-steps.py live-check` writes that record, and only after the driver's
 own tests (driver/tests/test_live_cli.py) pass on the installed CLI with no skip. This module imports only
-the standard library, driver.preflight and driver.containers, so that driver/once.py can import it."""
+the standard library, driver.preflight and driver.containers, so that driver/start.py can import it."""
 
 import os
 import shutil

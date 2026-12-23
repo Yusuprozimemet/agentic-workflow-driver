@@ -293,4 +293,11 @@
   {"from": "tooling/tests/test_driver_runs.py", "to": "tooling/tests/counts/test_driver_runs.py", "pr": 339},
   {"from": "tooling/tests/test_infra_summary.py", "to": "tooling/tests/counts/test_infra_summary.py", "pr": 339}
 ],
-"splits": []}
+"splits": [
+  {"from": "driver/once.py", "to": "driver/checks.py", "pr": 424},
+  {"from": "driver/once.py", "to": "driver/limits.py", "pr": 424},
+  {"from": "driver/once.py", "to": "driver/parks.py", "pr": 424},
+  {"from": "driver/once.py", "to": "driver/phone.py", "pr": 424},
+  {"from": "driver/once.py", "to": "driver/session.py", "pr": 424},
+  {"from": "driver/once.py", "to": "driver/start.py", "pr": 424}
+]}
