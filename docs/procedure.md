@@ -244,6 +244,11 @@ still.
   stdout with stderr `''`: it is cut, and the tail (last 3,000 characters) keeps it; the stderr
   guard only catches a separate stderr. An interrupted command is left whole, as is output of
   30,000 characters or more, which Claude Code saves itself.
+- **File size:** a PostToolUse hook on Edit, Write and MultiEdit (`tooling/guards/file-size.py`)
+  tells the session, in the same turn, that the file it edited is now over its limit or past what
+  `tooling/gates/code-size.json` allows it, by `code-size.py`'s limits and list; it is silent for a
+  file at or under that, not code, outside the repository or ignored by git. It sees no edit made
+  by a shell command, and refuses nothing: CI's "Code size stays within limits" is what blocks.
 - **Refusals:** step-guard, read-guard and auditor-guard each append every refusal to
   `.claude/state/refusals.jsonl` (gitignored; `tooling/guards/refusal_log.py`). `token-usage.py` counts it
   into `refusals.json` on the `dashboard-data` branch, shown under the dashboard's graph 8 ("What

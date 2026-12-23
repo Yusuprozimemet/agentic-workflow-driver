@@ -16,7 +16,7 @@ flowchart LR
         HUMAN["Maintainer<br/>Writes plan.md · Decides scope<br/>Says start Day N and merged"]
         DRVR["Driver, run-steps.py, opt-in<br/>Reads the next step · Starts one claude -p session per step<br/>Waits for the checks · Merges at level 2, or parks"]
         STEP["Step session, a fresh one per step<br/>Specs · Briefs · Review · Commits<br/>One PR, then it stops"]
-        GUARDS["Hooks and guards<br/>step-guard · read-guard · auditor-guard<br/>cap-output · session-size"]
+        GUARDS["Hooks and guards<br/>step-guard · read-guard · auditor-guard<br/>cap-output · session-size · file-size"]
         HUMAN -->|"manual mode"| STEP
         DRVR -->|"driver mode"| STEP
         GUARDS -.->|"refuse"| STEP
