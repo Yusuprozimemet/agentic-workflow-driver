@@ -40,7 +40,7 @@ flowchart TB
         RL[relabel.py]
         GD[auditor-guard.py]
         SD["spec-drift.py, token-usage.py"]
-        CHK["pr-names, invariants,<br/>criteria-wording, behaviour-index,<br/>plan-links, check-links, service-wiring"]
+        CHK["pr-names, invariants,<br/>criteria-wording, behaviour-index,<br/>plan-links, check-links, code-size, service-wiring"]
     end
 
     subgraph GH["GitHub"]

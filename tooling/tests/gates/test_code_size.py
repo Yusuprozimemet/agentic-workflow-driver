@@ -305,6 +305,57 @@ class CodeSizeTest(unittest.TestCase):
         self.assertPrinted(self.run_check("--update"), (1, [unread]))
         self.assertEqual(self.list_bytes(), before, "the list was rewritten")
 
+    def test_every_kind_of_def_is_measured_and_decorators_are_not(self):
+        self.write("a.py", b"".join([
+            b"@mark(\n" + b"    1,\n" * 80 + b")\n" + function(b"decorated", 60),
+            b"async " + function(b"waits", 61),
+            b"if x:\n" + function(b"under", 62, b"    "),
+            b"def outer():\n" + function(b"inner", 63, b"    "),
+            function(b"twice", 65), function(b"twice", 2)]))
+        self.listed()
+        self.assertPrinted(self.run_check(), (1, [
+            "a.py::outer: 64 lines, the limit is 60", "a.py::outer.inner: 63 lines, the limit is 60",
+            "a.py::twice: 65 lines, the limit is 60", "a.py::under: 62 lines, the limit is 60",
+            "a.py::waits: 61 lines, the limit is 60"]))
+
+    def test_every_kind_of_code_file_is_measured(self):
+        for path in ("a.css", "a.html", "a.js", "a.md", "dashboard/page/index.html"):
+            self.write(path, source(401))
+        self.listed()
+        self.assertPrinted(self.run_check(), (1, [f"a.{kind}: 401 lines, the limit is 400" for kind in ("css", "html", "js")]))
+
+    def test_the_list_is_compared_with_the_merge_base_not_the_bases_head(self):
+        self.write("a.py", source(500))
+        self.listed({"a.py": 500})
+        self.commit()
+        self.branch()
+        # main shrinks the file after the branch started: the branch, which left it alone, passes.
+        git(self.root, "checkout", "-q", "main")
+        self.write("a.py", source(450))
+        self.listed({"a.py": 450})
+        self.commit()
+        git(self.root, "checkout", "-q", "change")
+        self.assertPrinted(self.run_check("--base", "main"), (0, [PASSED.format(1, 0)]))
+
+    def test_a_base_without_a_list_is_said_and_not_compared(self):
+        self.write("a.py", source(500))
+        self.commit()
+        self.listed({"a.py": 500})
+        self.assertPrinted(self.run_check("--base", "main"), (0, [
+            f"no {LIST} at the base: the list is not compared with it", PASSED.format(1, 0)]))
+
+    def test_a_list_left_in_conflict_is_a_problem_line(self):
+        self.write(LIST, b"<<<<<<< HEAD\n{}\n")
+        said = f"{LIST} is not JSON (a merge conflict?): restore it with git checkout main -- {LIST}, then run --update"
+        self.assertPrinted(self.run_check(), (1, [said]))
+        self.assertPrinted(self.run_check("--update"), (1, [said]))
+
+    def test_a_script_named_as_a_standard_module_does_not_make_it_foreign(self):
+        self.write("tooling/time.py", b"")
+        self.write("driver/a.py", b"import time\n")
+        self.listed()
+        self.assertPrinted(self.run_check(), (0, [PASSED.format(0, 0)]))
+
 
 if __name__ == "__main__":
     unittest.main()

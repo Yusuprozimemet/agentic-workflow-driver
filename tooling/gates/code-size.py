@@ -11,7 +11,8 @@ shrink. An entry may not grow, and a new one is refused unless it moved: the lis
 the same name (a file's basename, a function's last name) that is gone from the tree and no
 smaller. Each gone entry covers one move, so deleting one `main` leaves a place for another no
 bigger: the list never grows, but may swap. A listed file or function given a new name is refused
-on purpose: keep the name, or bring it under the limit. A list smaller than the tree or holding
+on purpose: keep the name, or bring it under the limit. So is one moved while a wrapper of its name
+stays at the old place, and the revert of a merged shrink. A list smaller than the tree or holding
 what is gone fails until `--update` rewrites it, so it keeps no room to grow back; with --base, the
 list is held to the base's by the same rule, so an entry raised or added by hand is refused.
 A .py file under driver/ may not import dashboard/ or tooling/ code, by package or by the bare
@@ -37,7 +38,9 @@ CODE = (".py", ".js", ".css", ".html")
 FILE_LIMIT, TEST_LIMIT, FUNCTION_LIMIT = 400, 800, 60
 LAYERS = ("dashboard", "tooling")
 KINDS = ("files", "functions")
-MISSING = f"{LIST} is missing: restore it with git checkout main -- {LIST}"
+RESTORE = f"restore it with git checkout main -- {LIST}"
+MISSING = f"{LIST} is missing: {RESTORE}"
+UNREADABLE = f"{LIST} is not JSON (a merge conflict?): {RESTORE}, then run --update"
 
 
 class GitError(Exception):
@@ -99,9 +102,9 @@ def measure(root):
     listed = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard").decode("utf-8")
     paths = sorted({p for p in listed.split("\0") if p.endswith(CODE) and (root / p).is_file()})
     # The dashboard's scripts import each other by bare name, on sys.path.
-    foreign = set(LAYERS) | {
-        Path(p).stem for p in paths if p.endswith(".py") and p.split("/")[0] in LAYERS and Path(p).stem != "__init__"
-    }
+    foreign = {Path(p).stem for p in paths if p.endswith(".py") and p.split("/")[0] in LAYERS}
+    # A script named as a standard module (none today) does not make that module foreign.
+    foreign = foreign - {"__init__"} - sys.stdlib_module_names | set(LAYERS)
     files, funcs, problems = {}, {}, []
     for path in paths:
         data = (root / path).read_bytes()
@@ -169,7 +172,11 @@ def check(root, base, update):
             return 0
         print(MISSING)
         return 1
-    raw = json.loads(path.read_bytes())
+    try:
+        raw = json.loads(path.read_bytes())
+    except ValueError:
+        print(UNREADABLE)
+        return 1
     listed = {kind: raw.get(kind, {}) for kind in KINDS}
     grown = [f"{key}: {lines} lines, " + (f"the list allows {was}" if was is not None else
                                           f"the limit is {limit(key) if kind == 'files' else FUNCTION_LIMIT}")
