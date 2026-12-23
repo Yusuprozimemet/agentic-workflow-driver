@@ -340,7 +340,8 @@ The rules behind the gates, not the page. About 15 minutes.
   inputs that should fail a tool, in a scratch clone.
 - **Breaks, statically:** for each in-force entry in `specs/breaks/*.json`, read the file at
   `origin/main` and count its `find`: exactly once is "applies". A short Python read, no check
-  run. List the entries that no longer apply.
+  run. The file is the one `tooling/path_map.py` gives (moves, then splits), not always the
+  recorded one. List the entries that no longer apply.
 
 Report: rules with no enforcement; breaks that no longer apply (or "N of N apply"); findings,
 most serious first, each with evidence and a suggested fix.

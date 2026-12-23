@@ -9,6 +9,13 @@ its old paths, so one rule serves a replay at any commit, and the map needs no m
 
 The functions take `exists`, what the commit read holds, from their callers: a replay asks git at
 a merge, a check of the working tree asks the disk.
+
+A split is not a move: the old file stays and gives some of its text to new files, so a break's find
+is gone from its file but the file is not. The map's `splits`, `{"from": <old file>, "to": <new
+file>, "pr": <n>}`, one item for each new file, the same `from` as many times as it has new files,
+are files, never folders. follow_split reads a break in the new file its find went to, and changes
+its `file` only: a command names what it runs, which a split leaves where it was. A split's `to`
+that later moves is edited in the map by the pull request that moves it: follow_split takes no moves.
 """
 import json
 import os
@@ -27,13 +34,47 @@ def parse(text):
     return [(m["from"], m["to"]) for m in json.loads(text)["moves"]]
 
 
-def load(root="."):
+def load(root=".", read=parse):
     """The moves the map under root lists; none when it is missing."""
     path = os.path.join(root, *MAP.split("/"))
     if not os.path.isfile(path):
         return []
     with open(path, encoding="utf-8") as f:
-        return parse(f.read())
+        return read(f.read())
+
+
+def parse_splits(text):
+    """The (from, to) pairs of the map's splits; none for no text or no `splits`."""
+    if not text:
+        return []
+    return [(m["from"], m["to"]) for m in json.loads(text).get("splits", [])]
+
+
+def load_splits(root="."):
+    """The splits the map under root lists; none when it is missing."""
+    return load(root, parse_splits)
+
+
+def follow_split(entry, splits, count):
+    """A recorded break read in the file a split took its find to, in a copy with the same keys in the
+    same order; count(path, find) is how often the commit's file holds the text, 0 for no file. Entry
+    as it is when it is a freeze, lacks a file or a find, or its own file still holds the text; and
+    when the text is not once over every file its file was split into, split by split: two places
+    for one text are never guessed, and the caller's "occurs 0 times" says what is wrong."""
+    if freeze_paths(entry.get("command", [])) is not None or "file" not in entry or "find" not in entry:
+        return entry
+    if count(entry["file"], entry["find"]):
+        return entry
+    seen, todo = {entry["file"]}, [entry["file"]]
+    while todo:
+        file = todo.pop()
+        new = [to for old, to in splits if old == file and to not in seen]
+        seen.update(new)
+        todo += new
+    found = [(path, n) for path in sorted(seen - {entry["file"]}) if (n := count(path, entry["find"]))]
+    if len(found) != 1 or found[0][1] != 1:
+        return entry
+    return dict(entry, file=found[0][0])
 
 
 def target(path, moves):

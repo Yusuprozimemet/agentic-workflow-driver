@@ -175,6 +175,28 @@ class Classify(unittest.TestCase):
                          [("01", "C01.2", "frozen", freeze, [], None, False)], {}, {"01": 1})
         self.assertEqual([r["state"] for r in rows], [])  # states only: a row's merge sha differs each run
 
+    def split(self):
+        """The merge after a split that took app.txt's `keep` into driver/app.txt, the map read from here."""
+        return self.commit({"app.txt": "ok\n", "driver/app.txt": "ok\nkeep\n",
+                            "tooling/path-map.json": '{"moves": [], "splits": [{"from": "app.txt", '
+                                                     '"to": "driver/app.txt", "pr": 1}]}'})
+
+    def test_a_break_whose_text_was_split_out_holds_in_the_file_it_went_to(self):
+        # CHECK opens app.txt, which the break no longer touches: this one reads where the text went
+        check = [sys.executable, "-c", "import sys; sys.exit('AssertionError: broken') "
+                 "if 'broken' in open('driver/app.txt').read() else None"]
+        sha = self.split()
+        rows = rh.sample(5, sha, "Merge pull request #9 from me/x", "day",
+                         [("01", "C01.1", "keep broken", dict(BREAK, command=check), [], "AssertionError: broken",
+                           False)], {}, {"01": 1})
+        self.assertEqual([(r["state"], r.get("detail")) for r in rows], [("holds", None)])
+
+    def test_a_pinned_break_whose_text_was_split_out_is_not_followed(self):
+        sha = self.split()
+        rows = rh.sample(5, sha, "Merge pull request #9 from me/x", "day",
+                         [("01", "C01.1", "keep broken", dict(BREAK, at="abc1234"), [], None, False)], {}, {"01": 1})
+        self.assertEqual([r["state"] for r in rows], [])  # pinned_away decides it, at its own file
+
     def test_a_key_already_measured_is_copied_and_a_change_under_driver_measures_again(self):
         sha = rh.git("rev-parse", "HEAD").strip()
         item = ("01", "C01.1", "keep broken", BREAK, [], None, False)

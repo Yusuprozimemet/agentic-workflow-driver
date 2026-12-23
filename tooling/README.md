@@ -4,7 +4,9 @@
 by CI. They sit in one folder per concern, the folders below, in the order a Day meets them (#339;
 flat before it, as `scripts/` was). The specs, the workflows and the docs name them by path; a
 record that names an older path is read at the new one through
-[`path-map.json`](path-map.json), whose `path_map.py` follows a path moved more than once. The
+[`path-map.json`](path-map.json), whose `path_map.py` follows a path moved more than once. Its
+`splits` list each new file a kept file gave text to, so an earlier break whose `find` went there
+is checked and run in the new file. The
 dashboard's build (`spec-drift.py`, its pipeline, `demo-data.py`, `dashboard-reconcile.py` and
 `publish-counts.py`) is in `dashboard/build/`, indexed in [`dashboard/README.md`](../dashboard/README.md).
 The tests of the commands in a folder are in the folder of `tooling/tests/` by the same name

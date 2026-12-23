@@ -313,20 +313,20 @@ def measure(todo, sha, env, jobs):
         shutil.rmtree(root, ignore_errors=True)
 
 
-def sample(n, sha, subject, mode, items, known, pre_of, jobs=1, moves=None):
-    """The rows of one merge: each check classified, or copied from a row with the same key. moves: the
-    path map's, read from the current folder when not given."""
+def sample(n, sha, subject, mode, items, known, pre_of, jobs=1, moves=None, splits=None):
+    """The rows of one merge: each check classified, or copied from a row with the same key. moves and
+    splits: the path map's, read from the current folder when not given."""
     rows, todo, env = [], {}, dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    moves = pm.load() if moves is None else moves
+    moves, splits = pm.load() if moves is None else moves, pm.load_splits() if splits is None else splits
     exists = lambda p: bool(object_at(sha, p))  # noqa: E731
     for day, cid, what, entry, tests, report, live in items:
         pre = n < pre_of[day]
-        # A break recorded on old paths is read where this merge holds them. A freeze whose paths moved
-        # is invariants.py's to hold on the new paths, and its old command is not run here.
-        # A pinned one is the close's to replay at its pin, as track-breaks.py reads it: pinned_away decides.
+        # A break is read where this merge holds its old paths, its find where a split took it; a moved freeze is
+        # invariants.py's on the new paths, not run here; a pinned one, unfollowed, the close's at its pin: pinned_away decides.
         moved = pm.moved_freeze(entry, moves, exists) if entry and "at" not in entry else []
         if entry and not moved:
             entry = pm.translate_entry(entry, moves, exists)
+            entry = entry if "at" in entry else pm.follow_split(entry, splits, lambda p, f: text_at(sha, p).count(f))
         if entry and not moved and not pre and pinned_away(sha, entry):
             continue
         row = {"n": n, "merge": sha[:12], "pr": int(m.group(1)) if (m := PR.search(subject)) else None,
@@ -389,13 +389,13 @@ def main(argv=None):
     for r in rows:
         done.setdefault((r["n"], r["platform"]), set()).add(r["day"])
     closed = closes(a.ref)
-    moves = pm.load()
+    moves, splits = pm.load(), pm.load_splits()
     for n, sha, subject in merges(a.ref, since):
         days = sampled_days(n, subject, closed, manifest_days(sha))
         todo = days and still_to_sample(days[0], days[1], done.get((n, PLATFORM), set()))
         if not todo:
             continue
-        new = sample(n, sha, subject, days[1], checks(a.specs, todo), known, closed, a.jobs, moves)
+        new = sample(n, sha, subject, days[1], checks(a.specs, todo), known, closed, a.jobs, moves, splits)
         print(f"{sha[:7]} {days[1]} {len(new)} checks: " + ", ".join(
             f"{s} {c}" for s in STATES if (c := sum(r["state"] == s for r in new))), flush=True)
         rows += new

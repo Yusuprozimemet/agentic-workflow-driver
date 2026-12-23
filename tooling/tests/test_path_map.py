@@ -106,5 +106,53 @@ class PathMapTest(unittest.TestCase):
         self.assertEqual(path_map.test_dirs(path_map.load(root)), ["tests", "driver/tests"])
 
 
+ENTRY = {"what": "w", "file": "a.py", "find": "ok", "replace": "no", "command": ["python", "a.py"]}
+
+
+def holds(**texts):
+    """count() for a commit whose files hold these texts: how many times each holds find, 0 for none."""
+    return lambda path, find: texts.get(path.replace("/", "_").replace(".", "_"), "").count(find)
+
+
+class SplitTest(unittest.TestCase):
+    def test_a_text_split_out_once_is_read_in_its_new_file_with_its_keys_in_order(self):
+        got = path_map.follow_split(ENTRY, [("a.py", "b.py")], holds(b_py="ok"))
+        self.assertEqual(list(got.items()), [("what", "w"), ("file", "b.py"), ("find", "ok"), ("replace", "no"),
+                                             ("command", ["python", "a.py"])])
+        self.assertEqual(ENTRY["file"], "a.py")  # the entry given is not changed in place
+
+    def test_a_split_that_comes_back_to_its_file_ends(self):
+        splits = [("a.py", "b.py"), ("b.py", "a.py"), ("b.py", "c.py")]
+        self.assertEqual(path_map.follow_split(ENTRY, splits, holds(c_py="ok"))["file"], "c.py")
+        self.assertIs(path_map.follow_split(ENTRY, splits, holds()), ENTRY)
+
+    def test_a_freeze_and_an_entry_with_no_file_or_find_are_unchanged(self):
+        count = holds(b_py="ok")
+        for entry in (dict(ENTRY, command=FREEZE), {k: v for k, v in ENTRY.items() if k != "file"},
+                      {k: v for k, v in ENTRY.items() if k != "find"}):
+            self.assertIs(path_map.follow_split(entry, [("a.py", "b.py")], count), entry)
+
+    def test_a_text_its_own_file_holds_twice_is_not_followed(self):
+        self.assertIs(path_map.follow_split(ENTRY, [("a.py", "b.py")], holds(a_py="ok ok", b_py="ok")), ENTRY)
+
+    def test_a_text_its_new_file_holds_twice_is_not_followed(self):
+        got = path_map.follow_split(ENTRY, [("a.py", "b.py")], holds(b_py="ok ok"))
+        self.assertEqual(got["file"], "a.py")
+
+    def test_a_file_reached_by_two_routes_counts_once(self):
+        splits = [("a.py", "b.py"), ("a.py", "c.py"), ("b.py", "d.py"), ("c.py", "d.py")]
+        self.assertEqual(path_map.follow_split(ENTRY, splits, holds(d_py="ok"))["file"], "d.py")
+        self.assertIs(path_map.follow_split(ENTRY, splits, holds(b_py="ok", d_py="ok")), ENTRY)
+
+    def test_a_map_with_no_splits_gives_none(self):
+        self.assertEqual(path_map.parse_splits('{"moves": []}'), [])
+        self.assertEqual(path_map.parse_splits(None), [])
+        self.assertEqual(path_map.parse_splits('{"moves": [], "splits": [{"from": "a.py", "to": "b.py", "pr": 1}]}'),
+                         [("a.py", "b.py")])
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        self.assertEqual(path_map.load_splits(root), [])
+
+
 if __name__ == "__main__":
     unittest.main()
