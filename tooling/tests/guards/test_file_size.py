@@ -103,6 +103,8 @@ class FileSizeTest(unittest.TestCase):
     def test_4_a_listed_file_that_shrank_but_is_still_over_is_silent(self):
         listed(self.root, {"big.py": 500})
         self.assertSilent(self.edit("big.py", source(450)))
+        listed(self.root, {"small.py": 300})  # a number under the limit takes nothing away from it
+        self.assertSilent(self.edit("small.py", source(350)))
 
     def test_5_a_markdown_file_is_not_code(self):
         self.assertSilent(self.edit("notes.md", source(900)))
@@ -114,7 +116,8 @@ class FileSizeTest(unittest.TestCase):
         write(self.root, ".gitignore", b"ignored.py\n")
         self.assertSilent(self.edit("ignored.py", source(900)))
 
-    def test_8_lines_ending_crlf_count_as_lines(self):
+    def test_8_lines_are_counted_as_the_gate_counts_them(self):
+        self.assertTold(self.edit("a.py", source(401)[:-1]), "is now 401 lines")  # no final newline
         self.assertSilent(self.edit("a.py", source(400, b"\r\n")))
         self.assertTold(self.edit("a.py", source(401, b"\r\n")), "is now 401 lines")
 
@@ -122,13 +125,21 @@ class FileSizeTest(unittest.TestCase):
         for stdin in ("not json", "{}"):
             done = subprocess.run([sys.executable, GUARD], input=stdin, capture_output=True, text=True, timeout=60)
             self.assertTrue((done.returncode, done.stdout) == (0, ""), f"stdin {stdin}: an exit or a print")
-        write(self.root, LIST, b"<<<<")
         full = write(self.root, "a.py", source(900))
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), unittest.mock.patch("sys.stdin", io.StringIO(json.dumps(
-                {"tool_input": {"file_path": full}}))):
-            code = fs.main(self.root)
-        self.assertTrue((code, out.getvalue()) == (0, ""), "an unreadable list: an exit or a print")
+        write(self.root, LIST, b"<<<<")
+        self.assertEqual(self.run_main(full), (0, ""), "a list that is not JSON")
+        os.remove(os.path.join(self.root, LIST))
+        self.assertEqual(self.run_main(full), (0, ""), "no list")
+
+    def run_main(self, full):
+        """(exit, output) of main on an edit of the file; the exit is "raised" when it raised."""
+        out, stdin = io.StringIO(), io.StringIO(json.dumps({"tool_input": {"file_path": full}}))
+        with contextlib.redirect_stdout(out), unittest.mock.patch("sys.stdin", stdin):
+            try:
+                code = fs.main(self.root)
+            except Exception:
+                code = "raised"
+        return code, out.getvalue()
 
 
 class SettingsTest(unittest.TestCase):
