@@ -241,7 +241,9 @@ class NotifyTest(OnCase, unittest.TestCase):
                 os, "killpg", create=True, side_effect=lambda *a: happened.append("kill")
             ),
             mock.patch.object(os, "getpgid", create=True, return_value=0),
-            mock.patch.object(once, "end_container", side_effect=lambda *a: happened.append("box")),
+            mock.patch(
+                "driver.session.end_container", side_effect=lambda *a: happened.append("box")
+            ),
             contextlib.redirect_stdout(io.StringIO()),
         ):
             once.stop_session(proc, args, None, None, {"step": DASHED}, 9)

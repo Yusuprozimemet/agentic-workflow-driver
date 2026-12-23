@@ -168,7 +168,7 @@ flowchart TB
     end
 
     subgraph Act["Act"]
-        ONCE["once.py<br/>one step's checks in order,<br/>then one session"]
+        ONCE["once.py<br/>one step's checks in order,<br/>then one session; its parts are<br/>checks, start, session, limits,<br/>parks and phone .py"]
         LOOP["loop.py<br/>poll the PR's checks, resume a fix<br/>twice at most, merge, go on"]
         REVIEW["review.py<br/>the reviewer session and its verdict"]
         AUDIT["audit.py<br/>the plan-auditor at a phase's end"]

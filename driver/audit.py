@@ -18,7 +18,7 @@ import re
 import shutil
 import uuid
 
-from driver import box, livecheck, once, review, runlog, stream
+from driver import box, livecheck, once, review, runlog, start, stream
 from driver import settings as driver_settings
 from driver.preflight import image_claude
 
@@ -121,7 +121,7 @@ def run(args, home, project, config, record, reason):
         version,
         container=audit_record.get("container"),
     )
-    argv = once.command(
+    argv = start.command(
         args,
         home,
         config,
