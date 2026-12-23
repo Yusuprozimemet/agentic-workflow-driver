@@ -218,14 +218,15 @@ class EarlierDaysTest(Scratch):
             self.assertEqual(json.load(f), [{"manifest": "specs/breaks/day-01.json", "what": "the guard off",
                                              "report": "AssertionError: the guard is off"}])
 
-    def moved(self, files, entry, moves):
-        """Day 01's break recorded as entry, the files written and the path map naming the moves, all in
-        the base commit: the move has merged."""
+    def moved(self, files, entry, moves, splits=()):
+        """Day 01's break recorded as entry, the files written and the path map naming the moves and the
+        splits, all in the base commit: the move has merged."""
         for path, text in files.items():
             os.makedirs(os.path.join(self.dir, os.path.dirname(path)), exist_ok=True)
             self.write(path, text)
         os.makedirs(os.path.join(self.dir, "tooling"), exist_ok=True)
-        self.write("tooling/path-map.json", json.dumps({"moves": [{"from": f, "to": t, "pr": 1} for f, t in moves]}))
+        pairs = lambda items: [{"from": f, "to": t, "pr": 1} for f, t in items]  # noqa: E731
+        self.write("tooling/path-map.json", json.dumps({"moves": pairs(moves), "splits": pairs(splits)}))
         self.write("specs/breaks/day-01.json", json.dumps([entry]))
         subprocess.run(["git", "add", "-A"], cwd=self.dir, check=True)
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "moved"],
@@ -267,6 +268,55 @@ class EarlierDaysTest(Scratch):
         self.write("driver/tests/test_x.py", test + "# edited\n")
         run = self.run_branch()
         self.assertEqual(self.earlier(run), [("replays", "the guard off (C01.1)")])
+
+    def split(self, files, splits, command=CHECK):
+        """Day 01's break on guard.py, after a split that left guard.py without "ok = True" unless files
+        give it back: the split has merged."""
+        entry = {"what": "the guard off", "file": "guard.py", "find": "ok = True", "replace": "ok = False",
+                 "command": command}
+        self.moved({"guard.py": "ok = 1\n", **files}, entry, [], splits)
+
+    def test_an_earlier_break_whose_text_was_split_out_applies(self):
+        self.split({"driver/guard.py": "ok = True\n"}, [("guard.py", "driver/guard.py")])
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("applies", "the guard off (C01.1)")])
+        self.assertEqual(run.returncode, 0)
+
+    def test_a_split_break_runs_when_its_new_file_changes(self):
+        reads_new = [sys.executable, "-c", "import sys; t = open('driver/guard.py').read(); "
+                     "sys.exit('AssertionError: the guard is off') if 'False' in t else None"]
+        self.split({"driver/guard.py": "ok = True\n"}, [("guard.py", "driver/guard.py")], command=reads_new)
+        self.write("driver/guard.py", "ok = True\n\n")
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("replays", "the guard off (C01.1)")])
+        self.assertEqual(run.returncode, 0)
+
+    def test_a_text_split_into_two_files_is_not_guessed(self):
+        self.split({"a.py": "ok = True\n", "b.py": "ok = True\n"}, [("guard.py", "a.py"), ("guard.py", "b.py")])
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("no longer applies", "the guard off (C01.1)")])
+        self.assertEqual(run.returncode, 1)
+
+    def test_a_split_that_names_no_file_is_said_not_raised(self):
+        self.split({}, [("guard.py", "driver/gone.py")])
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("no longer applies", "the guard off (C01.1)")])
+        self.assertEqual(run.returncode, 1)
+
+    def test_a_text_still_in_its_file_is_not_followed(self):
+        # read in guard.py, a change to the split's file alone does not make it run
+        self.split({"guard.py": "ok = True\n", "driver/guard.py": "ok = True\n"}, [("guard.py", "driver/guard.py")])
+        self.write("driver/guard.py", "ok = True\n\n")
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("applies", "the guard off (C01.1)")])
+        self.assertEqual(run.returncode, 0)
+
+    def test_a_file_split_twice_is_followed(self):
+        self.split({"mid.py": "x = 1\n", "driver/guard.py": "ok = True\n"},
+                   [("guard.py", "mid.py"), ("mid.py", "driver/guard.py")])
+        run = self.run_branch()
+        self.assertEqual(self.earlier(run), [("applies", "the guard off (C01.1)")])
+        self.assertEqual(run.returncode, 0)
 
     def test_the_branch_s_own_day_is_left_to_its_close(self):
         self.write("guard.py", "ok = True  # the guard\nok = True\n")

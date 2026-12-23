@@ -429,7 +429,8 @@ linux-reports.json` writes each into its entry, and `break-lines.py` prints the 
 output names both commands. Never retype a report into the record.
 
 **A later PR re-records or retires an earlier Day's break.** CI checks every closed Day's in-force
-break on every PR, and fails one whose find no longer occurs exactly once ("no longer applies";
+break on every PR, and fails one whose find no longer occurs exactly once, in its file or in the one a split listed
+in `tooling/path-map.json` took it to ("no longer applies";
 its line names both commands). The fix lands in the PR that moved the code:
 
 - **Re-record** when the break still makes sense on the new code: `break.py --record

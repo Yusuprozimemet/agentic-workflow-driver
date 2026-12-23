@@ -22,7 +22,7 @@ Earlier Days' breaks are checked too, on every branch: each `broken:` line of an
 (behaviour-index.py) of a closed Day, one whose break file sits in specs/breaks, other than the
 branch's own Day. Their finds went stale unseen until the re-check after a merge said "break no
 longer applies" (ten of them, fixed in #184). Two tiers: each find must still occur once in its
-file (static, cheap), and the break runs only when the PR touches its file, its test module, its
+file, or in the one file a split took it to (path_map.follow_split) (static, cheap), and the break runs only when the PR touches its file, its test module, its
 Day's break file or its Day's spec (`git diff --name-only <base>`). The fix for a stale one is in
 this PR, and its line names the command: re-record it (`break.py --record specs/breaks/day-NN.json`
 with a find that occurs once at the Day's close and here, as #184 did), or pin it where it last
@@ -148,13 +148,20 @@ def earlier_days(specs, own=None):
     return out
 
 
+def count_at(root, file, find):
+    """How many times the file under root holds find, 0 for no file."""
+    path = os.path.join(root, file)
+    if not os.path.isfile(path):
+        return 0
+    with open(path, "rb") as f:
+        return break_.occurrences(find, f.read())  # in the file's own line endings, as break.py runs it
+
+
 def stale(entry, root):
     """Why entry's break no longer applies to the code at root, or None."""
-    path = os.path.join(root, entry["file"])
-    if not os.path.isfile(path):
+    if not os.path.isfile(os.path.join(root, entry["file"])):
         return f"{entry['file']} is gone"
-    with open(path, "rb") as f:
-        count = break_.occurrences(entry["find"], f.read())  # in the file's own line endings, as break.py runs it
+    count = count_at(root, entry["file"], entry["find"])
     return None if count == 1 else f"the find occurs {count} times in {entry['file']}"
 
 
@@ -202,7 +209,7 @@ def check_earlier(items, changed, root=".", takes=None, specs="specs"):
     """[(ok, line)] for each earlier Day's break: the static check always, the run when changed touches it."""
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     out = []
-    moves = path_map.load(root)
+    moves, splits = path_map.load(root), path_map.load_splits(root)
     exists = lambda p: os.path.exists(os.path.join(root, p))  # noqa: E731
     for day, cid, what, entry, report, spec in items:
         label = f"{what} ({cid})"
@@ -220,6 +227,8 @@ def check_earlier(items, changed, root=".", takes=None, specs="specs"):
                               "invariants.py holds the freeze on the new paths"))
             continue
         entry = path_map.translate_entry(entry, moves, exists)
+        # A find a split took to a new file is checked and run there.
+        entry = path_map.follow_split(entry, splits, lambda p, find: count_at(root, p, find))
         why = stale(entry, root)
         if why:
             out.append((False, f"no longer applies: {label}: {why}: {fixes(entry, day, spec)}"))
