@@ -3,15 +3,17 @@
     python tooling/breaks/seen-red.py [--base main] -- <command> [args...]
 
 A `new` check must fail on the code before the change (specs/README.md). This makes that run
-mechanical: it checks the base out into a scratch git worktree, copies in every file under tests/
-(or a tests.py at the root) that differs from the base in the working tree (committed or not,
-untracked included), except the paths the project file's `code_under_tests` names (code a test
-checks that lives under tests/, such as a fixture builder), and runs the command there, as an
-argument list with no shell. Nothing in the working tree is touched.
+mechanical: it checks the base out into a scratch git worktree, copies in every test file that
+differs from the base in the working tree (committed or not, untracked included): each file under a
+tests/ folder (tests/, dashboard/tests/, driver/tests/, tooling/tests/), a tests.py at the root, and
+a test_*.py beside its script under tooling/; except the paths the project file's
+`code_under_tests` names (code a test checks that lives under tests/, such as a fixture builder).
+It runs the command there, as an argument list with no shell. Nothing in the working tree is touched.
 
 It exits 0 only when the command failed there, and prints the record for the PR:
 `seen red: <command> on <base> → <what it reported>`. A command that passes on the base exits 1:
-the tests do not see the change. Read the reported line: `errors=` alone may be an import error,
+the tests do not see the change. So does one that failed having run no test (unittest's "NO TESTS
+RAN" exits 5): it saw nothing. Read the reported line: `errors=` alone may be an import error,
 not the behaviour the test asserts. `--expect <regex>` makes that mechanical: give it the spec's
 Red today, and a failure whose output does not match it exits 1 (D08.67: a `.get` failed on
 `None` where the spec's red was a `KeyError`, and only review saw it).
@@ -41,7 +43,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("break_", os.path.join(HERE, "break.py"))
 break_ = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(break_)
-TESTS = ("tests", "tests.py", "dashboard/tests", "driver/tests", "tooling/tests")  # tests/, or one tests.py at the root as in python-json-pointer
+# tests/, or one tests.py at the root as in python-json-pointer; and a test file beside its script under
+# tooling/ (tooling/test_token_usage.py): a project with no tooling/ matches nothing there.
+TESTS = ("tests", "tests.py", "dashboard/tests", "driver/tests", "tooling/tests", ":(glob)tooling/**/test_*.py")
 CONFIG = "dashboard/config.json"  # the project file, read from the repository root
 
 
@@ -108,6 +112,25 @@ def on_base(base, commands, files):
 
 
 ASSERTION = next(p for p in break_.REPORTED if "AssertionError" in p.pattern)
+RAN = re.compile(r"^Ran (\d+) tests? in", re.M)
+PYTEST_NONE = re.compile(r"^(=+ )?(no tests ran|\d+ deselected) in ", re.M)
+NO_FILE = re.compile(r"^[^'\"\n]*python[\w.]*: can't open file", re.M | re.I)
+# What says a test, or a class's set-up, failed: unittest's last line, or pytest's.
+A_RED = re.compile(r"^FAILED \(|^(=+ )?\d+ (failed|errors?)\b", re.M)
+
+
+def ran_no_test(returncode, output, expect=None):
+    """Whether a failed run ran no test: unittest exits 5 on "NO TESTS RAN" (Python 3.12), and that is
+    no red (#374 G7). A test that ran is a red whatever else is printed, since a real failure may quote
+    the words read here; "Ran 0 tests" with FAILED is a class that failed in its setUpClass. A test file
+    missing is let through when the red --expect gives names it: a spec's red may be a script not yet
+    written."""
+    counts = [int(n) for n in RAN.findall(output)]
+    if any(counts) or A_RED.search(output):
+        return False
+    if counts or PYTEST_NONE.search(output) or break_.not_run(returncode, output):
+        return True
+    return bool(NO_FILE.search(output)) and not (expect and expect.search(output))
 
 
 def unfit(output):
@@ -146,7 +169,8 @@ def main(args=None):
     except subprocess.CalledProcessError as e:
         return refuse(f"cannot compare with {a.base}: {e.stderr.strip()}")
     if not files:
-        return refuse(f"no file under tests/ and no tests.py differs from {a.base}: there is no new test to see red")
+        return refuse(f"no test file differs from {a.base} (under a tests/ folder, a tests.py at the root, or a "
+                      "test_*.py under tooling/): there is no new test to see red")
     try:
         [run] = on_base(a.base, [a.command], files)
     except FileNotFoundError as e:
@@ -155,6 +179,10 @@ def main(args=None):
     command = " ".join(a.command)
     if run.returncode == 0:
         print(f"The check passed on {a.base}: it does not see the change.\n  last line: {break_.reported(output)}")
+        return 1
+    if ran_no_test(run.returncode, output, expect):
+        print(f"The check failed on {a.base}, but it ran no test there, so it saw nothing.\n"
+              f"  last line: {break_.reported(output)}")
         return 1
     if expect and not expect.search(output):
         print(f"The check failed on {a.base}, but not as --expect says: it is red for another reason "

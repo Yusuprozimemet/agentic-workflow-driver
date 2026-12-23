@@ -168,6 +168,20 @@ class EarlierDaysTest(Scratch):
                       run.stdout)
         self.assertIn("0 of 1 earlier Days' breaks still apply", run.stdout)
 
+    def test_a_find_of_two_lines_applies_on_a_crlf_checkout(self):
+        # #374 G10: a find typed with LF was counted in a CRLF file's raw bytes, 0 times; break.py converts it.
+        self.day(find="a = 1\nok = True")
+        with open(os.path.join(self.dir, "guard.py"), "wb") as f:
+            f.write(b"a = 1\r\nok = True\r\n")
+        subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=self.dir, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=self.dir, check=True)
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "crlf"],
+                       cwd=self.dir, check=True)
+        run = self.run_branch()
+        self.assertTrue("1 of 1 earlier Days' breaks still apply" in run.stdout,
+                        "a find of two lines is stale on a CRLF checkout")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_a_replaced_criterion_s_break_is_not_checked(self):
         self.day(find="gone", replaced="C01.1")
         run = self.run_branch()

@@ -58,6 +58,12 @@ class Classify(unittest.TestCase):
         self.assertEqual(self.state(BREAK), ("holds", None))
         self.assertEqual(self.state(BREAK, report="AssertionError: other"), ("holds", "reported AssertionError: broken"))
 
+    def test_a_find_of_two_lines_holds_on_a_crlf_checkout(self):
+        # #374 G10: a find typed with LF was counted in a CRLF file's raw bytes, 0 times; break.py converts it.
+        with open("app.txt", "wb") as f:
+            f.write(b"ok\r\nkeep\r\n")
+        self.assertEqual(self.state(dict(BREAK, find="ok\nkeep", replace="ok\nbroken")), ("holds", None))
+
     def test_a_check_that_fails_clean_is_code_broken(self):
         self.commit({"app.txt": "broken\nkeep\n"})
         self.assertEqual(self.state(BREAK)[0], "code broken")
