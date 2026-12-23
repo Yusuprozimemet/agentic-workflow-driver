@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from driver import boxgit, hostgit, issues, listen, livecheck, loop, once, runlog, status, switches
+from driver import boxgit, hostgit, issues, listen, livecheck, night, once, runlog, status, switches
 from driver.config import load as load_config
 from driver.decide import Facts, decide
 from driver.preflight import box_line, cli_lines, git, kit_lines, token_line
@@ -165,7 +165,7 @@ def run_command(argv=None) -> int:
         if args.dry_run:
             print("run-steps.py: on goes alone", file=sys.stderr)
             return 2
-        return loop.run(args, Path(__file__).resolve().parent, read_facts)
+        return night.run(args, Path(__file__).resolve().parent, read_facts)
     # listen reads driver.json itself, as on does.
     if args.command == "listen":
         if args.dry_run:

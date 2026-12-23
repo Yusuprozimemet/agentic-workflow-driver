@@ -146,7 +146,7 @@ def locked(args, home, project, read_facts, config, body):
             os.remove(os.path.join(args.state, "run.json"))
         except FileNotFoundError:
             pass
-        # `on` passes its own body, which runs the same checks and then the steps (driver/loop.py).
+        # `on` passes its own body, which runs the same checks and then the steps (driver/night.py).
         return (body or checked)(args, home, project, read_facts, config)
     finally:
         lock.release(args.state)

@@ -169,7 +169,7 @@ flowchart TB
 
     subgraph Act["Act"]
         ONCE["once.py<br/>one step's checks in order,<br/>then one session; its parts are<br/>checks, start, session, limits,<br/>parks and phone .py"]
-        LOOP["loop.py<br/>poll the PR's checks, resume a fix<br/>twice at most, merge, go on"]
+        LOOP["loop.py<br/>poll the PR's checks, resume a fix<br/>twice at most, merge, go on; its parts are<br/>night, switchread, fixes, level2<br/>and escapes .py"]
         REVIEW["review.py<br/>the reviewer session and its verdict"]
         AUDIT["audit.py<br/>the plan-auditor at a phase's end"]
         SW["switches.py<br/>halt, clear, raise, off"]

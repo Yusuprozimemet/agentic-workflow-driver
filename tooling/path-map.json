@@ -299,5 +299,10 @@
   {"from": "driver/once.py", "to": "driver/parks.py", "pr": 424},
   {"from": "driver/once.py", "to": "driver/phone.py", "pr": 424},
   {"from": "driver/once.py", "to": "driver/session.py", "pr": 424},
-  {"from": "driver/once.py", "to": "driver/start.py", "pr": 424}
+  {"from": "driver/once.py", "to": "driver/start.py", "pr": 424},
+  {"from": "driver/loop.py", "to": "driver/escapes.py", "pr": 425},
+  {"from": "driver/loop.py", "to": "driver/fixes.py", "pr": 425},
+  {"from": "driver/loop.py", "to": "driver/level2.py", "pr": 425},
+  {"from": "driver/loop.py", "to": "driver/night.py", "pr": 425},
+  {"from": "driver/loop.py", "to": "driver/switchread.py", "pr": 425}
 ]}
