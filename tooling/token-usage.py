@@ -61,13 +61,13 @@ RUN_KINDS = (("tests", re.compile(r"unittest|test-parallel\.py|pytest|\btest_\w+
 HOOKS_DAY =datetime.date(2026, 11, 2)  # read-guard.py and cap-output.py landed this day: --compare splits the replies at it
 TOOL_LIMIT = 8_000  # read-guard.py's LIMIT: a whole Read of a file over it is refused
 CUT_AT = 3_000  # cap-output.py's KEEP: its cut marker follows the head, this many characters in
-# List prices in dollars per million tokens: input, cache write for 5 minutes (1.25x input) and for
-# 1 hour (2x), cache read, output. From the claude-api skill's model table (cached 2026-10-06) and its
-# prompt-caching notes; a cache read the skill gives no figure for is 0.1x input. A model not here costs 0.
+# List prices in dollars per million tokens: input, cache write for 5 minutes (1.25x input) and for 1 hour (2x), cache read, output. From the claude-api
+# skill's model table (cached 2026-10-06) and its prompt-caching notes; a cache read the skill gives no figure for is 0.1x input. A model not here costs 0.
 PRICES_CHECKED = "2026-11-02"
 PRICES = {
     "claude-fable-5-2": (8, 10, 16, 0.20, 40),  # this row checked 2026-11-10
     "claude-fable-5-1": (10, 12.5, 20, 0.25, 50),
+    "claude-opus-5-6": (4, 5, 8, 0.20, 20),  # from a session's own costBasis "list" figure, 2026-12-24
     "claude-opus-5-5": (4, 5, 8, 0.20, 20),
     "claude-opus-5": (5, 6.25, 10, 0.50, 25),
     "claude-sonnet-5-5": (2, 2.5, 4, 0.20, 10),
