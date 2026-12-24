@@ -8,12 +8,14 @@ with no result, in an error, past the bound or that changed the project is calle
 PhaseChainTest's, the ask answered by the fake docker. No compared value holds a session uuid or a path:
 the session is <id>."""
 
+import importlib
 import json
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 if str(ROOT) not in sys.path:
@@ -40,6 +42,11 @@ ASK = (
 )
 ASKED = "audit: Phase 0, no verdict line: asked once more"
 CHANGED = "park: the plan-auditor changed `git status` (session `<id>`)"
+
+
+def result_line(text, cost):
+    line = {"type": "result", "is_error": False, "result": text, "total_cost_usd": cost}
+    return json.dumps(line).encode("utf-8")
 
 
 def asked_line(body):
@@ -192,7 +199,7 @@ class VerdictAskedTest(unittest.TestCase):
             (
                 "past",
                 reply(FENCED, do=phase_audit.SLEEP, again=answer),
-                ("--poll", "0.05", "--session-minutes", "0.01"),
+                ("--poll", "0.05", "--session-minutes", "0.1"),
             ),
             ("changed", reply(FENCED, do=phase_audit.UNTRACKED, again=answer), ()),
         )
@@ -201,6 +208,54 @@ class VerdictAskedTest(unittest.TestCase):
                 case = self.once(f"not_{name}", first, extra=extra)
                 body = self.park_body(case) or ""
                 same(self, (len(self.sessions(case)), "asked once more" in body), (1, False))
+
+    def ask_ended(self, name, answer):
+        # audit.run with run_session replaced: the fenced report, then answer(state). Returns what run
+        # returned, with no session id, the count of sessions, and the end lines.
+        audit = importlib.import_module("driver.audit")
+        project = Path(self.root) / name
+        (project / ".claude" / "agents").mkdir(parents=True)
+        brief = project / ".claude" / "agents" / "plan-auditor.md"
+        brief.write_bytes(phase_audit.BRIEF.encode("utf-8"))
+        state = project / "state"
+        args = mock.Mock(state=str(state), claude=sys.executable, model="opus")
+        calls = []
+
+        def session(argv, prompt, args, project, number, record):
+            calls.append(argv)
+            return answer(state) if len(calls) > 1 else (result_line(FENCED, 0.25), 0)
+
+        with (
+            mock.patch("driver.once.run_session", session),
+            mock.patch("driver.livecheck.version", lambda *a: "2.1.170"),
+            mock.patch("driver.review.snapshot", lambda project: {}),
+            mock.patch("driver.review.changed", lambda before, after: None),
+        ):
+            done = audit.run(args, ROOT, str(project), {"budget_usd": 1}, {"step": "s"}, PHASE_PARK)
+        line = None if done is None else (phase_audit.no_id(done[0]), *done[1:3])
+        return line, len(calls), self.ends({"state": state})
+
+    def test_a_stop_or_a_halt_in_the_ask(self):
+        # A STOP or a halt file during the ask: no verdict end line, and the first run's cost is kept.
+        def halted(state):
+            (state / "halt").write_bytes(b"halted")
+            return result_line("verdict: no plan change", 0.5), 0
+
+        cases = (
+            ("stop", lambda state: None, None),
+            (
+                "halt",
+                halted,
+                (
+                    "halt: the halt file was set while the session ran (session `<id>`)",
+                    1,
+                    None,
+                ),
+            ),
+        )
+        for name, answer, line in cases:
+            with self.subTest(name):
+                same(self, self.ask_ended(f"ask_{name}", answer), (line, 2, [(ASKED, 0.25)]))
 
 
 class VerdictAskedChainTest(ReviewCase, unittest.TestCase):
