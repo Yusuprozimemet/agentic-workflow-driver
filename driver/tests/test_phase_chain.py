@@ -89,15 +89,21 @@ class PhaseChainTest(ReviewCase, unittest.TestCase):
     folder_of = phase_audit.PhaseAuditStatusTest.folder_of
     status_of = phase_audit.PhaseAuditStatusTest.status
 
-    def chain_case(self, name, report, level=3, steps=1, views=ONE, start=None, switches=None):
+    def chain_case(
+        self, name, report, level=3, steps=1, views=ONE, start=None, switches=None, answered=None
+    ):
         # EscapeTest.case with the audit answered by the fake docker, the plan-auditor's brief in the
-        # project, the phase-end drift, and the run log seeded for level 3's count.
+        # project, the phase-end drift, and the run log seeded for level 3's count. The ask for the
+        # verdict line resumes the audit's session: its answer is `answered`, or the report again.
         target = Path(self.root) / name / "drift.json"
         later = {str(target): json.dumps(phase_drift())} if start is not None else None
+        asked = escape.answer(A, report if answered is None else answered)
+        asked["tail"] = ["--resume", A]
         self.box(
             name,
             run=[
                 escape.answer(A, report),
+                asked,
                 escape.answer(U, files=later),
                 escape.answer(R, "REVIEW: none"),
                 escape.answer(U2),

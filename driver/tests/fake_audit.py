@@ -1,7 +1,9 @@
 """A fake claude that also answers the plan-auditor: a session with --agent plan-auditor gets the case's
-one reply, as a result line with its cost and session id, or nothing at all when the reply has
-no_result. Its do runs first, so a reply can change the project, sleep past the bound or start a child
-a STOP stops. Every other call is tests/test_once.py's fake claude."""
+reply, as a result line with its cost and session id, or nothing at all when the reply has no_result.
+A call with --resume, the driver's ask for the verdict line, gets the reply's `again` when it has one,
+else the same reply; the session id is the word after --resume or --session-id. Its do runs first, so
+a reply can change the project, sleep past the bound or start a child a STOP stops. Every other call
+is tests/test_once.py's fake claude."""
 
 import json
 import os
@@ -18,16 +20,19 @@ AUDITOR = """def is_auditor(args):
 
 if is_auditor(args):
     reply = spec["reply"]
+    flag = "--resume" if "--resume" in args else "--session-id"
+    if flag == "--resume" and reply["again"] is not None:
+        reply = reply["again"]
     if reply["do"]:
         exec(reply["do"])
     if reply["no_result"]:
         sys.exit(0)
-    session = args[args.index("--session-id") + 1]
+    session = args[args.index(flag) + 1]
     result = {
         "type": "result",
         "is_error": reply["is_error"],
         "result": reply["text"],
-        "total_cost_usd": 0.25,
+        "total_cost_usd": reply["cost"],
         "session_id": session,
     }
     print(json.dumps(result))
@@ -35,8 +40,15 @@ if is_auditor(args):
 """
 
 
-def reply(text="", is_error=False, do="", no_result=False):
-    return {"text": text, "is_error": is_error, "do": do, "no_result": no_result}
+def reply(text="", is_error=False, do="", no_result=False, cost=0.25, again=None):
+    return {
+        "text": text,
+        "is_error": is_error,
+        "do": do,
+        "no_result": no_result,
+        "cost": cost,
+        "again": again,
+    }
 
 
 def fake_audit(folder, answer, help=HELP, do=""):

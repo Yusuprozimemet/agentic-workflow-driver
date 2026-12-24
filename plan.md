@@ -194,7 +194,7 @@ refuses or parks when it is not there.
 | The driver relies on | Where the kit has it | On a project that differs |
 |---|---|---|
 | `python scripts/spec-drift.py --out <file> --cache <file>` writes JSON with `now.next_step`, `now.open_prs`, `order`, and each day's `day`, `phase` and `status`; at levels 2 and 3 each day's defects too, each with its `found` and an escape with its `id` (Day 16) | `scripts/spec-drift.py` | `on` refuses and names the field; a missing defect field is named the same way |
-| the project's plan-auditor, whose report ends with one verdict line, `verdict: no plan change` or `verdict: plan change` (Day 17) | `.claude/agents/plan-auditor.md` | a report with any other last line reads as no verdict: the phase's end parks with the report and nothing chains |
+| the project's plan-auditor, whose report ends with one verdict line, `verdict: no plan change` or `verdict: plan change` (Day 17) | `.claude/agents/plan-auditor.md` | a report with any other last line is asked for the line once: with none in the answer either, the phase's end parks with the report and nothing chains |
 | the sentences `next_step()` returns | `next_step()` in the same script | a sentence the driver does not know is a park, never a guess |
 | the branch names `day-NN/spec-<slug>`, `day-NN/track-<x>-<slug>`, `day-NN/close-the-day` | `CLAUDE.md`, `scripts/pr-names.py` | the driver finds no PR and no unfinished branch for the step: a park |
 | a step is one pull request, and the session stops once it is open | `CLAUDE.md`, "A day, in order" | a session that goes on passes its budget or opens a second PR: a park |

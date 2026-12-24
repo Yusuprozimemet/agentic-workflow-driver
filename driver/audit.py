@@ -10,7 +10,9 @@ level 3 chains only on a report with that verdict.
 
 run() starts the session with the reviewer's read-only settings, in the container when the config has
 one, compares the project's git state before and after as the reviewer's does, and writes its `audit`
-end line; it returns the park's line, its code and the report the park's issue holds."""
+end line; it returns the park's line, its code and the report the park's issue holds. A report that
+does not end in an exact verdict line is asked for it once, in the same session (--resume), and the
+answer's line is the verdict."""
 
 import json
 import os
@@ -30,6 +32,11 @@ DESCRIPTION = (
 TOOLS = ["Read", "Grep", "Glob", "Bash"]
 VERDICTS = {"verdict: no plan change": "no plan change", "verdict: plan change": "plan change"}
 CUT = 60_000
+ASK = (
+    "Your report's last line is not a verdict line. Reply with that line alone, no code fence and "
+    "nothing after it: `verdict: no plan change` or `verdict: plan change`.\n"
+)
+ASKED = "no verdict line: asked once more"
 
 
 def brief(project):
@@ -163,20 +170,51 @@ def run(args, home, project, config, record, reason):
     if what is not None:
         once.write_end(args.state, session, none, out)
         return f"park: the plan-auditor changed {what} (session `{session}`)", 1, None, session
-    if done is once.PAST:
+    why = no_report(args, done, out)
+    if why is not None:
         # The audit's own end, not past_bound's park line: the phase end parks either way.
-        once.write_end(args.state, session, none, "")
-        why = f"the session ran past {args.session_minutes:g} minutes"
+        once.write_end(args.state, session, none, out)
         return reason, 1, f"plan-auditor: no report: {why} (session `{session}`)", session
+    return answered(args, project, number, audit_record, argv, before, reason, out)
+
+
+def no_report(args, done, out):
+    # The words for a session that gave no report; None when it gave one.
+    if done is once.PAST:
+        return f"the session ran past {args.session_minutes:g} minutes"
     data = stream.result(out)
     if data is None or not isinstance(data.get("result"), str):
-        why = "the session ended without a result"
-    elif data.get("is_error") is True:
-        why = "the session ended in an error"
-    else:
-        v = verdict(data["result"])
-        once.write_end(args.state, session, f"audit: Phase {a}, verdict: {v}", out)
-        report = f"{head(session, v)}\n{cut(data['result'])}"
-        return reason, 1, report, session
-    once.write_end(args.state, session, none, out)
-    return reason, 1, f"plan-auditor: no report: {why} (session `{session}`)", session
+        return "the session ended without a result"
+    if data.get("is_error") is True:
+        return "the session ended in an error"
+    return None
+
+
+def answered(args, project, number, record, argv, before, reason, out):
+    # The report's verdict, and when it is none, one ask for the line alone in the same session. The
+    # first end line is written before the ask, so a stop or a crash in it keeps the first run's cost.
+    a = LINE.match(reason).group(1)
+    session = record["session"]
+    text = stream.result(out)["result"]
+    v, asked = verdict(text), ""
+    if v == "none":
+        once.write_end(args.state, session, f"audit: Phase {a}, {ASKED}", out)
+        again = ["--resume" if part == "--session-id" else part for part in argv]
+        done = once.run_session(again, ASK, args, project, number, record)
+        if done is None:
+            return None
+        stopped = once.halted_after(args, session)
+        if stopped:
+            return stopped, 1, None, session
+        out = "" if done is once.PAST else done[0].decode("utf-8", errors="replace")
+        moved = review.changed(before, review.snapshot(project))
+        if moved is not None:
+            once.write_end(args.state, session, f"audit: Phase {a}, verdict: none", out)
+            return f"park: the plan-auditor changed {moved} (session `{session}`)", 1, None, session
+        came = no_report(args, done, out)
+        if came is None:
+            v = verdict(stream.result(out)["result"])
+            came = "no verdict line" if v == "none" else f"verdict: {v}"
+        asked = f"asked once more for the verdict line: {came}\n"
+    once.write_end(args.state, session, f"audit: Phase {a}, verdict: {v}", out)
+    return reason, 1, f"{head(session, v)}{asked}\n{cut(text)}", session
