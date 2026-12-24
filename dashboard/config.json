@@ -7,5 +7,6 @@
   "infra_workflow": "",
   "areas": [],
   "frozen": ["^(tests|driver/tests)/test_contract\\.py$"],
+  "test_count": {"files": "(^|/)test_[^/]*\\.py$", "test": "^ +(async )?def test_"},
   "code_under_tests": []
 }
