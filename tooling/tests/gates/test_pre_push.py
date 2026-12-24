@@ -95,7 +95,8 @@ class PrePushTest(unittest.TestCase):
         self.assertNotEqual(WORKFLOWS, [], "no workflow file found")
         root = os.path.join(HERE, "..")
         for path in [os.path.relpath(w, root).replace(os.sep, "/") for w in WORKFLOWS] + ["docs/kit.md",
-                                                                                          "specs/_template.md", ".flake8"]:
+                                                                                          "specs/_template.md", ".flake8",
+                                                                                          ".claude/skills/swarm/SKILL.md"]:
             self.assertTrue(pp.DRIFT_PATHS.match(path), path)
 
     def test_the_tests_line_carries_the_runs_count(self):
