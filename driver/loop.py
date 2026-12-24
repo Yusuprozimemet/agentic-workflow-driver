@@ -118,10 +118,11 @@ def review_pass(args, home, project, number, record, command, config):
     if not heads:
         return None, 0, []
     head = heads[0]
+    here = review.fetched(project, number, head)
     before = review.snapshot(project)
     if None in before.values():
         return f"cannot read the project: git failed before the review of #{number}", 2, []
-    session, line, code, found = review.run(args, home, project, number, record, config, head)
+    session, line, code, found = review.run(args, home, project, number, record, config, head, here)
     if line:
         return line, code, []
     where = f"#{number} (session `{session}`)"

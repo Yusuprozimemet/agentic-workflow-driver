@@ -66,7 +66,7 @@ COUNT = re.compile(r"^(stage|cause|made): (\d+) of (\d+) agree")
 PROMPT = (
     "Review pull request #{pr} at commit {at}.\n"
     "Read it as your brief says, change nothing, and end with the REVIEW line.\n"
-)
+) + review.IN_CHECKOUT.replace("{head}", "{at}")
 TRACK_PROMPTS = {
     "brief": (
         "brief — Day {day} Track {track} ({spec}). The brief is at {file}. This directory is the"

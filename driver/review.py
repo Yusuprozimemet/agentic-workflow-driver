@@ -9,6 +9,9 @@ changed() names the first that moved.
 verdict() reads the reviewer's result: its found: lines and blockers, when the REVIEW line agrees
 with them; body() is the comment the driver posts on the pull request.
 
+fetched() brings the pull request's head into the project's checkout before the review: the read-only
+hook refuses the reviewer's own `git fetch`.
+
 run() starts the reviewer's session for a pull request with green checks, in the container when the
 config has one, and writes its end line; it returns the session, a line that parks the run, and the
 verdict."""
@@ -35,6 +38,15 @@ NAMES = (
 )
 BLOCKER = "found: blocker — "
 ADVICE = "found: advice — "
+# What the reviewer's prompt says of the commit; agent-cases.py gives its cases the first.
+IN_CHECKOUT = (
+    "The commit is in this checkout: `git show {head}:<path>` reads a file at it. "
+    "Do not run `git fetch`: it is refused.\n"
+)
+NOT_IN_CHECKOUT = (
+    "The commit is not in this checkout: read the pull request with `gh pr diff`. "
+    "Do not run `git fetch`: it is refused.\n"
+)
 
 
 def agents(state, home, inside=False):
@@ -98,6 +110,35 @@ def changed(before, after):
     return None
 
 
+def fetched(project, number, head, git=None):
+    # Whether the project's checkout holds the pull request's head, fetched when it does not. Called
+    # before the first snapshot: a ref the fetch moves is not the reviewer's change. A fetch that
+    # fails, or runs past the bound, does not park: the reviewer still has gh.
+    if git is None:
+        git = boxgit.prefix(project)
+    there = ("cat-file", "-e", f"{head}^{{commit}}")
+    if _read(project, git, *there) is not None:
+        return True
+    # boxgit bounds only a boxed git; the host's gets its timeout here. No pipes: a child of a killed
+    # git could hold them open.
+    bound = {"timeout": containers.BOUND_SECONDS} if boxgit.current is None else {}
+    try:
+        boxgit.run(
+            git,
+            ("fetch", "origin", f"pull/{number}/head"),
+            containers.BOUND_SECONDS,
+            cwd=project,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            **bound,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return _read(project, git, *there) is not None
+
+
 def verdict(text):
     # The found lines and the blockers, only when the REVIEW line (the last non-empty one) agrees
     # with them; anything else is None, and the driver does not post it as a verdict.
@@ -120,10 +161,10 @@ def body(head, session, found):
     return "\n".join(lines)
 
 
-def run(args, home, project, number, record, config, head):
+def run(args, home, project, number, record, config, head, here):
     # The reviewer is a session of its own: a new uuid, the agent from agents(), and the read-only
     # settings. Returns (session, line, code, found): a line parks the run, and found is None when
-    # the reply gave no verdict.
+    # the reply gave no verdict. here is fetched()'s answer, for the prompt.
     session = str(uuid.uuid4())
     boxed = "container_image" in config
     reviewer = {**record, "session": session}
@@ -177,16 +218,16 @@ def run(args, home, project, number, record, config, head):
         f"Review pull request #{number} at commit {head}, for the step: {record['step']}.\n"
         "Read it as your brief says, change nothing, and end with the REVIEW line.\n"
     )
+    prompt += (IN_CHECKOUT if here else NOT_IN_CHECKOUT).format(head=head)
     done = once.run_session(argv, prompt, args, project, record["issue"], reviewer)
     if done is None:
         return session, "halt: the reviewer's session was stopped", 1, None
     if done is once.PAST:
         return (session, *once.past_bound(args, session), None)
-    stdout, _ = done
     stopped = once.halted_after(args, session)
     if stopped:
         return session, stopped, 1, None
-    out = stdout.decode("utf-8", errors="replace")
+    out = done[0].decode("utf-8", errors="replace")
     data = stream.result(out)
     found = None
     replied = data is not None and data.get("is_error") is not True

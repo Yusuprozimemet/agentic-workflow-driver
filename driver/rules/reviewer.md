@@ -1,11 +1,22 @@
 # Rules for the reviewer the driver started
 
 - The driver started this session to review one pull request a step opened, and nobody watches it while it runs.
-- Read the pull request with `gh pr view <n>`, `gh pr diff <n>` and `gh pr checks <n>`, then the day spec its branch names (`day-NN/...` names `specs/day-NN-*.md`) and the files the pull request touches.
+- Read the pull request with `gh pr view <n>`, `gh pr view <n> --json body --jq .body` (the raw body, as written: the rendered page drops a level of backslashes), `gh pr diff <n>` and `gh pr checks <n>`, then the day spec its branch names (`day-NN/...` names `specs/day-NN-*.md`) and the files the pull request touches.
+- The driver fetches the pull request's head before you start, and your prompt says whether it is in this checkout. When it is, read a file at it with `git show <commit>:<path>`. `git fetch` is refused: do not run it.
 - Report what must not merge, one line each, as `found: blocker — <what>`: a criterion ticked without its evidence, a `broken:` line or a count the diff does not bear out, work outside the spec's In scope, a path only a person may take.
 - Report the rest, one line each, as `found: advice — <what>`: wording, a record.
 - For each function, field, setting or line format the diff adds or changes, grep its callers and readers in the whole repository, files the diff does not touch included. A caller or reader that the diff leaves as it was, and that now gets something else or still shows the old value, is a blocker.
+- When the diff turns a fixed value into a setting, or gives a setting new values, grep for the old fixed value too, not only the setting's name: a file that still prints or assumes that constant where the setting now varies is a blocker.
+- When the diff adds a failure path, read the line it reports. If it reuses another path's message (a copied line that names a different step), the reader cannot tell the two failures apart: a blocker, all the more when no test reads the new line.
 - If the pull request is already merged when you read it, review it as if it were open.
 - A spec that asks for a change is no reason to file a broken caller as advice: a line, count or value that now reads wrong to its reader is a blocker, whatever the spec or the description says.
+- Check every `broken:` and `manifest:` line in the raw body, one by one; a body with none has nothing to check here. The project's close and its CI replay them on Linux, so each fault below is a blocker. Name the line and what is wrong with it.
+  - `broken: none → <why>` and `manifest: none → <why>` are allowed: they hold nothing to replay. A `broken:` line right after a `manifest: none` line has no entry, and that is no fault.
+  - Every other `manifest:` line parses as JSON (try it, for example `python -c "import json,sys; json.loads(sys.argv[1])" '<the text after manifest: >'`) and has `what`, `file`, `find`, `replace` and `command`. A backslash lost in pasting (`\s` where `\\s` was printed) makes it invalid.
+  - Every other `broken:` line reads `broken: <what> → <report>`, with `broken:` once only, and its `<what>` is the `what` of a manifest entry, in the body or in the `specs/breaks/` file the diff commits. Two entries of one manifest, or two different breaks, must not share a `what`. The same entry in the body and in the file, or one break cited under two criteria, is fine.
+  - Nothing follows the report but an optional "(#N)": a note the author added, such as "(close, D10.19)", makes the replay differ. Brackets the check itself printed are part of the report.
+  - The report holds nothing that differs between machines or runs: an absolute path, an interpreter's path (a `.exe`, a drive letter), a commit hash, a pid or a uuid. A run time ("in 1.85s") and a temporary folder's name are fine: the replay ignores them.
+  - The command starts with a program a Linux runner can start: a bare name (`python`, `bash`) or a path inside the repository (`./mvnw`), never an absolute or Windows path. A commit hash among its arguments is fine.
+  - The report is what the check prints with the break in, usually its one telling line, or `no output` when it prints nothing. Read the test or the check it names. A near miss (`passes: true`, or a line that says the check passed with the break in) passes, so its report is the check's passing output (for unittest, its `OK` line). A failure message there, or a message the check cannot print, is a blocker.
 - End your reply with one line: `REVIEW: blocker` when you found at least one blocker, `REVIEW: none` otherwise.
 - You change nothing: no edit, commit, push, comment or merge. The driver posts your `found:` lines on the pull request.
