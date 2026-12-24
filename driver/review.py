@@ -224,11 +224,10 @@ def run(args, home, project, number, record, config, head, here):
         return session, "halt: the reviewer's session was stopped", 1, None
     if done is once.PAST:
         return (session, *once.past_bound(args, session), None)
-    stdout, _ = done
     stopped = once.halted_after(args, session)
     if stopped:
         return session, stopped, 1, None
-    out = stdout.decode("utf-8", errors="replace")
+    out = done[0].decode("utf-8", errors="replace")
     data = stream.result(out)
     found = None
     replied = data is not None and data.get("is_error") is not True
