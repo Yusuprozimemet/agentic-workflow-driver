@@ -94,9 +94,19 @@ class PrePushTest(unittest.TestCase):
     def test_every_real_file_the_tests_read_starts_the_run(self):
         self.assertNotEqual(WORKFLOWS, [], "no workflow file found")
         root = os.path.join(HERE, "..")
-        for path in [os.path.relpath(w, root).replace(os.sep, "/") for w in WORKFLOWS] + ["docs/kit.md",
-                                                                                          "specs/_template.md", ".flake8"]:
-            self.assertTrue(pp.DRIFT_PATHS.match(path), path)
+        for path in [os.path.relpath(w, root).replace(os.sep, "/") for w in WORKFLOWS] + [
+                "docs/kit.md", "specs/_template.md", ".flake8", "tooling/path-map.json", "requirements.txt"]:
+            with self.subTest(path):
+                self.assertTrue(pp.DRIFT_PATHS.match(path), path)
+        # The root file only: a service's own list starts nothing.
+        self.assertFalse(pp.DRIFT_PATHS.match("services/x/requirements.txt"))
+
+    def test_the_tests_job_installs_the_projects_requirements(self):
+        # A run started by a change to requirements.txt has to read it, or it tests the old list (#374 G6).
+        with open(os.path.join(HERE, "..", ".github", "workflows", "spec-drift-tests.yml"), encoding="utf-8") as f:
+            steps = yaml.safe_load(f)["jobs"]["test"]["steps"]
+        self.assertEqual([s["run"] for s in steps if s.get("run", "").startswith("pip install")],
+                         ["pip install -r requirements.txt pyyaml"])
 
     def test_the_tests_line_carries_the_runs_count(self):
         # The Tests step is the track's one full run (CLAUDE.md, "Before pushing"), so its line says

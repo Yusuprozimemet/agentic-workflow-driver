@@ -26,7 +26,9 @@ ENTRY = re.compile(r"^- \*\*Defect\*\*(?:\s+D[\w.]+)?\s*[—-]\s*(.*)$")  # D28.
 FIELD = re.compile(r"^(found|at|cause|made|catchable|same-as):\s*(.*)$")
 BEFORE_CODE = ("auditor", "spec-change pr")
 BEFORE_MERGE = ("review", "track-reviewer", "seen red", "break on purpose", "self", "ci", "driver reviewer")
-ESCAPE = ("close", "evidence replay", "dashboard")
+# The rehearsal is an escape here, as specs/README.md lists it, though driver/escapes.py leaves it
+# out: that list is what lowers the level, this one the stage a blind rater is compared on.
+ESCAPE = ("close", "rehearsal", "evidence replay", "dashboard")
 CAUSES = ("spec", "implementation", "process", "environment")
 
 
