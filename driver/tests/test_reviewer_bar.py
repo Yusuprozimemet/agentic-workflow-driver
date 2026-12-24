@@ -120,6 +120,20 @@ class ShortfallTest(unittest.TestCase):
                 change(data["recorded"])
                 self.assertEqual(line, shortfall(data, "abc1234"))
 
+    def test_each_floor_shortfall(self):
+        # S-checks-that-refuse.1: at the floors passes, one below either has its own line.
+        cases = [
+            (11, 6, None),
+            (10, 6, "worst verdict 10, the floor is 11"),
+            (11, 5, "worst named 5, the floor is 6"),
+        ]
+        self.assertEqual("no floors", floor_shortfall(good()))
+        for verdict, named, line in cases:
+            with self.subTest(verdict=verdict, named=named):
+                data = {**good(), "floors": {"verdicts": 11, "faults": 6}}
+                data["recorded"].update(verdict=verdict, named=named)
+                self.assertEqual(line, floor_shortfall(data))
+
 
 if __name__ == "__main__":
     unittest.main()
