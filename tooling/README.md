@@ -64,6 +64,7 @@ and `token-usage.py` stay in `tooling/` itself.
 |---|---|
 | `agent-cases.py` | Does an agent still answer its known cases as it did before its brief was edited? |
 | `improve-loop.py` | A proposed brief for one agent with known cases, measured before it reaches a pull request. |
+| `swarm.py` | Is what was called done still true on the code checked out? One read-only finder per slice of the criteria in force, started by hand (`/swarm past`); it has no cases yet. |
 
 ## Counts from outside git: `counts/`
 

@@ -266,6 +266,16 @@ class SettingsTest(unittest.TestCase):
                 self.assertEqual(guard.run("stop", data, store, store), (0, ""))
                 self.assertEqual(os.listdir(store), [])
 
+    def test_blocks_a_writing_git_command_for_each_swarm_agent(self):
+        store = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, store, True)
+        for agent_type in ("swarm-finder", "swarm-verifier"):
+            with self.subTest(agent_type=agent_type):
+                data = {"agent_type": agent_type, "tool_input": {"command": "git checkout main"}}
+                code, message = guard.run("pre", data, store, store)
+                self.assertEqual(code, 2)
+                self.assertIn("git checkout", message)
+
 
 if __name__ == "__main__":
     unittest.main()

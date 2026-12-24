@@ -35,7 +35,7 @@ jobs:
       - name: Compare with the base
         id: diff
         env:
-          PATHS: '^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)'
+          PATHS: '^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/skills/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)'
         run: |
           files=$(git diff --name-only HEAD^1 HEAD)
           if grep -qE "$PATHS" <<< "$files"; then run=true; else run=false; fi

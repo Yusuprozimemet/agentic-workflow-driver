@@ -40,6 +40,7 @@ SECTIONS = ("## User story", "## What I built", "## Why this approach", "## Cont
 # spec-drift-tests.yml runs the scripts' tests only when the change touches one of these.
 DRIFT_PATHS = re.compile(r"^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README\.md$|dashboard/build/pipeline/contract\.json$|"
                          r"\.claude/agents/.*\.md$|"
+                         r"\.claude/skills/.*\.md$|"
                          r"\.claude/settings\.json$|"
                          r"dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|"
                          r"\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)")

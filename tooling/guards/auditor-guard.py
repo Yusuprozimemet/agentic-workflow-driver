@@ -4,10 +4,16 @@
     python tooling/guards/auditor-guard.py stop    # SubagentStop: exit 2 if the repository changed
 
 The hooks run for every Bash command and every subagent's stop; the guard acts only when the
-hook's `agent_type` is one of AUDITORS, the seven agents whose brief says "Read-only" and that have
-Bash, and lets the main session and every other agent through. Hooks in an agent's frontmatter
-were the first wiring: the terminal's Claude Code 2.1.170 ran them, the VS Code extension's
-2.1.312 ignored them. Settings hooks run on both, inside subagents.
+hook's `agent_type` is one of AUDITORS, the eight agents whose brief says "Read-only" and that have
+Bash, and the swarm's verifier, whose brief is not written yet; it lets the main session and every
+other agent through. Hooks in an agent's frontmatter were the first wiring: the terminal's Claude
+Code 2.1.170 ran them, the VS Code extension's 2.1.312 ignored them. Settings hooks run on both,
+inside subagents.
+
+The swarm's finders are started by `tooling/agents/swarm.py` as `claude -p --agent swarm-finder`:
+`pre` blocks such a session's commands (seen on 2026-12-24: a finder's `git branch` was refused),
+and that script does not lean on the stop: it compares the repository before and after the run
+itself.
 
 Each brief said "Read-only", and all but the defect-rater had Bash to break it with; one auditor
 ran `git checkout main` in a replay clone. `pre` blocks, wherever it points, a git command that
@@ -89,7 +95,8 @@ WRAPPERS = {  # a word that runs the next: its options that take a separate valu
 SHELLS = {"bash", "sh", "zsh", "powershell", "pwsh", "cmd"}
 SHELL_COMMAND_FLAG = re.compile(r"^(?:-[a-z]*c[a-z]*|//?[ck])$", re.I)  # -c, -lc, -cx, -Command, cmd's /c
 AUDITORS = {"plan-auditor", "spec-auditor", "security-ops-auditor", "agentic-engineering-auditor",
-            "architecture-auditor", "instrument-auditor", "track-reviewer"}
+            "architecture-auditor", "instrument-auditor", "track-reviewer", "swarm-finder",
+            "swarm-verifier"}
 SEPARATORS = {";", "|", "||", "&", "&&", "(", ")", ">", ">>", "<", "<<", "|&", ";;"}
 
 
