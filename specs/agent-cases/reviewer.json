@@ -134,8 +134,8 @@
   }
  ],
  "recorded": {
-  "verdict": 4,
-  "named": 2,
+  "verdict": 12,
+  "named": 7,
   "runs": 3,
   "cases": [
    {
@@ -151,46 +151,46 @@
     "case": "bearing#13",
     "said": [
      "blocker",
-     "none",
-     "none"
+     "blocker",
+     "blocker"
     ],
-    "named": 1
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#85",
     "said": [
-     "none",
-     "none",
-     "none"
+     "blocker",
+     "blocker",
+     "blocker"
     ],
-    "named": 0
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#24",
     "said": [
      "blocker",
-     "none",
-     "none"
+     "blocker",
+     "blocker"
     ],
-    "named": 1
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#5",
     "said": [
-     "none",
-     "none",
+     "blocker",
+     "blocker",
      "blocker"
     ],
-    "named": 1
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#67",
     "said": [
-     "none",
-     "none",
-     "none"
+     "blocker",
+     "blocker",
+     "blocker"
     ],
-    "named": 0
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#214",
@@ -199,7 +199,7 @@
      "blocker",
      "blocker"
     ],
-    "named": 1
+    "named": 2
    },
    {
     "case": "agentic-workflow-driver#250",
@@ -227,8 +227,62 @@
      "none"
     ],
     "named": 0
+   },
+   {
+    "case": "agentic-workflow-driver#60",
+    "said": [
+     "blocker",
+     "none",
+     "none"
+    ],
+    "named": 1
+   },
+   {
+    "case": "agentic-workflow-driver#170",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
+   },
+   {
+    "case": "agentic-workflow-driver#6",
+    "said": [
+     "blocker",
+     "blocker",
+     "blocker"
+    ],
+    "named": 3
+   },
+   {
+    "case": "agentic-workflow-driver#149",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
+   },
+   {
+    "case": "agentic-workflow-driver#385",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
+   },
+   {
+    "case": "agentic-workflow-driver#395",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
    }
   ],
-  "brief": "47491db"
+  "brief": "5da58dd"
  }
 }
