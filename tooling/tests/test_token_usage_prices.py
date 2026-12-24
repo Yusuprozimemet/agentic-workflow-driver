@@ -33,7 +33,7 @@ class PricesTest(unittest.TestCase):
         }
         self.assertAlmostEqual(
             tu.cost("claude-opus-5-6", usage), 0.1924364, places=7,
-            msg="claude-opus-5-6 has no price row",
+            msg="claude-opus-5-6 is not priced as its session reported",
         )
 
 

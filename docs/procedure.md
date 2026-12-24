@@ -214,13 +214,14 @@ The defect-rater, the track-reviewer, the spec-auditor and the driver's reviewer
   the held-out ones, so a gain on the seen cases alone reads as fitting them. An approved draft
   goes in a `tooling/brief-<agent>` PR, counted and recorded there with
   `agent-cases.py`.
-- An audit swarm was tried and removed on 24 Dec 2026 (#427, removed the same day): one
+- An audit swarm was tried in December 2026 and removed (#427, then its revert): one
   read-only finder per slice of the criteria in force, started by hand, looking for a ticked
-  criterion now false or a test that would pass with the behaviour broken. On ten known faults of
-  the second kind (issue #374's P1 to P10, in a checkout at the commit before their fixes) it
-  named 1, 0 and 0 with one finder and 0 and 0 with three; nine finders were never run, and the
-  30 findings off the list were never checked. A pilot and those five runs cost about $31. Read
-  these numbers before building one again: the measuring script and its cases never merged.
+  criterion now false or a test that would pass with the behaviour broken. On ten known faults
+  (issue #374's P1 to P10: faults in the driver that no test caught, in a checkout at the commit
+  before their fixes) it named 1, 0 and 0 with one finder and 0 and 0 with three; nine finders
+  were never run, and the 30 findings off the list were never checked. A pilot and those five
+  runs cost about $31. Read these numbers before building one again: the measuring script and
+  its cases never merged.
 
 ## Where the counts live
 
