@@ -161,12 +161,9 @@ own specs (principle 2).
 | a PR edits a brief that has cases (`specs/agent-cases/`: the defect-rater, the track-reviewer, the spec-auditor, and the driver's reviewer in `driver/rules/reviewer.md`) | `python tooling/agents/agent-cases.py <agent>` | Does the agent still answer its known cases as it did? A count, not a gate: paste its lines in the PR, `--record` when the maintainer accepts it, and change cases only in a PR of their own ([Agents with cases](docs/procedure.md#agents-with-cases)). |
 | only when the maintainer asks to improve an agent with cases | `python tooling/agents/improve-loop.py <agent>`, which starts the **brief-improver** | Would a drafted brief, or one with an unused passage cut, answer more of the agent's known cases? Advice ([Agents with cases](docs/procedure.md#agents-with-cases)). |
 | only when the maintainer asks for it by name | instrument-auditor | Is each view of the live page, those behind a button or a closed section included, true when recounted from git and GitHub, and what does it say needs fixing? "On the tooling": do the tooling scripts still enforce their rules? |
-| only when the maintainer types `/swarm past` | `python tooling/agents/swarm.py past --run`, which starts one **swarm-finder** per slice of the criteria in force, ten at most | Is what was called done still true on the code checked out (the finders read the working tree: run it on fresh `main`): a ticked criterion now false, a test that would pass with the behaviour broken, a change with no `Replaces:` line, a hand-off dropped? Not yet measured on known faults (principle 1): its findings are leads, saved outside the repository. |
 
 The instrument-auditor is manual only: no step of a day, no close, no phase end and no driver run
 starts it, and a session does not start it on its own initiative. Its report is advice.
-So is the swarm (`.claude/skills/swarm/`, the repository's only skill): the script sets how many
-finders start, never the session, and nothing is opened from what they find.
 
 The plan-auditor and spec-auditor both check hand-offs: what earlier days' Notes and test
 comments defer to a later day. Nothing else carries them forward, and that is where most gaps

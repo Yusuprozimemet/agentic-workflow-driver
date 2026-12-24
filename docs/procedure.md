@@ -214,6 +214,13 @@ The defect-rater, the track-reviewer, the spec-auditor and the driver's reviewer
   the held-out ones, so a gain on the seen cases alone reads as fitting them. An approved draft
   goes in a `tooling/brief-<agent>` PR, counted and recorded there with
   `agent-cases.py`.
+- An audit swarm was tried and removed on 24 Dec 2026 (#427, removed the same day): one
+  read-only finder per slice of the criteria in force, started by hand, looking for a ticked
+  criterion now false or a test that would pass with the behaviour broken. On ten known faults of
+  the second kind (issue #374's P1 to P10, in a checkout at the commit before their fixes) it
+  named 1, 0 and 0 with one finder and 0 and 0 with three; nine finders were never run, and the
+  30 findings off the list were never checked. A pilot and those five runs cost about $31. Read
+  these numbers before building one again: the measuring script and its cases never merged.
 
 ## Where the counts live
 
@@ -255,16 +262,12 @@ still.
   did it cost?") and as a row of graph 2. Many of one kind mean a rule is read past or in the way:
   say so in the day's Notes.
 - **Read-only auditors:** `.claude/settings.json` runs `tooling/guards/auditor-guard.py` on every Bash
-  command and every subagent's stop. For the six auditors with Bash, the track-reviewer and the
-  swarm's finder (and its verifier, whose brief is not written yet), it
+  command and every subagent's stop. For the six auditors with Bash, and the track-reviewer, it
   blocks a git command that changes a repository (but `git -C <absolute path> fetch` into another
   repository, a scratch clone, passes) and a `gh` command that is not a read, and at the auditor's
   stop it compares HEAD, the refs, the stash, `git status` and what the files it
   names hold with what they were and sends the auditor back once if they changed; the main session
-  and other agents pass. A swarm finder is a session of its own (`claude -p --agent swarm-finder`,
-  started by `tooling/agents/swarm.py`), not a subagent: the block holds for it (seen on
-  2026-12-24: a finder's `git branch` was refused), and the script does not lean on the stop: it
-  compares the repository before and after the run itself. It is not a sandbox: it reads the command, not what a program does
+  and other agents pass. It is not a sandbox: it reads the command, not what a program does
   (`python -c` that writes a file gets through), and the stop sees only what git shows in this
   repository.
 - The hooks sit in the project settings, not the agents' frontmatter: the VS Code extension's
