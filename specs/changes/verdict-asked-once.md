@@ -55,7 +55,7 @@ says the same, so more words in either are not the fix.
 ## Acceptance criteria
 Tick each box in the code's PR once its evidence is in the PR body; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
-- [ ] S-verdict-asked-once.1 **new** — `--once` at a phase's end, a report wrapped in a code fence, and
+- [x] S-verdict-asked-once.1 **new** — `--once` at a phase's end, a report wrapped in a code fence, and
       an answer `verdict: no plan change`: `claude` is called twice, the second time with `--resume <id>`
       for `--session-id <id>`, every other argument the same, and the prompt above on stdin. The park's
       line is the phase end's, and its issue holds `plan-auditor: session <id>, verdict: no plan change`,
@@ -65,15 +65,17 @@ Tick each box in the code's PR once its evidence is in the PR body; under a box 
       Test: `VerdictAskedTest.test_a_fenced_report_is_asked_once` (`driver/tests/test_verdict_asked.py`).
       Red today: `claude` is called once, and the head reads `verdict: none`.
       Its break: the ask removed → one call.
+      broken: the ask removed → AssertionError: differs: 0, 1, 2, 4, 5, 7
       Plan: N42 "The plan-auditor's report ends with one verdict line"
-- [ ] S-verdict-asked-once.2 **new** — `on` at level 3, the same report: the answer
+- [x] S-verdict-asked-once.2 **new** — `on` at level 3, the same report: the answer
       `verdict: no plan change` writes one `chain` record and opens no park; the answer
       `verdict: plan change` parks and writes none.
       Test: `VerdictAskedChainTest.test_the_answer_chains` (`driver/tests/test_verdict_asked.py`).
       Red today: the first case parks and writes no `chain` record. The second case's park is true today.
       Its break: the report's head written with the first verdict → no `chain` record.
+      broken: the head written with the first verdict → AssertionError: differs: chains, no plan change, park issues, no plan change
       Plan: P53 "starts the next phase when the plan-auditor names no plan change"
-- [ ] S-verdict-asked-once.3 **new** — An answer with no exact verdict line (a fenced one), one with no
+- [x] S-verdict-asked-once.3 **new** — An answer with no exact verdict line (a fenced one), one with no
       result, one in an error and one past `--session-minutes` each park at the phase's end, exit 1,
       after exactly two calls of `claude` (the past-bound case with `--session-minutes 0.1` and an answer
       that sleeps 30 s, since the bound is the first session's too); the issue holds the head with `verdict: none`, the asked
@@ -82,27 +84,32 @@ Tick each box in the code's PR once its evidence is in the PR body; under a box 
       Test: `VerdictAskedTest.test_an_answer_without_the_line_parks`.
       Red today: one call, and no asked line in the issue.
       Its break: the asked line left out of the report → no asked line in the issue.
+      broken: the asked line left out of the report → AssertionError: differs: 4
       Plan: P25 "parks with the report"
-- [ ] S-verdict-asked-once.4 **new** — An answering session that leaves an untracked file parks
+- [x] S-verdict-asked-once.4 **new** — An answering session that leaves an untracked file parks
       `park: the plan-auditor changed `git status` (session `<id>`)`, and at level 3 does not chain,
       its answer `verdict: no plan change` notwithstanding. The last end line is
       `audit: Phase <a>, verdict: none` and the issue holds no report, as for a first session today.
       Test: `VerdictAskedChainTest.test_a_change_in_the_answer_parks`.
       Red today: there is no second session, so the park's line is the phase end's.
       Its break: the project not compared after the ask → a `chain` record.
+      broken: the project not compared after the ask → AssertionError: differs: 0, 2, 3, 4
       Plan: P25 "parks with the report"
-- [ ] S-verdict-asked-once.5 **new** — On a run log with one asked audit that ended `no plan change`,
+- [x] S-verdict-asked-once.5 **new** — On a run log with one asked audit that ended `no plan change`,
       `status` prints `phase-end audits: 1 (1 no plan change, 0 plan change, 0 no verdict)`.
       Test: `VerdictAskedTest.test_status_counts_an_asked_audit_once`.
       Red today: `phase-end audits: 2 (1 no plan change, 0 plan change, 0 no verdict)`.
       Its break: the first end line counted → 2.
+      broken: the first end line counted → AssertionError: differs: 0
       Plan: N42 "The plan-auditor's report ends with one verdict line"
-- [ ] S-verdict-asked-once.6 **hold** — `claude` is called once, and the issue has no asked line, when the
+- [x] S-verdict-asked-once.6 **hold** — `claude` is called once, and the issue has no asked line, when the
       report ends in either exact line, and when the first session ends without a result, in an error
       or past `--session-minutes`, or changes the project.
       Test: `VerdictAskedTest.test_nothing_else_is_asked`.
       Its breaks: the driver asks whatever the verdict → two calls for an exact line; the driver asks
       after a session that ended in an error → two calls for that one.
+      broken: the driver asks whatever the verdict → AssertionError: differs: 0, 1
+      broken: the driver asks after a session in an error → AssertionError: differs: 0, 1
       Plan: P25 "parks with the report"
 
 ## Verify
@@ -156,3 +163,20 @@ python tooling/gates/test-parallel.py "test_status*.py"
   and issue, the past-bound case's bound, the empty report and the second budget were unsaid.
 - **Defect** — found: auditor · cause: spec · made: none · catchable: self · the hold's one break reached
   one of its halves, and Verify left out the other readers of the audit's end lines.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the hold's error
+  and changed-project replies were to hold a report with an exact line, so its second break would
+  have asked nothing.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the brief gave
+  `seen-red.py` the spec's prose to look for, which no test prints.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the brief let
+  `.1` fail on today's code from an `IndexError`, not for the spec's reason.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the brief gave
+  `.4` no way to have the fake docker's second answer write a file.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the brief's
+  order in `.4` would have hidden the level 3 half behind the `--once` half.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · no
+  test stopped or halted the ask, nor held that the first end line is written before it;
+  `test_a_stop_or_a_halt_in_the_ask` does.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · the
+  hold's past-bound case counted a call within 0.6 seconds, which a loaded machine can miss; the
+  bound is now 0.1 minutes.

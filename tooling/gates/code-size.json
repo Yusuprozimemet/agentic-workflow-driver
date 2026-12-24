@@ -52,7 +52,7 @@
     "dashboard/tests/test_views_proofreading.py::prf_data": 77,
     "dashboard/tests/test_views_reflex.py::ReflexTest.test_the_table_has_one_row_a_step_in_run_log_order_and_a_row_of_totals": 66,
     "dashboard/tests/test_views_reflex.py::runs_data": 107,
-    "driver/audit.py::run": 88,
+    "driver/audit.py::run": 77,
     "driver/checks.py::ready": 126,
     "driver/github.py::protection": 96,
     "driver/listen.py::act": 66,
