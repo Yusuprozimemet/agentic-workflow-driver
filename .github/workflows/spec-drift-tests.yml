@@ -35,7 +35,7 @@ jobs:
       - name: Compare with the base
         id: diff
         env:
-          PATHS: '^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)'
+          PATHS: '^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README\.md$|dashboard/build/pipeline/contract\.json$|\.claude/agents/.*\.md$|\.claude/settings\.json$|dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$|tooling/path-map\.json$|requirements\.txt$)'
         run: |
           files=$(git diff --name-only HEAD^1 HEAD)
           if grep -qE "$PATHS" <<< "$files"; then run=true; else run=false; fi
@@ -52,8 +52,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # numpy for the dashboard's tests, PyYAML for service-wiring.py's.
-      - run: pip install numpy pyyaml
+      # The project's own list first (numpy for the dashboard's tests), so a run started by a change
+      # to requirements.txt reads it; PyYAML for service-wiring.py's.
+      - run: pip install -r requirements.txt pyyaml
       # Each file in its own log group; every one runs, and the job fails if any did.
       - name: Every tooling/test_*.py, tooling/start/test_*.py, tooling/tests/test_*.py and tooling/tests/*/test_*.py
         run: |

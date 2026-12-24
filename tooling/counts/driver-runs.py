@@ -54,8 +54,8 @@ FILE = os.path.join("docs", "dashboard", "driver-runs.json")
 OPENED = re.compile(r"opened: #(\d+)")
 # The parks that are a decision the plan keeps for the maintainer (plan.md, "When the driver parks"):
 # the session's own PARK line, the end of a phase or of the plan, a spec nobody may write but them,
-# and a pull request the driver may not merge or that they closed. Every other park is a fault: of
-# the driver, the kit, the session or the machine.
+# a pull request the driver may not merge, too large for the path check to read, or that they
+# closed. Every other park is a fault: of the driver, the kit, the session or the machine.
 MAINTAINERS = tuple(re.compile(p) for p in (
     r"park: the session parked: ",
     r"park: the end of Phase ",
@@ -65,6 +65,7 @@ MAINTAINERS = tuple(re.compile(p) for p in (
     r"park: there are no day specs",
     r"park: #\d+ touches plan\.md",
     r"park: #\d+ touches a human-only path: ",
+    r"park: #\d+ has \d+ files or more: ",
     r"park: #\d+ carries Oversized:",
     r"park: #\d+ was closed without a merge",
 ))

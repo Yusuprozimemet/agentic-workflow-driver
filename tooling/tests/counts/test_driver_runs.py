@@ -125,6 +125,7 @@ class ByTest(unittest.TestCase):
                      "park: there are no day specs",
                      "park: #12 touches plan.md",
                      "park: #12 touches a human-only path: `.github/workflows/tests.yml`",
+                     "park: #12 has 3000 files or more: the path check cannot read them all",
                      "park: #12 carries Oversized:",
                      "park: #12 was closed without a merge"):
             self.assertEqual(dr.by(line), "maintainer", line)

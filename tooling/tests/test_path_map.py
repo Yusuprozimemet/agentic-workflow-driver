@@ -5,6 +5,7 @@ the path, test name or freeze it gives back.
 
     python tooling/tests/test_path_map.py
 """
+import json
 import os
 import shutil
 import sys
@@ -87,6 +88,26 @@ class PathMapTest(unittest.TestCase):
         self.assertEqual(path_map.moved_freeze(entry, moves, after), ["hooks -> driver/hooks"])
         self.assertEqual(path_map.moved_freeze(entry, moves, holding("hooks/guard.py", "driver/a.py")), [])
         self.assertEqual(path_map.moved_freeze(dict(entry, command=["python", "x.py"]), moves, after), [])
+
+    def test_the_repositorys_own_map_is_well_formed(self):
+        # A loop is allowed (a file moved back needs one, and translate ends it), and a path need not
+        # exist: a file deleted later would turn an unrelated pull request red.
+        with open(os.path.join(os.path.dirname(HERE), *path_map.MAP.split("/")), encoding="utf-8") as f:
+            data = json.load(f)
+        for key in ("moves", "splits"):
+            self.assertIn(key, data)
+            for item in data[key]:
+                self.assertIsInstance(item, dict, f"{key}: {item!r}")
+                self.assertEqual(sorted(item), ["from", "pr", "to"], f"{key}: {item!r}")
+                for end in ("from", "to"):
+                    path = item[end]
+                    self.assertTrue(isinstance(path, str) and path and "\\" not in path
+                                    and not path.startswith("/") and not path.endswith("/"), f"{key}: {item!r}")
+                self.assertTrue(type(item["pr"]) is int, f"{key}: {item!r}")
+        froms = [item["from"] for item in data["moves"]]
+        self.assertEqual(sorted({p for p in froms if froms.count(p) > 1}), [], "moved twice from")
+        pairs = [(item["from"], item["to"]) for item in data["splits"]]
+        self.assertEqual(sorted({p for p in pairs if pairs.count(p) > 1}), [], "split twice")
 
     def test_a_missing_map_file_gives_no_moves(self):
         root = tempfile.mkdtemp()

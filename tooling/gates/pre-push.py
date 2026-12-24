@@ -42,7 +42,8 @@ DRIFT_PATHS = re.compile(r"^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README
                          r"\.claude/agents/.*\.md$|"
                          r"\.claude/settings\.json$|"
                          r"dashboard/config\.json$|dashboard/(page/(js/[^/]+\.js|css/[^/]+\.css|index\.html)|build/[^/]+\.py|build/pipeline/([^/]+/)?[^/]+\.py|tests/(dashboard_page/)?[^/]+\.py|README\.md)$|"
-                         r"\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$)")
+                         r"\.github/workflows/[^/]+\.yml$|docs/kit\.md$|specs/_template\.md$|\.flake8$|"
+                         r"tooling/path-map\.json$|requirements\.txt$)")
 EXCLUDED = (":(exclude)**/uv.lock", ":(exclude)**/package-lock.json", ":(exclude)**/poetry.lock",
             ":(exclude)**/*.lock", ":(exclude)**/target/**", ":(exclude)**/dbt_packages/**",
             ":(exclude)**/node_modules/**")
