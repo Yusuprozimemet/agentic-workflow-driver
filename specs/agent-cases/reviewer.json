@@ -133,6 +133,10 @@
    "why": "Clean control: Day 24 track A (the bot's client); every Day 24 line naming it is a pre-merge finding or Evidence, Day 24's evidence run passed, and the listener faults found later (#374 L1) are #398's."
   }
  ],
+ "floors": {
+  "verdicts": 11,
+  "faults": 6
+ },
  "recorded": {
   "verdict": 12,
   "named": 7,

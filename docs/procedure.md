@@ -74,6 +74,14 @@ owns a `new` criterion and passes the rest.
   second `test-parallel.py` for the whole of `driver/tests/` beside it. Over Days 13 to 16 (20 tracks),
   `pre-push.py` ran 32 times at a median of 6.7 minutes, beside 18 more full runs, and 5 calls
   met the shell's 10-minute limit (the track speed-up, 2026-11-27).
+- "Frozen files stay unedited" also fails when the branch leaves fewer tests than there were where
+  it left `main`: `dashboard/config.json`'s `test_count` counts the `def test_` lines of the
+  `test_*.py` files, a net count, so a test deleted and another added pass. A lost test means stop
+  and ask. Tests removed on purpose take two pull requests, both agreed by the maintainer first,
+  since the rule is read as the base has it: the first takes `test_count` out of the config and
+  skips `LostTestsTest.test_a_deleted_test_is_refused`; the second, once the first has merged,
+  removes the tests, puts the rule back and takes the skip off. Between the two merges no pull
+  request has its tests counted (`specs/changes/checks-that-refuse.md`, Notes, "The way through").
 - Run `pre-push.py` in the background (`run_in_background`, its output to a file in the
   scratchpad), then print the file's last lines; never a full-suite command in the foreground.
   Start it as `python -u tooling/gates/pre-push.py ...`: without `-u`, Python holds its output until
