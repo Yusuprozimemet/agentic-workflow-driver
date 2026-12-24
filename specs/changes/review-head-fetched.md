@@ -68,3 +68,6 @@ python -m unittest driver.tests.test_review_head
 - **Defect** — found: self · cause: spec · made: none · catchable: self · the improve loop's draft of
   the brief called every `manifest:` line that is not JSON a blocker, but the kit allows
   `manifest: none → <why>` and `broken: none → <why>`; the brief now excepts both.
+- **Defect** — found: CI · cause: implementation · made: Day 16 · catchable: self · C16.18's break named the
+  recorded count's number, so any new count of the reviewer stopped it applying; it now finds the
+  field without the number.
