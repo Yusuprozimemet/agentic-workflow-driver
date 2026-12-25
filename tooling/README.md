@@ -71,6 +71,7 @@ and `token-usage.py` stay in `tooling/` itself.
 |---|---|
 | `replay-history.py` | Whether each in-force criterion still holds at each merge on main: its breaks re-run on that merge's code. |
 | `driver-runs.py` | Count the driver's run log into docs/dashboard/driver-runs.json, for the dashboard. |
+| `pr-times.py` | Time each merged pull request end to end, from the main sessions' transcripts and its CI runs, into docs/dashboard/pr-times.json. |
 | `infra-summary.py` | Summarises one infra-ci run for the dashboard: the criteria that ran and failed, the steps, and an hour's cost. |
 
 ## Guards on a session: `guards/`

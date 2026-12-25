@@ -83,7 +83,9 @@ owns a `new` criterion and passes the rest.
   of any PR, and for a test that is suspected, ask the maintainer first.
 - `pre-push.py` prints one line per PR check with a local command (`invariants.py main HEAD`,
   "Frozen files stay unedited", among them), exit 1 on any failure; "A track's breaks replay"
-  needs Linux and only says so. With `--skip-tests` its Tests line is a `skip`. The scripts' own
+  needs Linux and only says so. Each line of a check that ran carries its seconds after the name
+  (`ok   Style check [2.5s]`), and the last line the whole run's. With `--skip-tests` its Tests
+  line is a `skip`. The scripts' own
   tests (`tooling/tests/test_*.py`, `tooling/tests/*/test_*.py`, and the two held beside their
   scripts in `tooling/` and `tooling/start/`) run under "Drift and gap move when they should"
   only without `--skip-tests`, when the branch changes a file its `DRIFT_PATHS` names (the
@@ -260,16 +262,19 @@ The defect-rater, the track-reviewer, the spec-auditor and the driver's reviewer
 ## Where the counts live
 
 What git and GitHub cannot give the page has one route, the `dashboard-data` branch, filled by
-machines and never committed to `main` (the seven files are gitignored there). A SessionStart and
+machines and never committed to `main` (the eight files are gitignored there). A SessionStart and
 a SessionEnd hook run `dashboard/build/publish-counts.py --detach`: it counts in the background from the
 last count on the branch, pushes the five count files (`token-usage.json`, `refusals.json`,
 `gates.json`, `sessions.json`, `counted.json`) and the driver's count (`driver-runs.json`, from the
 run log beside `run-steps.py`) to that branch (no working tree or branch here moves) and asks for
-the page's rebuild. A count with nothing new is not pushed, and a push that lost a race with
+the page's rebuild. It also pushes `pr-times.json`, each merged pull request's times from the
+sessions' transcripts and its CI runs (`tooling/counts/pr-times.py`); when that count fails, the
+branch keeps its last one. A count with nothing new is not pushed, and a push that lost a race with
 another session's is built again on it. After every merge to `main`,
 `.github/workflows/recheck.yml` re-checks the merges with no Linux row
 (`tooling/counts/replay-history.py`) and pushes `replay-history.json` to the same branch. `spec-drift.py`
-fetches the branch and reads the seven there, in CI and in a local run alike; with the branch or
+fetches the branch and reads seven of them there (the eighth, `pr-times.json`, is drawn by a later
+pull request), in CI and in a local run alike; with the branch or
 one of its files missing, the page says so in a banner and draws none of it. What the publisher
 printed is in `.claude/state/publish-counts.log`: read it when the page's session lanes stand
 still.
