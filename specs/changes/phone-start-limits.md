@@ -47,6 +47,9 @@ maintainer chose both behaviours on 2026-12-25.
   be pressed again.
 - Telegram answers at most 100 updates a read: an old press behind 100 others is acted on.
 - A `close:<n>` press queued before the listener started still closes its park.
+- C24.14 says `on:<n>` closes its park and starts `on`, and Day 24's Risk that a stale press is
+  acted on; `verdict-asked-once.md` leaves what replaces that to the maintainer, who chose it here.
+  C24.14 stays true of every press but one that waited from before the listener's start.
 - `--telegram-on` typed by hand takes every waiting command as the run's own.
 
 ## Acceptance criteria
@@ -74,10 +77,11 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
       Red today: the park is closed, `start_on` is called, the press is answered and the timeout is
       25.
       Plan: N50 "the park's answers as buttons"
-- [ ] S-phone-start-limits.4 **hold** — Three things stay: a press `on:43` served in the second
+- [ ] S-phone-start-limits.4 **hold** — Four things stay: a press `on:43` served in the second
       read closes the park and starts `on`; a `close:41` press in the first read closes its park,
-      and an `/on` dated after the listener's start in that read starts `on`; and a press `on:43`
-      in the first read after a driver's lock was seen live closes the park and starts `on`.
+      and an `/on` dated after the listener's start in that read starts `on`; a press `on:43`
+      in the first read after a driver's lock was seen live closes the park and starts `on`; and
+      the second `getUpdates` asks a timeout of 25 with `--poll` 30.
       Test: `PhoneStartTest.test_what_the_first_read_still_does`.
       Plan: N50 "the park's answers as buttons"
 
@@ -85,6 +89,7 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
 ```bash
 python -m unittest driver.tests.test_phone_start_limits
 python tooling/gates/test-parallel.py "test_listen.py"
+python tooling/gates/test-parallel.py "test_second_on.py"
 ```
 
 ## Notes
@@ -100,3 +105,14 @@ python tooling/gates/test-parallel.py "test_listen.py"
 - **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the spec said a
   `/note` in those seconds is answered as a later one; the run has no issue yet, so it is not noted
   (fixed in this PR).
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · no test saw the
+  listener's later reads keep their long poll: a timeout of 0 on every read left all green (fixed
+  in this PR).
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · the PR's draft
+  spoke of a press days old; Telegram keeps an update 24 hours at most (fixed in the PR).
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the spec and the PR's
+  draft weighed C24.4 and not C24.14, whose words the second change narrows (fixed in this PR).
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · Verify left out
+  `test_second_on.py`, which the change edits (fixed in this PR).
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · `--telegram-on`'s
+  help did not say that the run takes every waiting command as its own (fixed in this PR).

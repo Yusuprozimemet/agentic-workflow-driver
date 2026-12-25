@@ -144,7 +144,7 @@ def run_command(argv=None) -> int:
         "--telegram-on",
         type=int,
         default=None,
-        help="the Unix second of the Telegram /on that started this run (set by listen); its comment goes on the run's issue",
+        help="the Unix second of the Telegram /on that started this run (set by listen); its comment goes on the run's issue, and the run takes every waiting command as its own",
     )
     args = parser.parse_args(argv)
     # Whether --config was given: beside --project, only a config given boxes off, status, preflight

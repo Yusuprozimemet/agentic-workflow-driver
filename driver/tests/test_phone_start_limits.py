@@ -164,7 +164,7 @@ class PhoneStartTest(OnCase, unittest.TestCase):
         )
 
     def test_what_the_first_read_still_does(self):
-        # S-phone-start-limits.4: a later read, a close press and a dated /on, and a driver seen.
+        # S-phone-start-limits.4: a later read, a close press and a dated /on, a driver seen.
         listen = importlib.import_module("driver.listen")
         found = {}
         # The case's fake server, for a gate that counts its reads.
@@ -202,6 +202,14 @@ class PhoneStartTest(OnCase, unittest.TestCase):
 
         with mock.patch.object(lock, "lives", side_effect=lives):
             run("after a driver", [press(1, CHAT, "on:43")], 2, before=self.driver_lock)
+
+        # The reads after the queue keep the long poll.
+        fake = self.case("long_poll")
+        self.args.poll = 30
+        self.listen(listen, turns=2)
+        with fake.lock:
+            reads = [query for _, name, query, _ in fake.requests if name == "getUpdates"]
+        found["long poll timeouts"] = [query.get("timeout") for query in reads][1:]
         same(
             self,
             found,
@@ -212,6 +220,7 @@ class PhoneStartTest(OnCase, unittest.TestCase):
                 "first read starts": 1,
                 "after a driver closes": ["43"],
                 "after a driver starts": 1,
+                "long poll timeouts": ["25"],
             },
         )
 
