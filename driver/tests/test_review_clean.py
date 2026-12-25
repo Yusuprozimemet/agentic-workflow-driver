@@ -26,7 +26,7 @@ from driver.tests import test_review_loop
 from driver.tests.fake_docker import docker_box_runs
 from driver.tests.test_dry_run import git
 from driver.tests.test_merge_wait import view
-from driver.tests.test_review_loop import NONE_ONLY, R, ReviewCase, same, value_of
+from driver.tests.test_review_loop import HEAD, NONE_ONLY, R, ReviewCase, rewrite, same, value_of
 
 STEP_SECRETS_LINE = (
     "review: #12 holds the step's token: driver.json has no container_review_secrets"
@@ -242,6 +242,7 @@ class CleanReviewTest(ReviewCase, unittest.TestCase):
             {**base, "container_review_secrets": other},
             {**boxed, "container_review_secrets": "review.env"},
             {**boxed, "container_review_secrets": step},
+            {**boxed, "container_review_secrets": os.path.join(root, "x", "y", "..", "step.env")},
             {**boxed, "container_review_secrets": other},
         ]
         found = [
@@ -250,7 +251,7 @@ class CleanReviewTest(ReviewCase, unittest.TestCase):
         ]
         counts = [len(lines) for lines in found]
         self.assertEqual(
-            [1, 1, 1, 0], counts, msg=f"lines about container_review_secrets: {counts}"
+            [1, 1, 1, 1, 0], counts, msg=f"lines about container_review_secrets: {counts}"
         )
         same(
             self,
@@ -258,6 +259,7 @@ class CleanReviewTest(ReviewCase, unittest.TestCase):
             [
                 ["cannot start: driver.json has container_review_secrets but no container_image"],
                 ["cannot start: driver.json's container_review_secrets must be an absolute path"],
+                [SAME_FILE],
                 [SAME_FILE],
                 [],
             ],
@@ -279,12 +281,18 @@ class CleanReviewTest(ReviewCase, unittest.TestCase):
         self.clean("review-token-refused", token=[{}, refused])
         (code_refused, _, err), _ = self.on_boxed()
         tail = [line for line in err.splitlines() if line.endswith("(HTTP 401)")]
+        # With the review off, nobody uses the file and nothing asks for it.
+        self.clean("review-off")
+        self.review_secrets.unlink()
+        rewrite(self.folder / "driver.json", review=False)
+        (_, _, err), _ = self.on_boxed()
         same(
             self,
-            (code, code_refused, tail),
+            (code, code_refused, "<review>" in err, tail),
             (
                 2,
                 2,
+                False,
                 [
                     "cannot start: GitHub refuses the token in <review>: gh: Bad credentials (HTTP 401)"
                 ],
@@ -326,6 +334,39 @@ class CleanReviewTest(ReviewCase, unittest.TestCase):
             (code, HALTED in out.splitlines(), self.pr_bodies(), (self.own / "work").exists()),
             (1, True, [], False),
         )
+
+    def test_a_head_found_nowhere_is_told(self):
+        # HEAD is no commit anywhere: the clone stays on its default branch, and the prompt says so.
+        self.clean("no-head")
+        self.reviewed(views=[view("OPEN", head=HEAD), view("MERGED", head=HEAD)])
+        told = []
+        real = once.run_session
+
+        def spy(argv, prompt, *a, **k):
+            if "--agent" in argv:
+                told.append("The commit is not in this checkout" in prompt)
+            return real(argv, prompt, *a, **k)
+
+        (code, _, _), _ = self.on_boxed(spy)
+        same(self, (code, told), (0, [True]))
+
+    def test_a_link_a_reviewer_left_is_not_followed(self):
+        # A linked log, a linked refusals folder and a log that is a folder; the links are told to
+        # os.path.islink, as Windows makes none without a right.
+        with tempfile.TemporaryDirectory(prefix="a[b]") as state:
+            logs = []
+            for name in ("folder-link", "log-link", "plain"):
+                own = Path(state) / "reviews" / name / "refusals"
+                own.mkdir(parents=True)
+                line = {"at": "2026-12-25T10:00:00", "tool": "Bash", "input": "{}", "session": name}
+                (own / "hooks.jsonl").write_bytes(json.dumps(line).encode("utf-8") + b"\n")
+                logs.append(own)
+            (Path(state) / "reviews" / "no-file" / "refusals" / "hooks.jsonl").mkdir(parents=True)
+            records = [{"event": "start", "session": log.parent.name} for log in logs]
+            links = {str(logs[0]), str(logs[1] / "hooks.jsonl")}
+            with mock.patch("os.path.islink", side_effect=lambda path: str(path) in links):
+                late = runlog.late_refusals(state, records)
+        self.assertEqual(["plain"], [item.get("session") for item in late])
 
     def test_a_stopped_reviews_refusals_are_counted(self):
         step = box_session.U

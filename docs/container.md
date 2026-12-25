@@ -115,7 +115,7 @@ no other:
 `~/.claude`, the folder that holds the repositories, or the secrets file. The container is never
 started `--privileged`. Any of those would hand the session the PC back.
 
-The reviewer's container shares nothing with the step it judges. Each review gets a folder of its
+Nothing the step it judges can write reaches the reviewer's container. Each review gets a folder of its
 own in the state folder, `reviews/<the review's session>`, and in it:
 
 - `work`, mounted at `/work` in place of the project: a fresh clone of the project's origin, at
@@ -127,7 +127,8 @@ own in the state folder, `reviews/<the review's session>`, and in it:
 An empty in-memory folder covers `/state/claude`, the step's Claude Code folder. The reviewer runs
 with `--setting-sources user`, so no settings, hook or `CLAUDE.md` of the clone is loaded, and with
 the reviewer's own secrets file when `driver.json` names one. When the clone fails, no reviewer
-starts and the run parks.
+starts and the run parks. When the commit is found neither in the clone nor under the pull request's
+ref, the clone stays on its default branch and the reviewer is told that the commit is not there.
 
 ## On GitHub
 

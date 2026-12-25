@@ -286,9 +286,11 @@ def run(args, home, project, number, record, config, head, here):
         "Read it as your brief says, change nothing, and end with the REVIEW line.\n"
     )
     prompt += (IN_CHECKOUT if here else NOT_IN_CHECKOUT).format(head=head)
-    done = once.run_session(argv, prompt, args, project, record["issue"], reviewer)
-    if boxed:
-        swept(os.path.join(own, "work"))
+    try:
+        done = once.run_session(argv, prompt, args, project, record["issue"], reviewer)
+    finally:
+        if boxed:
+            swept(os.path.join(own, "work"))
     if done is None:
         return session, "halt: the reviewer's session was stopped", 1, None
     if done is once.PAST:

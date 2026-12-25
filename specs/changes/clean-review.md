@@ -50,12 +50,19 @@ that can push is more than a reader (#374, R1; `plan.md`, "What this does not st
       `CleanReviewTest.test_a_halt_during_the_clone_starts_no_review`.
       Red today: the reviewer runs.
 - [ ] S-clean-review.7 **new** — A refusal in a stopped reviewer's own hooks' log is counted by
-      `runlog.late_refusals`, as one in the shared log is.
-      Test: `CleanReviewTest.test_a_stopped_reviews_refusals_are_counted`.
+      `runlog.late_refusals`, as one in the shared log is. A log or a `refusals` folder that is a
+      link, or a log that is no file, is not read.
+      Test: `CleanReviewTest.test_a_stopped_reviews_refusals_are_counted`,
+      `CleanReviewTest.test_a_link_a_reviewer_left_is_not_followed`.
       Red today: only the shared log is read.
 - [ ] S-clean-review.8 **hold** — A review on the PC, with no container, runs as before: in the
       project, with no `--setting-sources`, and no `<state>/reviews`.
       Test: `CleanReviewTest.test_a_review_on_the_pc_is_unchanged`.
+
+- [ ] S-clean-review.9 **hold** — When the head is in neither the clone nor the pull request's ref,
+      the boxed review still runs and its prompt says "The commit is not in this checkout", as
+      S-review-head-fetched.2 has it.
+      Test: `CleanReviewTest.test_a_head_found_nowhere_is_told`.
 
 ## Out of scope
 - A review outside the container (level 1 on the PC): C12.16 holds it to the project's checkout.
@@ -81,8 +88,9 @@ python -m unittest driver.tests.test_review_clean driver.tests.test_review_loop 
   the session image, a clone of the trial's repository took 24 s.
 - The driver's own read-only hook still refused a `git commit` with that flag (tried the same day).
 - The clone's URL is the project's `origin`, which a step session can rewrite. The driver reads it
-  once a run, the one its own `gh` is given. A reviewed commit is fetched by its hash, so its files
-  are right whatever the URL; the other branches are only as good as `origin`.
+  once a run, the one its own `gh` is given. The reviewed commit is checked out by its hash, so a
+  clone that has it has the right files; from an `origin` without it, the reviewer gets that
+  origin's default branch and is told the commit is not there. Other branches are as good as `origin`.
 - A `STOP` issue or a phone's `/stop` is not read while the clone runs, 300 s at most; the
   reviewer's session reads both as before.
 - `specs/agent-cases/reviewer.json` was counted with the project's `CLAUDE.md` loaded; the
@@ -93,3 +101,6 @@ python -m unittest driver.tests.test_review_clean driver.tests.test_review_loop 
 - **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · a halt set while the clone ran would not have stopped the reviewer's start (fixed in this PR).
 - **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the driver would have followed a link a reviewer left in place of its hooks' log (fixed in this PR).
 - **Defect** — found: self · cause: spec · made: none · catchable: self · the brief did not count the code-size limits: `driver/runlog.py` and `review.run` were at theirs, so the implementer moved code into helpers the brief does not name (fixed in this PR).
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · three branches had no test: a head found nowhere in a boxed review, a link in place of a reviewer's log, and the key checked with the review off or spelled another way (fixed in this PR).
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the spec said the commit is fetched by its hash; it is fetched by the pull request's ref and checked out by its hash, and a missing one leaves the default branch (fixed in this PR).
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · `docs/container.md` said the review shares nothing with the step, while both read the state folder (fixed in this PR).
