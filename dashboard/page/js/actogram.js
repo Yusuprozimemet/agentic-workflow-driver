@@ -152,3 +152,31 @@ function actDraw(A, get, onDay, onDate) {
   return fig;
 }
 
+
+/* Under graph 10: every merged pull request step by step. Every figure and sentence is made in Python
+   (spec_drift_views.pr_times); a red cell says why when pointed at, and the last
+   pull requests with a flag are written out above the table. */
+function prTimesShow(T, get, blob) {
+  const box = get("pr-times"), eyebrow = h("p", { class: "graph-n" }, "Graph 10 · every pull request, step by step");
+  if (!T || T.missing) {
+    box.replaceChildren(eyebrow, h("p", { class: "ptm-say" }, `Not measured yet: ${T ? T.missing : "no pull request is timed in this data."}`));
+    return;
+  }
+  const repo = blob ? blob.replace(/\/blob\/main\/$/, "") : null, dash = v => v == null ? "—" : v;
+  const pr = (n, title) => repo ? h("a", { href: `${repo}/pull/${n}`, title }, `#${n}`) : h("span", { title }, `#${n}`);
+  const td = (v, why) => h("td", { class: why ? "r ptm-red" : "r", title: why }, dash(v));
+  const head = ["pull request", "kind", "red flags", "lines", ...T.head];
+  const row = r => h("tr", { class: "ptm-row" }, h("td", null, pr(r.number, r.title)), h("td", null, r.kind),
+    r.flags.length ? h("td", { class: "ptm-red", title: r.flags.join("; ") }, String(r.flags.length)) : h("td", { class: "ptm-none", title: r.none[1] }, r.none[0]),
+    td(r.lines), r.cells.map(([v, why]) => td(v, why)));
+  const usual = u => h("tr", { class: "ptm-usual" }, h("td", null, `usual, ${u.kind}`), h("td", null, `of ${u.count}`), h("td", null, ""), h("td", null, ""), u.cells.map(v => td(v)));
+  box.replaceChildren(eyebrow, h("h3", null, "Which step of a pull request took far longer than usual?"),
+    h("p", { class: "ptm-say" }, `${T.say} Times are minutes and seconds, newest first; a dash is a step that did not run. A "usual" row is the median the next one of that kind is held to; a dash there means fewer than ${T.need} times.`),
+    T.listed.length ? h("ul", { class: "ptm-flags" }, T.listed.map(([n, flags]) => h("li", null, pr(n), h("ul", null, flags.map(f => h("li", null, f)))))) : "",
+    h("div", { class: "exact ptm-scroll" }, h("table", { "aria-label": "Every merged pull request, the time of each step and its red flags" },
+      h("thead", null, h("tr", null, head.map((x, k) => h("th", { scope: "col", class: k > 2 ? "r" : null }, x)))),
+      h("tbody", null, T.rows.map(row)), h("tfoot", null, T.usual.map(usual)))),
+    h("details", { class: "exact" }, h("summary", null, "How each number is measured"),
+      h("ul", { class: "act-plain" }, T.how.map(([b, t]) => h("li", null, h("b", null, b), " ", t)))),
+    h("p", { class: "ptm-say" }, repo ? h("a", { href: `${repo}/blob/${T.branch}/${T.file}` }, "Open the data file") : `The data file: ${T.file} on the ${T.branch} branch`));
+}

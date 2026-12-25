@@ -10,10 +10,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pipeline  # noqa: E402,F401  (importing it puts the pipeline's folders on the path)
+from demo_pr_times import demo_pr_times  # noqa: E402
 from spec_drift_metrics import defect_counts, never_found  # noqa: E402
 from spec_drift_score import quality_score  # noqa: E402
 from spec_drift_views import (actogram, budget, criterion_states, gel, gene, learning, merge_graph, needs_attention,  # noqa: E402
-                              one_day, proofreading, protein, reading, reflex, rewrites, rings, where_ring, cell)
+                              one_day, pr_times, proofreading, protein, reading, reflex, rewrites, rings, where_ring, cell)
 
 PROJECT = "sample-shop"
 PHASES = ["Catalogue", "Checkout", "Shipping"]
@@ -515,7 +516,7 @@ def demo():
                         measured=[["Checkout abandonment", "31%"], ["Median page load", "1.2 s"]]),
         yardsticks=yardsticks(), plan=plan_links(),
         clock=clock(rows), counted=dict(at=f"{max(r['date'] for r in rows)}T18:00:00+02:00"),
-        driver_runs=driver_runs(rows, f"{max(r['date'] for r in rows)}T18:00:00+02:00"),
+        driver_runs=driver_runs(rows, f"{max(r['date'] for r in rows)}T18:00:00+02:00"), pr_times=pr_times(demo_pr_times(rows)),
         # every file of the data branch on record, so no missing-data banner shows beside the example one
         data=dict(branch="dashboard-data", commit="example", at=f"{max(r['date'] for r in rows)}T18:00:00+02:00", absent=[]),
         meta=dict(caveats=["Made-up data for the dashboard's layout: no number here was measured.",
@@ -525,8 +526,7 @@ def demo():
                   break_line_from_pr=0, project=PROJECT, repo_url=None, phases=PHASES, stops=[3], where=dict(rows=WHERE, names={})))
     # Counted from the example Days' Defect lines as the real data is, so the two cannot drift apart.
     out["defect_counts"] = defect_counts(out["days"])
-    # Counted from the same lines, with counts two agents might have on known cases.
-    out["never_found"] = never_found(out["days"], {a: dict(named=k, of=n, runs=3, brief="example")
+    out["never_found"] = never_found(out["days"], {a: dict(named=k, of=n, runs=3, brief="example")  # made-up counts
                                                    for a, k, n in (("spec-auditor", 30, 44), ("track-reviewer", 9, 21))})
     criterion_states(out["criteria_index"], out["days"], out["replay"])
     out["gene"] = gene(out["plan"], out["criteria_index"], out["days"])

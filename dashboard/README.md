@@ -48,6 +48,7 @@ rest): they are storage keys on that branch, not paths of this one.
 | `pipeline/counts/spec_drift_view_proofreading.py` | Graph 7: the checking as error correction, gate by gate (`proofreading`). |
 | `pipeline/counts/spec_drift_view_protein.py` | Graphs 3 to 5: the abilities as proteins, each promise a cell on its chain (`protein`). |
 | `pipeline/counts/spec_drift_view_reading.py` | Graph 1: the plan being read, merge by merge (`reading`). |
+| `pipeline/counts/spec_drift_view_pr_times.py` | Under graph 10: every merged pull request step by step, with medians and red flags (`pr_times`). |
 | `pipeline/counts/spec_drift_view_reflex.py` | Graph 11: the driver's steps, one row each in a table (`reflex`). |
 | `pipeline/counts/spec_drift_view_rewrites.py` | Graph 6's rewrites frame: replaced promises joined to what replaced them (`rewrites`). |
 | `pipeline/counts/spec_drift_view_rings.py` | Graph 9: the files as growth rings (`rings`). |
@@ -60,6 +61,7 @@ rest): they are storage keys on that branch, not paths of this one.
 | `spec-drift.py` | Measure how the spec and the code move against each other, merge by merge. |
 | `pipeline/build/spec_drift_page.py` | spec-drift.py's page: the data the dashboard draws, and the one-file page it builds. |
 | `demo-data.py` | Made-up data in the shape spec-drift.py writes for the dashboard, for a project called sample-shop. |
+| `demo_pr_times.py` | The example data's pull request times, for `demo-data.py`. |
 | `dashboard-reconcile.py` | Hold each new section of the dashboard to the graph it is drawn beside, one line per section. |
 
 `pipeline/contract.json` is the data contract: for each key of spec-drift.json, what it holds, the function that

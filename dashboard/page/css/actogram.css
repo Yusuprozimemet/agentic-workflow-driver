@@ -89,3 +89,19 @@
 #act .exact .scroll-x{max-width:100%;overflow-x:auto}
 #act .exact th,#act .exact td{white-space:nowrap}
 
+
+/* the table under graph 10: a row a pull request, a red cell where a step took far longer than usual */
+#act .ptm{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px;min-width:0}
+#act .ptm h3{font:600 17px/1.25 var(--display)}
+#act .ptm-say{font-size:13px;color:var(--ink-2);max-width:900px}
+#act .ptm-scroll{max-width:100%;overflow-x:auto}
+#act .ptm th{white-space:normal;vertical-align:bottom;min-width:64px}
+#act .ptm .r{text-align:right;font-variant-numeric:tabular-nums}
+#act .ptm td:first-child,#act .ptm th:first-child{position:sticky;left:0;background:var(--card)}
+#act .ptm td.ptm-red{color:var(--broken);font-weight:700}
+#act .ptm td.ptm-none{color:var(--muted)}
+#act .ptm-flags{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px}
+#act .ptm-flags>li{border-left:2px solid var(--broken);padding-left:10px}
+#act .ptm-flags ul{margin:2px 0 0;padding-left:18px;color:var(--ink-2)}
+#act .ptm tfoot td{color:var(--muted)}
+#act .ptm tfoot tr:first-child td{border-top:2px solid var(--s2)}

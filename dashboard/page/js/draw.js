@@ -258,8 +258,8 @@ function draw(M, DATA) {
   try {
     cellMount(M, $, onDay, cellEnv);
   } catch (e) { console.error(`cell: ${(e && e.message) || e}`); }
-  /* Graph 11: its figures and its table of steps, or the reason it has none. Its Days are the driven project's, so it
-     takes no Day button. */
+  /* The table under graph 10, then graph 11, each drawn or saying why not; neither takes a Day button. */
+  try { prTimesShow(DATA.pr_times, $, howBlob(DATA)); } catch (e) { console.error(`pr-times: ${(e && e.message) || e}`); }
   try { rfxShow(M.rfx, $); } catch (e) { console.error(`rfx: ${(e && e.message) || e}`); }
 
   /* Graph 1 */

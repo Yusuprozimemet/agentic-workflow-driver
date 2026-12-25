@@ -526,6 +526,15 @@
     ],
     "graph": "Graph 10"
   },
+  "pr_times": {
+    "what": "Every merged pull request timed step by step, with medians and red flags, from the dashboard-data branch.",
+    "made_by": "spec_drift_view_pr_times:pr_times",
+    "read_by": [],
+    "drawn_by": [
+      "draw"
+    ],
+    "graph": "Under graph 10"
+  },
   "reflex": {
     "what": "The driver's steps, one row each in a table.",
     "made_by": "spec_drift_view_reflex:reflex",
