@@ -21,7 +21,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 VERDICT_BAR = 2  # recorded.verdict at 2561efb, brief 401eb39
 CLEAN = ["bearing#153", "bearing#154"]
-# The maintainer's choice of 2026-12-24, one below the record of brief 5da58dd (12 and 7): the
+# The maintainer's choice of 2026-12-24, one below the record of that day (12 and 7, over 16 cases): the
 # cases file may raise its floors, never lower them below these.
 VERDICT_FLOOR = 11
 FAULT_FLOOR = 6
