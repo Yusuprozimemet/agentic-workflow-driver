@@ -8,7 +8,7 @@ import datetime
 import json
 import os
 
-from driver import lock
+from driver import box, lock
 
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
 USED_WHEN_UNREADABLE = 2
@@ -419,11 +419,8 @@ def late_refusals(state, records):
     # records, when they are later than the session's last end line, or all of them when it has none.
     # A hook line in the same second as that end line is counted by it, so only a later one is kept.
     # A missing or unreadable hook log, or a line that is not a refusal, gives none; this writes nothing.
-    try:
-        with open(os.path.join(state, "refusals", "hooks.jsonl"), "rb") as f:
-            data = f.read()
-    except OSError:
-        return []
+    # Each boxed reviewer's own hooks' log is read after the shared one (box.hook_logs).
+    data = b"\n".join(box.hook_logs(state))
     started = {record.get("session") for record in records if record.get("event") == "start"}
     last_end = {}
     for record in records:

@@ -5,7 +5,9 @@ needs both. The optional stale_minutes, a number above 0 (10 when absent), is ho
 go without an event before the run's issue says so. The optional review, true or false, turns the
 reviewer on; absent is off. The optional level, 1, 2 or 3, is 1 when absent. The optional waived_checks, a
 list of the kit's check names each once, is [] when absent. The optional telegram, an absolute path to
-the bot's file (its token and chat id), must name a file that exists. Plain stdlib: the file is read
+the bot's file (its token and chat id), must name a file that exists. The optional
+container_review_secrets, with container_image only, is the reviewer's own secrets file: an absolute
+path, not the step's container_secrets. Plain stdlib: the file is read
 as UTF-8 bytes, and a problem is never raised."""
 
 import json
@@ -37,6 +39,11 @@ def is_abs_path(value):
     return isinstance(value, str) and os.path.isabs(value)
 
 
+def same_file(one, other):
+    # Two paths to the same file, as the host resolves them.
+    return os.path.normcase(os.path.realpath(one)) == os.path.normcase(os.path.realpath(other))
+
+
 def is_level(value):
     # 2.0 equals 2 and True equals 1 in Python: a level is the int 1, 2 or 3, so the type is tested first.
     return isinstance(value, int) and not isinstance(value, bool) and value in (1, 2, 3)
@@ -50,6 +57,22 @@ def is_waived(value):
         and all(item in KIT_CHECKS for item in value)
         and len(set(value)) == len(value)
     )
+
+
+def review_secrets(path, config):
+    # The reviewer's own secrets file, optional: a file of its own, for a token that cannot push. At
+    # most one line, in this order.
+    if "container_review_secrets" not in config:
+        return []
+    review, step = config["container_review_secrets"], config.get("container_secrets")
+    if "container_image" not in config:
+        return [f"cannot start: {path} has container_review_secrets but no container_image"]
+    if not is_abs_path(review):
+        return [f"cannot start: {path}'s container_review_secrets must be an absolute path"]
+    if isinstance(step, str) and same_file(review, step):
+        line = f"cannot start: {path}'s container_review_secrets must not be the step's container_secrets"
+        return [line]
+    return []
 
 
 def problems(path, config):
@@ -82,6 +105,7 @@ def problems(path, config):
         lines.append(f"cannot start: {path}'s container_image must be an image name")
     if secrets and not is_abs_path(config["container_secrets"]):
         lines.append(f"cannot start: {path}'s container_secrets must be an absolute path")
+    lines += review_secrets(path, config)
     # Absent is no bot: nothing reads one and nothing changes.
     bot = config.get("telegram")
     if "telegram" in config and not is_abs_path(bot):

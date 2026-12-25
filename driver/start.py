@@ -26,6 +26,12 @@ def preflight(args, project, config):
         line = box_line(args.docker, image, config["container_secrets"])
         if line is None:
             line = token_line(args.docker, image, config["container_secrets"], args.state)
+        # The reviewer's own file, when it has one, is tried in the same words as the step's.
+        review_secrets = config.get("container_review_secrets")
+        if line is None and config.get("review") and review_secrets is not None:
+            line = box_line(args.docker, image, review_secrets)
+            if line is None:
+                line = token_line(args.docker, image, review_secrets, args.state)
         first = (
             [line]
             if line

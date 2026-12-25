@@ -23,15 +23,18 @@ current = None
 # The origin's owner/name, read at the first gh call of a box and kept until held() returns.
 _UNREAD = object()
 _named = _UNREAD
+# The origin's URL, read once a box: gh is given the one the reviewer's clone is made from.
+_url = _UNREAD
 
 
 @contextlib.contextmanager
 def held(docker, image, secrets, project, home, state=None):
     """Boxes the driver for the block: prefix() and read() run git in the session's image. The box
     in force before is put back when the block returns or raises (C21.2)."""
-    global current, _named
+    global current, _named, _url
     outer = current
     outer_named = _named
+    outer_url = _url
     current = Box(
         os.fspath(docker),
         image,
@@ -41,16 +44,19 @@ def held(docker, image, secrets, project, home, state=None):
         os.fspath(state) if state is not None else None,
     )
     _named = _UNREAD
+    _url = _UNREAD
     try:
         yield
     finally:
         current = outer
         _named = outer_named
+        _url = outer_url
 
 
-def prefix(project):
+def prefix(project, secrets=None):
     # The command git runs as: the host's git, or, boxed, git in the session's image with the
     # project, resolved as box.command resolves it, mounted at /work and nothing else (C21.2).
+    # secrets, when given, is the --env-file in place of the box's: the reviewer's clone has its own.
     if current is None:
         return ("git",)
     return (
@@ -58,7 +64,7 @@ def prefix(project):
         "run",
         "--rm",
         "--env-file",
-        current.secrets,
+        current.secrets if secrets is None else os.fspath(secrets),
         "-e",
         "GIT_TERMINAL_PROMPT=0",
         "--mount",
@@ -105,6 +111,17 @@ def repo(url):
     return "/".join(parts[-2:])
 
 
+def origin():
+    # The project's origin URL, stripped; None outside a box or when git fails. Read once a box.
+    global _url
+    if current is None:
+        return None
+    if _url is _UNREAD:
+        url = read(current.project, "ls-remote", "--get-url", "origin")
+        _url = url.strip() if url is not None else None
+    return _url
+
+
 def gh_place(project):
     # Where gh runs and what it adds to its environment: the checkout and nothing, or, boxed, the
     # driver's own folder and GH_REPO, so gh reads no .git a session can write (C21.5). None when
@@ -112,8 +129,8 @@ def gh_place(project):
     global _named
     if current is not None:
         if _named is _UNREAD:
-            url = read(current.project, "ls-remote", "--get-url", "origin")
-            _named = repo(url.strip()) if url is not None else None
+            url = origin()
+            _named = repo(url) if url is not None else None
         if _named is None:
             return None
         return current.home, {"GH_REPO": _named}
