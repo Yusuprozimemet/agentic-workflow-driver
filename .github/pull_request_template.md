@@ -94,7 +94,8 @@ None
 Every PR:
 
 - [ ] "User story" and "After this merges" name no file and no code word
-- [ ] `python tooling/gates/pre-push.py` passed on the committed branch
+- [ ] The related tests ran locally, then `python tooling/gates/pre-push.py --skip-tests` passed
+      on the committed branch; the full suite is CI's
 - [ ] No secrets, tokens, or connection strings in the diff
 - [ ] This pull request does one thing, under 400 changed lines or with an `Oversized:` line
 - [ ] Every number in this description was counted from the diff or a run, not copied
@@ -102,7 +103,6 @@ Every PR:
 
 Light area PRs only:
 
-- [ ] The related tests ran locally, then `pre-push.py --skip-tests`; the full suite is CI's
 - [ ] The track-reviewer read the diff before the breaks
 
 Tracks only:

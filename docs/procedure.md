@@ -62,18 +62,32 @@ owns a `new` criterion and passes the rest.
 
 ## Before pushing
 
-- `python tooling/gates/pre-push.py --title "<PR title>" --body <body file>` on the committed branch
-  prints one line per PR check with a local command (`invariants.py main HEAD`, "Frozen files stay
-  unedited", among them), exit 1 on any failure; "A track's breaks replay" needs Linux and only
-  says so. Its "Tests" line runs the test files the branch changes 5 times each inside the whole
-  run (`test-parallel.py --repeat 5 --of <files>`), which CI does not: a test that fails on and off
-  under load is met in the PR that wrote it, not in a later track's full run (D12.34 passed 25 of
-  25 alone). The scripts' own tests (`tooling/tests/test_*.py`, `tooling/tests/*/test_*.py`, and the two
-  held beside their scripts in `tooling/` and `tooling/start/`) are not repeated. Its `ok` line carries
-  `test-parallel.py`'s "Ran N tests" line, and that run is the track's one full run: there is no
-  second `test-parallel.py` for the whole of `driver/tests/` beside it. Over Days 13 to 16 (20 tracks),
-  `pre-push.py` ran 32 times at a median of 6.7 minutes, beside 18 more full runs, and 5 calls
-  met the shell's 10-minute limit (the track speed-up, 2026-11-27).
+- **No PR takes a full local test run** (the maintainer, 25 Dec 2026). Run the test files the
+  change touches, a changed test file under `driver/tests/` with `--repeat 5`
+  (`python tooling/gates/test-parallel.py --repeat 5 "test_setup*.py"`), then
+  `python tooling/gates/pre-push.py --skip-tests --title "<PR title>" --body <body file>` on the
+  committed branch. The whole of `driver/tests/` and `dashboard/tests/` is CI's on every PR, about
+  4 minutes since #435 split the driver's files over four jobs, and nothing merges before its
+  "Tests" check is green. The light area PR had this rule from 2 Dec; a track kept one full run,
+  which had grown from a median of 6.7 minutes (Days 13 to 16) to 19 and 20 minutes of
+  `pre-push.py`'s 27 and 32 on #435 and #434: 154 test files over 8 workers keep every worker
+  busy for the whole run, and `test_escape.py` took 16 minutes under that load against 5 alone.
+  What CI's run catches and the related tests did not is a Defect line, `found: CI`.
+- What the rule gives up: without `--skip-tests`, `pre-push.py`'s "Tests" line runs the test
+  files the branch changes 5 times each inside the whole run
+  (`test-parallel.py --repeat 5 --of <files>`), the suite being the load, which CI does not: it
+  met a test that fails on and off under load in the PR that wrote it (D12.34 passed 25 of 25
+  alone). No PR runs that now. CI runs one file at a time in a job, so a test that fails only
+  under this machine's load is met by neither; `--repeat 10 --of <file>` below still says it for
+  one file, when a test is suspected.
+- `pre-push.py` prints one line per PR check with a local command (`invariants.py main HEAD`,
+  "Frozen files stay unedited", among them), exit 1 on any failure; "A track's breaks replay"
+  needs Linux and only says so. With `--skip-tests` its Tests line is a `skip`. The scripts' own
+  tests (`tooling/tests/test_*.py`, `tooling/tests/*/test_*.py`, and the two held beside their
+  scripts in `tooling/` and `tooling/start/`) run under "Drift and gap move when they should",
+  with or without `--skip-tests`, and are most of the run's time (6 min 40 s of about 8 on #435).
+  Over Days 13 to 16 (20 tracks), `pre-push.py` ran 32 times at a median of 6.7 minutes, beside
+  18 more full runs, and 5 calls met the shell's 10-minute limit (the track speed-up, 2026-11-27).
 - "Frozen files stay unedited" also fails when the branch leaves fewer tests than there were where
   it left `main`: `dashboard/config.json`'s `test_count` counts the `def test_` lines of the
   `test_*.py` files, a net count, so a test deleted and another added pass. A lost test means stop
@@ -86,15 +100,14 @@ owns a `new` criterion and passes the rest.
   scratchpad), then print the file's last lines; never a full-suite command in the foreground.
   Start it as `python -u tooling/gates/pre-push.py ...`: without `-u`, Python holds its output until
   it exits, and the file stays empty for the whole run, which looks like a hang.
-  A rerun after only the title or the body changed takes `--skip-tests`, which leaves the Tests
-  line a `skip`; any change to the code or the tests needs the full run again. A light area PR
-  is the one exception: it runs its related test files and `--skip-tests`, and its full run is
-  CI's ([`CLAUDE.md`](../CLAUDE.md#a-light-area-pr)).
+  Every run takes `--skip-tests`, which leaves the Tests line a `skip`; after a change to the
+  code or the tests, run the related test files again first
+  ([`CLAUDE.md`](../CLAUDE.md#before-pushing)).
 - The style check is check-only, `ruff check . && ruff format --check .`: it must fail on
   unformatted code and never rewrite files.
 - While working, run only the test files the change touches
   (`python tooling/gates/test-parallel.py "test_setup*.py"`, a glob under `driver/tests/`), and name them in an
-  implementer's brief; the full run goes once, before pushing, as `pre-push.py`'s Tests line. Waiting on commands was 55% of the
+  implementer's brief; the full run is CI's, on the open pull request. Waiting on commands was 55% of the
   main session's busy time over 6 to 15 Nov, most of it whole-suite runs (#212, S1).
 - `python tooling/gates/test-parallel.py` from the repository root runs the whole of `driver/tests/`, one file
   per process, slowest first, the failures printed whole. It is the same tests as

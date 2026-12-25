@@ -57,9 +57,10 @@ context, and checks each claim of the PR against the diff; what it catches is
 `found: track-reviewer`, and `found: review` stays the main session's own reading after it:
 
 - [ ] **Timing (10; D10.18, D11.29, D12.35, D12.39).** Does a new or touched test depend on a poll,
-      a sleep, an exit code read too early or a wall-clock bound? It passes 10 of 10 under
-      `test-parallel.py --repeat 10` in a full run. `pre-push.py` runs each changed test file 5
-      times inside the whole run (`--repeat 5 --of <files>`); 10 is still the review's own run.
+      a sleep, an exit code read too early or a wall-clock bound? It passes 5 of 5 under
+      `test-parallel.py --repeat 5 <file>`, the file alone: from 25 Dec 2026 no PR takes a full
+      local run ([`CLAUDE.md`](../CLAUDE.md#before-pushing)), so the whole suite is no longer the
+      load. A test suspected of failing under load takes `--repeat 10 --of <file>`, by choice.
 - [ ] **Red for another reason (9; D05.7, D07.29, D10.14, D10.22).** On `main`'s code, does each new
       test fail by an assertion, for the reason the spec gives, and not by an error in setup?
 - [ ] **A branch no test sees (8; D05.3, D06.6, D07.28, D12.38).** For each branch the diff adds,
