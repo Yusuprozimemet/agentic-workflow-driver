@@ -159,7 +159,7 @@ def cloned(number, head, own, secrets):
     if _read(work, git, "clone", "--quiet", "--", url, ".", seconds=CLONE_SECONDS) is None:
         return None
     _read(work, git, "fetch", "--quiet", "origin", f"pull/{number}/head")
-    return _read(work, git, "checkout", "--quiet", "--detach", head) is not None
+    return _read(work, git, "switch", "--quiet", "--detach", head) is not None
 
 
 def swept(folder):
