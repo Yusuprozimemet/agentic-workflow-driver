@@ -96,7 +96,7 @@ that can push is more than a reader (#374, R1; `plan.md`, "What this does not st
 
 ## Verify
 ```bash
-python -m unittest driver.tests.test_review_clean driver.tests.test_review_loop driver.tests.test_review_head driver.tests.test_review_folders driver.tests.test_box_command driver.tests.test_box_config driver.tests.test_box_git
+python -m unittest driver.tests.test_review_clean driver.tests.test_review_loop driver.tests.test_review_head driver.tests.test_review_folders driver.tests.test_box_command driver.tests.test_box_config driver.tests.test_box_git driver.tests.test_recovery_holds
 ```
 
 ## Notes
@@ -129,3 +129,4 @@ python -m unittest driver.tests.test_review_clean driver.tests.test_review_loop 
 - **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the spec said the commit is fetched by its hash; it is fetched by the pull request's ref and checked out by its hash, and a missing one leaves the default branch (fixed in this PR).
 - **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · `docs/container.md` said the review shares nothing with the step, while both read the state folder (fixed in this PR).
 - **Defect** — found: self · cause: process · made: none · catchable: self · the breaks' `broken:` lines stood in the pull request's body and not under their criteria, so the local evidence replay failed seven of them (fixed in this PR).
+- **Defect** — found: CI · cause: implementation · made: none · catchable: self · the clone went to the reviewed commit with a git command C07.1 refuses in the driver's code; it uses `git switch` now, as `driver/tree.py` does (fixed in this PR).
