@@ -78,14 +78,20 @@ owns a `new` criterion and passes the rest.
   (`test-parallel.py --repeat 5 --of <files>`), the suite being the load, which CI does not: it
   met a test that fails on and off under load in the PR that wrote it (D12.34 passed 25 of 25
   alone). No PR runs that now. CI runs one file at a time in a job, so a test that fails only
-  under this machine's load is met by neither; `--repeat 10 --of <file>` below still says it for
-  one file, when a test is suspected.
+  under this machine's load is met by neither. `--repeat 10 --of <file>` below still says it for
+  one file, but it runs every other file once as the load, a full run in itself: it is no step
+  of any PR, and for a test that is suspected, ask the maintainer first.
 - `pre-push.py` prints one line per PR check with a local command (`invariants.py main HEAD`,
   "Frozen files stay unedited", among them), exit 1 on any failure; "A track's breaks replay"
   needs Linux and only says so. With `--skip-tests` its Tests line is a `skip`. The scripts' own
   tests (`tooling/tests/test_*.py`, `tooling/tests/*/test_*.py`, and the two held beside their
   scripts in `tooling/` and `tooling/start/`) run under "Drift and gap move when they should",
-  with or without `--skip-tests`, and are most of the run's time (6 min 40 s of about 8 on #435).
+  with or without `--skip-tests`, when the branch changes a file its `DRIFT_PATHS` names (the
+  scripts and their tests, the dashboard's code, the agents' briefs, the workflows and a few
+  files more): they are then
+  most of the run's time (6 min 40 s of about 8 on #435). A branch that changes none of them
+  has "nothing to run" on that line, and the whole of `pre-push.py --skip-tests` took 1 min 10 s
+  on the documents-only PR that wrote this rule.
   Over Days 13 to 16 (20 tracks), `pre-push.py` ran 32 times at a median of 6.7 minutes, beside
   18 more full runs, and 5 calls met the shell's 10-minute limit (the track speed-up, 2026-11-27).
 - "Frozen files stay unedited" also fails when the branch leaves fewer tests than there were where

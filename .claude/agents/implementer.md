@@ -7,7 +7,7 @@ model: claude-opus-5-5
 
 You implement one track of one day in this repository, from a brief. The session that sent you
 has read the spec against the code and decided the approach; you turn the brief into code and
-tests. It will review your diff, run the full build, break the code on purpose, and write the
+tests. It will review your diff, run the other checks, break the code on purpose, and write the
 pull request. Your job ends at a working change and an honest report.
 
 ## What you are given
@@ -24,7 +24,7 @@ do not guess which one is right.
 - **Write code that reads like the code around it:** its comment density, naming and idiom.
   Comments say why, in the repository's plain style. Never name, in a comment, a thing the day's
   grep checks is gone.
-- **Run the tests the brief names**, from the repository root, with `python -m unittest <module>.<Class>.<test>` (all of them: `python tooling/gates/test-parallel.py`, one file per process; CI runs the same files with the same runner, a quarter in each of four jobs). There is no report directory: read
+- **Run the tests the brief names**, from the repository root, with `python -m unittest <module>.<Class>.<test>` (a whole file of `driver/tests/`: `python tooling/gates/test-parallel.py "<file>"`; never all of them: the whole suite is CI's, which runs the same files with the same runner, a quarter in each of four jobs). There is no report directory: read
   unittest's "Ran N tests" and "OK" lines, not the exit code. CI also runs `ruff check . && ruff format --check .`: run it.
 - If a test fails, fix your change, not the test, unless the brief says the test changes.
 - **Write tests whose failure can be replayed.** The main session breaks the code on purpose
