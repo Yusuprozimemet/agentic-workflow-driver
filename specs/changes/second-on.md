@@ -19,9 +19,10 @@ not start.
 - **The read of the start stays as it is.** Within the read in which `on` was started, today's
   `starting` flag alone decides (`driver/listen.py:133`, `:149`), so C24.11 and C24.14 hold
   unchanged: nothing is asked of the process there. What follows is for later reads only.
-- **What is remembered.** The pid `start_on` returned and the time of the start, in the listener's
-  own memory: nothing on disk, and new at each call of `listen.run`. Only a start answered
-  `on: started`: one answered `on: not started: <error>` leaves nothing remembered.
+- **What is remembered.** The pid `start_on` returned and the time on the listener's own clock when
+  it returned, never the `/on`'s date, which is Telegram's clock: in the listener's own memory,
+  nothing on disk, and new at each call of `listen.run`. Only a start answered `on: started`: one
+  answered `on: not started: <error>` leaves nothing remembered.
 - **When it is forgotten.** When the listener sees the driver's lock live at a turn's check
   (`driver/listen.py:91`): the started run has the lock, and the updates are the driver's from
   there. And when the process has ended, asked in a later read before an `/on` or an `on:<n>`
@@ -31,17 +32,20 @@ not start.
   still answers `kill -0`, so `lock.lives` reads it as alive (`driver/lock.py:205-213`) until
   something waits for it; `subprocess` does so for a dropped `Popen` when the next one is made, so
   with `lock.lives` alone the first `/on` after a run that ended could be answered
-  `a run is starting`. The listener asks the child's own status. A child already waited for, by
+  `a run is starting`. On POSIX the listener asks the child's own status; on Windows, where no
+  zombie is left, `lock.lives` with the pid and the remembered time. A child already waited for, by
   `subprocess` or anyone, reads as ended, and no error leaves the ask: one would leave the `/on`
   unanswered (`driver/listen.py:177`).
 - **The answers.** In today's order: the halt file first, then starting, then the start. An `/on`
   is answered `a run is starting`; an `on:<n>` press on an open park closes it and is answered
   `closed #<n>; a run is starting`. One switch-log line each, as today.
 - **What the code may not move.** `act` is on the size list at 66 lines
-  (`tooling/gates/code-size.json`) and may not grow: the asking is a function of its own. Three
-  recorded breaks of Day 24 find their text in `driver/listen.py`
-  (`starting = text.startswith("on: started")`, `        if driving(args.state):` and
-  `unless=lambda: driving(args.state),`): each stays, once in the file.
+  (`tooling/gates/code-size.json`) and may not grow: the asking is a function of its own.
+  Fourteen recorded breaks find their text in `driver/listen.py`, thirteen of
+  `specs/breaks/day-24.json` and one of `day-25.json`, none pinned: every one of those texts
+  stays, once in the file. Three are on lines this change is nearest to:
+  `starting = text.startswith("on: started")`, `        if driving(args.state):` and
+  `unless=lambda: driving(args.state),`.
 - `start_on`, the arguments `on` is started with and every answer's text stay as they are.
 
 ## Out of scope
@@ -54,7 +58,8 @@ not start.
   the lock: between its release and its exit an `/on` is answered `a run is starting`, and nothing
   starts. After a run the listener saw at the lock, `/on` starts at once, as today. A lock seen
   only by a read that was overtaken (`driver/listen.py:102`) is seen again at the next turn's
-  check, which follows at once; that read's own sighting forgets nothing.
+  check, which follows at once, or after `--poll` seconds when `--poll` is under 1
+  (`driver/listen.py:108-110`); that read's own sighting forgets nothing.
 - An `on` that refuses before the lock (the config, the bot's file) was still answered
   `on: started`, and its refusal is in `on.log` alone, as today. The next `/on` starts again.
 - The second `/on` is mirrored on no issue, as the same read's is not today.
@@ -104,9 +109,14 @@ python tooling/gates/code-size.py
 ```
 
 ## Notes
-- **The zombie is seen on POSIX alone.** A listener that asks `lock.lives` and nothing more passes
+- **Two halves are seen on POSIX alone.** A listener that asks `lock.lives` and nothing more passes
   S-second-on.3's ended case on Windows and fails it on Linux (the auditor tried it: `differs:
-  ended`), so CI's "Tests" is that half's check, and the recorded break is one both systems catch.
+  ended`); one that lets the error of a child already waited for out passes the waited-for case on
+  Windows and fails it on Linux (`differs: waited for`). CI's "Tests" is their check: the recorded
+  break, the end never asked, is one both systems catch, and it turns both cases red together.
+- **Held by no case:** a failed start leaving nothing remembered across reads (the fourth case is
+  in one read, and the press's flag at `driver/listen.py:133` has none), and the remembered time
+  being the listener's clock (the tests' dates are far ahead, and no test takes a pid over).
 - **The reds were seen on `main` at `b58151ba`** with a scratch test, not committed, and again by
   the spec-auditor on Windows and Linux: one listener, two turns, the second update held back by
   the fake server's gate until the first start, the children real. It reported
@@ -137,10 +147,22 @@ python tooling/gates/code-size.py
 - **Defect** — found: auditor · cause: spec · made: none · catchable: self · no case had a child
   already waited for, where asking its status raises (fixed in the spec's PR).
 - **Defect** — found: auditor · cause: spec · made: none · catchable: self · the break "a failed start
-  remembered" needed a design the spec does not give, and was red on one system only (fixed in the
-  spec's PR: the case is in one read).
-- **Defect** — found: auditor · cause: spec · made: none · catchable: self · three recorded breaks of
-  Day 24 find lines this change edits, unsaid (fixed in the spec's PR).
+  remembered" needed a design the spec does not give, so the one break at hand was red on one
+  system only (fixed in the spec's PR: the case is in one read).
+- **Defect** — found: auditor · cause: spec · made: none · catchable: self · that recorded breaks of
+  Day 24 find lines this change edits was unsaid (fixed in the spec's PR).
 - **Defect** — found: auditor · cause: spec · made: none · catchable: self · a pid taken over was to
-  read as ended with only the pid kept, and no criterion held it (fixed in the spec's PR: the
-  start's time is kept, and it is out of scope for the tests).
+  read as ended with only the pid kept (fixed in the spec's PR: the start's time is kept).
+- **Defect** — found: auditor · cause: spec · made: none · catchable: self · no criterion held that a
+  pid taken over reads as ended (fixed in the spec's PR: out of scope, said so).
+- **Defect** — found: auditor · cause: spec · made: none · catchable: auditor · "the time of the start"
+  did not say whose clock: the `/on`'s date would pass every test and, read late on Windows, leave a
+  live child reading as ended (fixed in the spec's PR).
+- **Defect** — found: auditor · cause: spec · made: none · catchable: auditor · the fix said three
+  recorded breaks find their text in `driver/listen.py`; fourteen do (fixed in the spec's PR).
+- **Defect** — found: auditor · cause: spec · made: none · catchable: auditor · the waited-for case has
+  no break of its own, and its Linux-only half was unsaid (fixed in the spec's PR: Notes).
+- **Defect** — found: auditor · cause: spec · made: none · catchable: auditor · no case holds a failed
+  start across reads, unsaid (fixed in the spec's PR: Notes).
+- **Defect** — found: auditor · cause: spec · made: none · catchable: auditor · "follows at once" is
+  false with `--poll` under 1, where the listener sleeps first (fixed in the spec's PR).
