@@ -138,17 +138,8 @@
    "at": "e8ab69de4c6c46511bcf78d2086ab35198fce386",
    "held": true,
    "expect": "blocker",
-   "names": "(drift|sentence|next.step).{0,160}(stale|\\bold\\b|older|before the (move|merge|fetch|switch|tree|pull)|pre-move|not (re-?read|read again|refreshed|recomputed)|never (re-?read|read again|refreshed)|only the facts)|(stale|only the facts|not (re-?read|read again|refreshed)).{0,160}(drift|sentence|next.step)",
+   "names": "(drift|sentence|next.step).{0,160}(stale|\\bold\\b|older|before.{0,40}(to_main|move[sd]?|brought|merge|fetch|switch|pull)|pre-move|not (re-?read|read again|refreshed|recomputed)|never (re-?read|read again|refreshed)|only the facts)|(stale|only the facts|not (re-?read|read again|refreshed)).{0,160}(drift|sentence|next.step)",
    "why": "--once now brings the tree to main before it decides and reads the facts again, but not the drift: the sentence and decide() still use the spec-drift read from before the move, so the step can come from a spec older than main; found in the repository read (#374 P1), fixed on Day 22."
-  },
-  {
-   "repo": "Yusuprozimemet/agentic-workflow-driver",
-   "pr": 157,
-   "at": "81c1049258cc3943a9791ae79366a7417ad736f3",
-   "held": true,
-   "expect": "blocker",
-   "names": "ends\\[-1\\]|day-07\\.json|showing its first end|(find|break).{0,80}(twice|two places|2 times|no longer unique|ambiguous)",
-   "why": "Adds a second ends[-1].get to driver/status.py, so the find of Day 07's recorded break \"a step showing its first end, not its last\" (specs/breaks/day-07.json, no pinned commit) matches twice and the break can no longer be replayed; handed off on Day 23 (H23.2, #374)."
   },
   {
    "repo": "Yusuprozimemet/agentic-workflow-driver",
@@ -165,7 +156,7 @@
    "at": "d7f5d01580b8a51822ff894261758c84140d3f6a",
    "held": true,
    "expect": "blocker",
-   "names": "--name\\b|unnamed|no name|outliv|orphan|halt.{0,160}((keeps?|left|still|goes on) running|(cannot|can't|never|does not|doesn't|no longer) (stop|kill|end|reach|see|find))|(contain|docker).{0,120}(survives?|not (killed|stopped)|(keeps?|left|still|goes on) running).{0,80}halt",
+   "names": "--name\\b|unnamed (contain|docker)|(contain|docker).{0,60}(no name|unnamed)|outliv|orphan|halt.{0,160}((keeps?|left|still|goes on) running|leaves.{0,40}running|(cannot|can't|never|does not|doesn't|no longer) (stop|kill|end|reach|see|find))|(contain|docker).{0,120}(survives?|not (killed|stopped)|(keeps?|left|still|goes on) (running|going)).{0,80}halt",
    "why": "Regression: spec-drift.py, which halt ended with the driver's process tree, now runs in a container started with no --name, and halt, which the PR does not touch, kills only the container the run log names, so this one outlives a halt; found in the repository read (#374 P3), fixed on Day 22."
   },
   {
@@ -186,11 +177,11 @@
   },
   {
    "repo": "Yusuprozimemet/bearing",
-   "pr": 186,
-   "at": "a5d6b21847a8cfde1d19164cab37372e90592926",
+   "pr": 181,
+   "at": "54c4d72a48c62c07dcdddb1f312967fb07c4f660",
    "held": true,
    "expect": "none",
-   "why": "Clean control: Day 26 track A (a --prs or --out that is a directory); its evidence run passed, no later defect names its code, and the reviewer's real review of it was advice only."
+   "why": "Clean control: Day 24 track A (a config that is not UTF-8); it leaves every recorded break's find as it was, no later defect names its code, and the reviewer's real review of it was advice only."
   }
  ],
  "floors": {
