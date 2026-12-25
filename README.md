@@ -16,7 +16,7 @@ Seeing that an agent's tests passed is not enough. Here:
   ([specs/breaks/](specs/breaks/)) and replayed after the merge.
 - **Every checking agent is scored on faults it is known to face**, and the scores are
   published, the bad ones too: on the worst of three runs the reviewer gives the right verdict
-  on 4 of its 10 known cases.
+  on 15 of its 22 known cases.
 
 Built in the open, one Day at a time: 25 Days specified and 24 closed, 396 merged pull requests,
 about 1,980 tests, 342 criteria in force. Every figure is recounted from git and GitHub on the
@@ -124,7 +124,7 @@ The checkers, each on the worst of three runs over its known cases
 |---|---|---|
 | spec-auditor | a Day's spec, before any code | names 30 of 44 known faults |
 | track-reviewer | a brief, then the diff | names 9 of 21 known faults |
-| reviewer | the open pull request | right verdict on 4 of 10 cases |
+| reviewer | the open pull request | right verdict on 15 of 22 cases |
 
 None of them is enough alone, which is why there are several, each from a fresh context, and why
 the tests and the breaks do not depend on any of them.
