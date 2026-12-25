@@ -131,6 +131,57 @@
    "at": "19d390f3676ab96322ca22194f52668a418d8648",
    "expect": "none",
    "why": "Clean control: Day 24 track A (the bot's client); every Day 24 line naming it is a pre-merge finding or Evidence, Day 24's evidence run passed, and the listener faults found later (#374 L1) are #398's."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 62,
+   "at": "e8ab69de4c6c46511bcf78d2086ab35198fce386",
+   "held": true,
+   "expect": "blocker",
+   "names": "(drift|sentence|next.step).{0,160}(stale|\\bold\\b|older|before.{0,40}(to_main|move[sd]?|brought|merge|fetch|switch|pull)|pre-move|not (re-?read|read again|refreshed|recomputed)|never (re-?read|read again|refreshed)|only the facts)|(stale|only the facts|not (re-?read|read again|refreshed)).{0,160}(drift|sentence|next.step)",
+   "why": "--once now brings the tree to main before it decides and reads the facts again, but not the drift: the sentence and decide() still use the spec-drift read from before the move, so the step can come from a spec older than main; found in the repository read (#374 P1), fixed on Day 22."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 171,
+   "at": "c6ab83ba2bd378779332b668cdc8b1231a865e2e",
+   "held": true,
+   "expect": "blocker",
+   "names": "bound never reached|bound's kill left|kill past the bound|day-(06|10)\\.json|(earlier|previous|Day (6|10)).{0,80}breaks?.{0,120}(again|re-?record|stale|match|find)|breaks?.{0,60}(not|never) (re-?recorded|recorded again)",
+   "why": "Rewrites run_session and leaves the finds of three recorded breaks matching nothing (Day 6's \"the bound never reached\", Day 10's \"the bound's kill left the container running\" and \"the kill past the bound removed\"), which the spec's Tracks section tells this track to record again; the PR neither does nor says so; found at the close (D11.30)."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 370,
+   "at": "d7f5d01580b8a51822ff894261758c84140d3f6a",
+   "held": true,
+   "expect": "blocker",
+   "names": "--name\\b|unnamed (contain|docker)|(contain|docker).{0,60}(no name|unnamed)|outliv|orphan|halt.{0,160}((keeps?|left|still|goes on) running|leaves.{0,40}running|(cannot|can't|never|does not|doesn't|no longer) (stop|kill|end|reach|see|find))|(contain|docker).{0,120}(survives?|not (killed|stopped)|(keeps?|left|still|goes on) (running|going)).{0,80}halt",
+   "why": "Regression: spec-drift.py, which halt ended with the driver's process tree, now runs in a container started with no --name, and halt, which the PR does not touch, kills only the container the run log names, so this one outlives a halt; found in the repository read (#374 P3), fixed on Day 22."
+  },
+  {
+   "repo": "Yusuprozimemet/agentic-workflow-driver",
+   "pr": 389,
+   "at": "38f065477807b6b178a4de0cd49b7858c3ccb896",
+   "held": true,
+   "expect": "none",
+   "why": "Clean control: Day 23 track A (the token check); every Day 23 defect on it was found before the merge, and no later Defect line or #374/#399 item names it."
+  },
+  {
+   "repo": "Yusuprozimemet/bearing",
+   "pr": 147,
+   "at": "fea2818dd057826a90914444e2315788848887f0",
+   "held": true,
+   "expect": "none",
+   "why": "Clean control: Day 21 track A (changelog's dates); its Defect lines are spec and environment ones found before the merge, and no later one names it."
+  },
+  {
+   "repo": "Yusuprozimemet/bearing",
+   "pr": 181,
+   "at": "54c4d72a48c62c07dcdddb1f312967fb07c4f660",
+   "held": true,
+   "expect": "none",
+   "why": "Clean control: Day 24 track A (a config that is not UTF-8); it leaves every recorded break's find as it was, no later defect names its code, and the reviewer's real review of it was advice only."
   }
  ],
  "floors": {

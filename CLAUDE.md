@@ -24,8 +24,9 @@ Every rule below is one of these applied. Where no rule speaks, act on them.
    track's code was written, for nothing (D09.26, D10.12, D10.13, D11.19); hand-run breaks
    half-applied or never started the build. The checking agents are held to it too: an agent with
    cases has a count (`agent-cases.py`), and on the worst of three runs the merge reviewer gives
-   the right verdict on 12 of its 16 cases and names 7 of 12 known faults, the spec-auditor names 30
-   of 44 and the track-reviewer 9 of 21. A check that has not been measured is a hope.
+   the right verdict on 12 of the 16 cases it was last counted on and names 7 of 12 known
+   faults, the spec-auditor names 30 of 44 and the track-reviewer 9 of 21. A check that has not
+   been measured is a hope.
 2. **The writer is not the only checker.** The session that writes a spec or a brief has read
    past its own errors more than once, so a fresh context reads it: the spec-auditor the spec and
    its fixes (D10.12, D12.25), the track-reviewer the brief and the diff (D09.22, D09.23, D11.24,
