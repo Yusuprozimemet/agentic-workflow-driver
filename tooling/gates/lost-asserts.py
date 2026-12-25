@@ -6,14 +6,16 @@ matching TEST_FILE, fixed here and not read from the project file: the way to re
 purpose takes the `test_count` rule out first, and this warning must still speak then. Each
 outermost function of a changed test file, where the branch left the base, is compared with the
 head: a function gone from its file is looked for among the head's new functions, by its qualified
-name, then its last name, then its body, so a move or a rename passes. A test not found is named
+name, then its last name, then its body, so a move or a rename passes; a test only as a test,
+since one renamed `skip_test_x` never runs. A test not found is named
 removed; any function with fewer asserts, found or not, is named with its counts. An assert is an
-`assert`, a call of `assert*`, `fail` or `raises`, or a call of a helper that holds one of those:
-a function that is no test, in any compared file. One line a file, an annotation on GitHub.
+`assert`, a call of `assert*`, `fail` or `raises`, or a bare, `self.` or `cls.` call of a
+helper that holds one of those: a function that is no test, in any compared file. One line a file, an annotation on GitHub.
 
-What it does not see: an assert made weaker but still there, a test skipped, a call to an
-asserting helper that no compared file defines, a test deleted while a test of the same last name
-or the same body is added in any test file. Asserts moved into a helper are reported though
+What it does not see: an assert made weaker but still there, a test skipped, or hidden by a second
+one of its name in its class, a call to a helper that asserts only through another or that no
+compared file defines, a test deleted while a test of the same last name or the same body is added
+in any test file. Asserts moved into a helper are reported though
 nothing was lost.
 
     python tooling/gates/lost-asserts.py <base> <head>
@@ -88,6 +90,18 @@ def direct(node):
     return isinstance(node, ast.Assert) or bool(name and (name.startswith("assert") or name in ("fail", "raises")))
 
 
+def helped(node, helpers):
+    """Whether a node calls a helper: by its bare name or on self or cls, so `json.load` is not a helper `load`."""
+    if called(node) not in helpers:
+        return False
+    on = node.func.value if isinstance(node.func, ast.Attribute) else None
+    return on is None or isinstance(on, ast.Name) and on.id in ("self", "cls")
+
+
+def is_test(name):
+    return name.rsplit(".", 1)[-1].startswith("test")
+
+
 def nodes(fn):
     # Decorators are not part of the body.
     return [n for stmt in fn.body for n in ast.walk(stmt)]
@@ -98,7 +112,7 @@ def functions(tree, helpers):
     found = {}
     for name, fn in outermost(tree):
         inside = nodes(fn)
-        count = sum(direct(n) or called(n) in helpers for n in inside)
+        count = sum(direct(n) or helped(n, helpers) for n in inside)
         found[name] = (count, ast.dump(ast.Module(body=fn.body, type_ignores=[])))
     return found
 
@@ -127,7 +141,7 @@ def losses(fork, head):
     # A helper is the last name of a function that is no test and asserts by itself, on either side.
     helpers = {name.rsplit(".", 1)[-1] for _, _, *trees in files for tree in trees if tree
                for name, fn in outermost(tree)
-               if not name.rsplit(".", 1)[-1].startswith("test") and any(direct(n) for n in nodes(fn))}
+               if not is_test(name) and any(direct(n) for n in nodes(fn))}
     found, pending, fresh = {}, [], []
     for old, new, before, after in files:
         was = functions(before, helpers) if before else {}
@@ -145,7 +159,8 @@ def losses(fork, head):
     for key in keys:
         left = []
         for old, name, count, body, order in pending:
-            match = next((f for f in fresh if key(f[1], f[3]) == key(name, body)), None)
+            match = next((f for f in fresh if key(f[1], f[3]) == key(name, body)
+                          and (is_test(f[1]) or not is_test(name))), None)
             if match is None:
                 left.append((old, name, count, body, order))
                 continue
@@ -154,7 +169,7 @@ def losses(fork, head):
                 found.setdefault(old, []).append((order, f"{name} had {plural(count)}, now {match[2]}"))
         pending = left
     for old, name, count, body, order in pending:
-        if name.rsplit(".", 1)[-1].startswith("test"):
+        if is_test(name):
             found.setdefault(old, []).append((order, f"{name} removed" + (f" ({plural(count)})" if count else "")))
         elif count:
             found.setdefault(old, []).append((order, f"{name} removed ({plural(count)})"))
