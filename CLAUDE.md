@@ -94,8 +94,9 @@ correction after Phase 2").
 3. **A closing PR:** `day-NN/close-the-day`. Tick each criterion with its evidence, add Notes
    to the spec, update the lab notebook, paste what `close-views.py` prints, commit the break
    manifest, and at a phase's last close relabel the phase's defects blind: the commands are in
-   [The close, step by step](docs/procedure.md#the-close-step-by-step). Rehearse the replay
-   before opening it (`close-evidence.py --rehearse`); after it merges, run `evidence.py` on
+   [The close, step by step](docs/procedure.md#the-close-step-by-step). Before opening
+   it, `pre-push.py` reads its `broken:` lines as text (`close-evidence.py --rehearse` with
+   `--text-only`), and CI rehearses the replay on the pull request; after it merges, run `evidence.py` on
    fresh `main` and keep missing, stale and failed evidence apart, resolving each before
    advancing.
 4. **After opening any PR, stop and wait for the maintainer to say "merged".** Do not start the
@@ -235,8 +236,16 @@ close and an area PR alike. Run the test files the change touches
 `python -m unittest dashboard.tests.<file>`, the page's as
 `python dashboard/tests/test_dashboard_page.py`), then
 `python tooling/gates/pre-push.py --skip-tests --title "<PR title>" --body <body file>` on the
-committed branch: one line per PR check with a local command, exit 1 on any failure, its "Tests"
-line and the scripts' own tests a `skip`, every other check still run. A PR that changes no code and no test (a spec
+committed branch: one line per PR check with a local command, exit 1 on any failure. With the flag,
+every check that runs the project's tests is a `skip` left to CI: "Tests", the scripts' own
+tests, "Track tests seen red" and "A closed day's evidence replays" (on #448 the last two took
+3 min 11 s and 8 min 53 s of its 13 min 7 s here, against 51 s and 1 min 31 s in CI); a replay
+that fails then costs one CI round. Two lines of its own run first, whatever the change touches:
+"Break lines read as text", a closing branch's `broken:` lines against the break manifest with
+nothing replayed (on #448 seven lines that were a fault of the text alone were reported 8 minutes
+into the run), and "Rule tests on the driver's source", the four tests that read the driver's
+code for a command it may not hold (under a second; on #448 CI was the first to run one, a
+second round). Every other check still runs. A PR that changes no code and no test (a spec
 change, a documents PR, most closes) has no related tests: say so in the PR. The whole of `driver/tests/` and `dashboard/tests/`
 runs in CI on every PR (`tests.yml`, the driver's files in four jobs at once, about 4 minutes
 from #435), and nothing merges before its "Tests" check is green. On this machine the same run
