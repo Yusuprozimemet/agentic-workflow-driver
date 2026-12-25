@@ -25,7 +25,7 @@ from driver.tests.fake_telegram import press, update
 from driver.tests.test_on import OnCase
 from driver.tests.test_review_loop import same
 from driver.tests.test_telegram_steer import named
-from driver.tests.test_telegram_stop import CHAT, gh_log, sent
+from driver.tests.test_telegram_stop import CHAT, gets, gh_log, sent
 
 FUTURE = listen_case.FUTURE
 STARTING = "a run is starting"
@@ -161,10 +161,11 @@ class SecondOnTest(OnCase, unittest.TestCase):
         fake = self.case(
             "next_read_after_press",
             [press(1, CHAT, "on:43"), update(2, CHAT, "/on", FUTURE)],
-            gates={2: lambda: self.starts},
+            # The press from the second read, as the first is the queue; the /on in the read after.
+            gates={1: lambda: gets(fake) > 1, 2: lambda: self.starts},
             issues=listen_case.PARKS,
         )
-        code = self.listen(listen, turns=2)
+        code = self.listen(listen, turns=3)
         same(
             self,
             self.found(fake, code),

@@ -138,6 +138,10 @@ def locked(args, home, project, read_facts, config, body):
         # The lock's stamp is whole UTC seconds, as Telegram's date, and both --once and on write it.
         held = lock.read(args.state)
         args.started = int(lock.stamp_time(held[1]).timestamp()) if held else None
+        if held and getattr(args, "telegram_on", None) is not None:
+            # Started by the listener, which acknowledged every update up to the one that started
+            # this run: what this run reads was sent after it, whatever its date.
+            args.started = 0
         old = lock.took_over(args.state)
         if old is not None:
             print(f"lock: taken over from pid {old}, which is gone", flush=True)
