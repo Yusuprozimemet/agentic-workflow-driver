@@ -78,6 +78,7 @@ Tick each box in the code's PR once its evidence is in the PR body; under a box 
       (`driver/tests/test_second_on.py`).
       Red today: `start_on` is called twice and both answers are `on: started`.
       Its break: the started `on` forgotten at the end of each read → two calls.
+      broken: the started on forgotten at the end of each read → AssertionError: differs: answers, calls, log
       Plan: N50 "`/on`"
 - [x] S-second-on.2 **new** — The same, with a press `on:43` on an open park in the second read:
       the park is closed, `start_on` is called once, and the press is answered
@@ -85,6 +86,8 @@ Tick each box in the code's PR once its evidence is in the PR body; under a box 
       Test: `SecondOnTest.test_a_press_in_the_next_read_starts_nothing`.
       Red today: two calls, and the press is answered `closed #43; on: started (pid <p>); …`.
       Its break: the press asks only the read's own flag → two calls.
+      broken: the press asks only the read's own flag → AssertionError: differs: answers, calls, log
+      broken: a press's start not remembered → AssertionError: differs: answers, calls, log
       Plan: N50 "the park's answers as buttons"
 - [x] S-second-on.3 **hold** — `on` is started again, `start_on` called twice, in four cases, each
       compared under its name. **Ended:** an `/on` in the next read after the first child ended and
@@ -99,6 +102,9 @@ Tick each box in the code's PR once its evidence is in the PR body; under a box 
       Its breaks: the child's end never asked → one call in the first two cases; the lock's
       sighting not kept → one call in the third; the read's flag set whatever the start answered →
       `a run is starting` in the fourth.
+      broken: the child's end never asked → AssertionError: differs: ended, waited for
+      broken: the lock's sighting not kept → AssertionError: differs: the lock
+      broken: the read's flag set whatever the start answered → AssertionError: differs: not started
       Plan: N50 "`/on`"
 
 ## Verify
@@ -184,3 +190,5 @@ python tooling/gates/code-size.py
 - **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · the
   PR's draft said the phone never names a run that did not start; an `on` that refuses before the
   lock is still answered `on: started`.
+- **Defect** — found: self · cause: implementation · made: none · catchable: self · the criteria were
+  ticked with no `broken:` line under them; `pre-push.py`'s rehearsal of the replay refused it.
