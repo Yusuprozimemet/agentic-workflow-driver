@@ -107,6 +107,10 @@ owns a `new` criterion and passes the rest.
   skips `LostTestsTest.test_a_deleted_test_is_refused`; the second, once the first has merged,
   removes the tests, puts the rule back and takes the skip off. Between the two merges no pull
   request has its tests counted (`specs/changes/checks-that-refuse.md`, Notes, "The way through").
+- The same check warns, and never fails, when a pull request removes a test or an assert from a
+  test file already on `main`, though the count holds (`tooling/gates/lost-asserts.py`): `pre-push.py`
+  prints its `WARN` lines and GitHub shows them on the pull request. The PR says why each was
+  removed, under "Where to look".
 - Run `pre-push.py` in the background (`run_in_background`, its output to a file in the
   scratchpad), then print the file's last lines; never a full-suite command in the foreground.
   Start it as `python -u tooling/gates/pre-push.py ...`: without `-u`, Python holds its output until
