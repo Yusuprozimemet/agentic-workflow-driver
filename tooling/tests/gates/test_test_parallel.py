@@ -24,6 +24,8 @@ FLAKY = ("import pathlib, unittest\n\nN = pathlib.Path(__file__).with_name('runs
          "class T(unittest.TestCase):\n    def test_it(self):\n"
          "        n = int(N.read_text()) + 1 if N.exists() else 1\n        N.write_text(str(n))\n"
          "        self.assertNotEqual(n, 2, 'the second run')\n")
+# With --shard, a file's name and seconds as it ends. The names are compared, never the text: its seconds change.
+NAMED = r"(?m)^(test_\w+\.py) \d+\.\ds$"
 
 
 def load():
@@ -120,6 +122,76 @@ class TestParallelTest(unittest.TestCase):
         except SystemExit as e:
             self.fail(f"--of is not an option: exit {e.code}")
         self.assertEqual(code, 2, "a file the run does not hold was not refused")
+
+    def test_the_shards_together_hold_every_file_once(self):
+        names = [f"test_{c}.py" for c in "jdahbfcige"]
+        for n in range(1, 13):
+            shards = [self.script.shard(names, i, n) for i in range(1, n + 1)]
+            # The letters, not the names: a list this long is shortened in the failure's report.
+            self.assertEqual("".join(sorted(f[5] for s in shards for f in s)), "abcdefghij", f"shards of {n}")
+            sizes = [len(s) for s in shards]
+            self.assertLessEqual(max(sizes) - min(sizes), 1, f"shards of {n}: {sizes}")
+        self.assertEqual(self.script.shard(names, 1, 4), ["test_a.py", "test_e.py", "test_i.py"])
+
+    def test_a_shard_runs_its_files_only_and_says_how_many(self):
+        for name in ("test_a.py", "test_c.py", "test_d.py"):
+            self.write(name, PASSES)
+        self.write("test_b.py", FAILS)
+        try:
+            code, out = self.main("--shard", "1/2", "-j", "1")
+        except SystemExit as e:
+            self.fail(f"--shard is not an option: exit {e.code}")
+        self.assertEqual(code, 0)
+        self.assertIn("shard 1/2: 2 of 4 files", out)
+        self.assertIn("Ran 2 tests", out)
+        self.assertEqual(sorted(re.findall(NAMED, out)), ["test_a.py", "test_c.py"])
+        self.assertNotIn("test_b.py", out)
+        # Without --shard, each file's line is not printed.
+        _, plain = self.main("-j", "1")
+        self.assertEqual(re.findall(NAMED, plain), [])
+        self.assertEqual([line for line in plain.splitlines() if line.startswith("shard ")], [])
+        code, out = self.main("--shard", "2/2", "-j", "1")
+        self.assertEqual(code, 1)
+        self.assertIn("shard 2/2: 2 of 4 files", out)
+        self.assertIn("Ran 2 tests", out)
+        self.assertIn("FAILED (1: test_b.py)", out)
+
+    def test_a_shard_outside_one_to_n_is_refused(self):
+        self.write("test_a.py", PASSES)
+        for value in ("0/4", "5/4", "4", "a/b", "1/0", ""):
+            with self.subTest(value):
+                err = io.StringIO()
+                try:
+                    with contextlib.redirect_stderr(err):
+                        code, out = self.main("--shard", value)
+                except SystemExit as e:
+                    self.fail(f"--shard is not an option: exit {e.code}")
+                self.assertEqual(code, 2)
+                self.assertIn("--shard wants I/N", err.getvalue())
+                self.assertNotIn("Ran ", out)
+
+    def test_a_file_that_runs_alone_is_named_as_it_ends_too(self):
+        # test_once_halt.py runs after the others, last in its shard, where a time limit would cut.
+        self.write("test_a.py", PASSES)
+        self.write("test_b.py", PASSES)
+        try:
+            with mock.patch.object(self.script, "SOLO", {"test_b.py"}):
+                code, out = self.main("--shard", "1/1", "-j", "1")
+        except SystemExit as e:
+            self.fail(f"--shard is not an option: exit {e.code}")
+        self.assertEqual(code, 0)
+        self.assertEqual(sorted(re.findall(NAMED, out)), ["test_a.py", "test_b.py"])
+
+    def test_a_shard_that_holds_no_file_fails(self):
+        # A shard that ran nothing must not be green.
+        self.write("test_a.py", PASSES)
+        self.write("test_b.py", PASSES)
+        try:
+            code, out = self.main("--shard", "3/3")
+        except SystemExit as e:
+            self.fail(f"--shard is not an option: exit {e.code}")
+        self.assertEqual(code, 2)
+        self.assertNotIn("Ran ", out)
 
 
 if __name__ == "__main__":

@@ -104,7 +104,6 @@
     "tooling/close/evidence.py::check_spec": 155,
     "tooling/close/evidence.py::main": 63,
     "tooling/counts/driver-runs.py::count": 66,
-    "tooling/gates/test-parallel.py::main": 62,
     "tooling/start/behaviour-index.py::collect": 61,
     "tooling/tests/close/test_phase_table.py::PhaseTableTest.test_rows_per_phase_and_per_day": 96,
     "tooling/tests/gates/test_case_count.py::RunTest.test_a_brief_whose_cases_file_goes_with_the_edit_is_refused": 61,

@@ -208,6 +208,7 @@ This repository is itself run by hand, one day spec at a time, as the kit descri
 - Kit commits the driver's contract test has passed on: `393dda6` (Day 1, #3).
 
 Run the tests with `python tooling/gates/test-parallel.py`, one test file per process (they need
-`numpy`: `python -m pip install -r requirements.txt`); CI runs the same tests serially with
-`python -m unittest discover -s driver/tests -t .` and `-s dashboard/tests -t .`. The style check is
+`numpy`: `python -m pip install -r requirements.txt`); CI runs the driver's tests with the same runner, a quarter
+of the files in each of four jobs at once (`-j 1 --shard I/4`), and the dashboard's tests
+(`python -m unittest discover -s dashboard/tests -t .`) in a job of its own. The style check is
 `ruff check . && ruff format --check .`.

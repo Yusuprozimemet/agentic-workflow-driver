@@ -16,6 +16,9 @@ pp = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(pp)
 # A job that runs nothing of its own: it sums up the jobs it needs, or decides whether they run.
 NOT_A_CHECK = {"Dashboard metric tests gate"}
+# The jobs the required "Tests" check sums up: the "Tests" and "Style check" lines of
+# tooling/gates/pre-push.py run what they run.
+PARTS_OF_TESTS = {"Driver tests, shard ${{ matrix.shard }}", "Dashboard tests and style"}
 
 
 def workflows():
@@ -119,7 +122,7 @@ class PrePushTest(unittest.TestCase):
         # A check added to CI and not to pre-push.py is the one a first push meets (#212 S23, #213 B12).
         local = {name.strip('"') for name in self.names()}
         missing = [f"{flow}: {job['name']}" for flow, on, jobs in workflows() if "pull_request" in on
-                   for job in jobs.values() if job.get("name") and job["name"] not in NOT_A_CHECK | local]
+                   for job in jobs.values() if job.get("name") and job["name"] not in NOT_A_CHECK | PARTS_OF_TESTS | local]
         self.assertFalse(missing, "CI checks with no line in pre-push.py")
 
     # A check only pre-push.py runs binds only those who run it (#374 G12).
@@ -180,12 +183,57 @@ class PrePushTest(unittest.TestCase):
             for key, job in jobs.items():
                 self.assertIsInstance(job.get("timeout-minutes"), int, f"{flow}: job {key} has no timeout-minutes")
 
-    def test_the_full_test_run_has_a_time_budget(self):
-        # #374 Z7: past 12 minutes the serial run has outgrown its budget; the job's own limit is 30.
-        steps = [step for flow, _, jobs in workflows() if flow == "tests.yml" for job in jobs.values()
-                 for step in job.get("steps", []) if "-s driver/tests" in step.get("run", "")]
-        self.assertEqual(len(steps), 1, "tests.yml has not one step that runs driver/tests")
-        self.assertEqual(steps[0].get("timeout-minutes"), 12, "the driver's tests have no 12-minute budget")
+    def shard_job(self):
+        """The one job of tests.yml that runs the driver's tests in shards, and that step's run text."""
+        found = [(job, step["run"]) for flow, _, jobs in workflows() if flow == "tests.yml" for job in jobs.values()
+                 for step in job.get("steps", []) if "test-parallel.py" in step.get("run", "")]
+        self.assertEqual(len(found), 1, "tests.yml has not one job that runs the driver's tests in shards")
+        return found[0]
+
+    def test_each_shard_of_the_drivers_tests_has_a_time_budget(self):
+        # #374 Z7: past 5 minutes a shard has outgrown its budget.
+        job, _ = self.shard_job()
+        self.assertEqual(job.get("timeout-minutes"), 5, "a shard of the driver's tests has no 5-minute budget")
+        serial = [step for flow, _, jobs in workflows() if flow == "tests.yml" for job in jobs.values()
+                  for step in job.get("steps", []) if "-s driver/tests" in step.get("run", "")]
+        self.assertFalse(serial, "tests.yml still runs the driver's tests one after another")
+
+    def test_the_matrix_lists_every_shard_the_command_names(self):
+        job, run = self.shard_job()
+        shards = re.search(r"--shard \$\{\{ matrix\.shard \}\}/(\d+)", run)
+        self.assertIsNotNone(shards, "the shard job's command has no --shard ${{ matrix.shard }}/N")
+        n = int(shards.group(1))
+        matrix = (job.get("strategy") or {}).get("matrix") or {}
+        self.assertEqual(matrix.get("shard"), list(range(1, n + 1)),
+                         "the matrix does not list shards 1 to N: a shard no job runs loses its tests")
+        self.assertRegex(run, r"-j 1(\s|$)", "a shard runs its files at once: tests that fail under load will")
+        self.assertIs((job.get("strategy") or {}).get("fail-fast"), False,
+                      "a failed shard cancels the others, and their failures are not shown")
+
+    def test_the_dashboards_tests_and_the_style_check_still_run(self):
+        # A hold: the Tests job waits for whatever jobs there are, so a job that lost its step is not missed by it.
+        runs = [step.get("run", "") for flow, _, jobs in workflows() if flow == "tests.yml" for job in jobs.values()
+                for step in job.get("steps", [])]
+        self.assertTrue([r for r in runs if "-s dashboard/tests" in r], "tests.yml no longer runs the dashboard's tests")
+        self.assertTrue([r for r in runs if "ruff check" in r], "tests.yml no longer runs the style check")
+
+    def test_the_tests_check_sums_up_every_job_and_runs_when_one_failed(self):
+        [jobs] = [jobs for flow, _, jobs in workflows() if flow == "tests.yml"]
+        named = [key for key, job in jobs.items() if job.get("name") == "Tests"]
+        self.assertEqual(len(named), 1, "jobs of tests.yml named Tests")
+        job = jobs[named[0]]
+        self.assertEqual(job.get("if"), "always()",
+                         "the Tests job is skipped, which counts as passed, when a job before it fails")
+        self.assertEqual(sorted(job.get("needs") or []), sorted(k for k in jobs if k != named[0]),
+                         "the Tests job does not wait for every other job of tests.yml")
+        [step] = job.get("steps") or [{}]
+        self.assertEqual((step.get("env") or {}).get("RESULTS"), "${{ join(needs.*.result, ' ') }}",
+                         "the Tests job does not read the result of every job it waits for")
+        run = step.get("run", "")
+        self.assertIn('[ -n "$RESULTS" ] || exit 1', run, "the Tests job passes when it read no result at all")
+        # The script's one passing case is `success`: a failed, cancelled or skipped job fails the check.
+        self.assertEqual(re.findall(r"(\S+)\) ;;", run), ["success"], "the Tests job lets a job that did not succeed pass")
+        self.assertIn("*) exit 1 ;;", run, "the Tests job does not fail on a job that did not succeed")
 
     def test_the_settings_are_checked_on_a_schedule(self):
         # #211 N2: a setting that drifts from the documents fails where it is seen.
