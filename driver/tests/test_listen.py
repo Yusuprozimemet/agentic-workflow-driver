@@ -276,8 +276,11 @@ class ListenTest(OnCase, unittest.TestCase):
         found["left to the driver"] = ([c[0] for c in commands], buttons, reason)
         found["lock after the read"] = os.path.exists(lock.path(self.state))
 
+        before = gets(fake)
         fake.updates.append(press(6, CHAT, "on:41"))
-        self.listen(listen)
+        # Served from the run's second read: its first is the queue.
+        fake.gates[6] = lambda: gets(fake) > before + 1
+        self.listen(listen, turns=2)
         commands, buttons, reason = telegram.read_all(self.state, self.conf, None)
         found["press"] = (len(self.starts), commands, buttons, reason)
         same(
@@ -333,9 +336,11 @@ class ListenTest(OnCase, unittest.TestCase):
         fake = self.case(
             "buttons",
             [press(1, CHAT, "close:41"), press(2, CHAT, "on:43"), press(3, CHAT, "on:42")],
+            # Served from the second read: the first is the queue.
+            {i: lambda: gets(fake) > 1 for i in (1, 2, 3)},
             issues=PARKS,
         )
-        code = self.listen(listen)
+        code = self.listen(listen, turns=2)
         names = {
             "closed #41": "closed 41",
             f"closed #43; on: started (pid {PID}); its output in {self.log()}": "closed 43, on",

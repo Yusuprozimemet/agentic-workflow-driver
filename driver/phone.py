@@ -20,7 +20,8 @@ def bot_stop(args, project, number, *, record=None):
     # The date of the first /stop the maintainer's bot holds, or None. Without a bot, or without the
     # run's start, nothing is read. A failed read is skipped, as a failed read of the issues is: the
     # next poll reads again. Commands and presses come in update_id order, each answered as it comes:
-    # a command sent before the run started is answered that it was dropped and does nothing more,
+    # a command sent before the run started is answered that it was dropped and does nothing more
+    # (a run the listener started has a start of 0: every command it reads is its own),
     # and what follows the /stop is dropped unanswered, its offset already written. Another chat's
     # command never reaches here. Nothing an answer, a mirror or a close does raises into the poll.
     conf = getattr(args, "telegram", None)

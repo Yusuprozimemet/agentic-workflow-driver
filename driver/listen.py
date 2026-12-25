@@ -3,11 +3,14 @@ the phone starts `on`. One reader at a time: while the driver's lock names a liv
 listener reads nothing, and a read the lock overtook keeps nothing and leaves the offset, so the
 updates are the driver's. Every update read is acknowledged before any is acted on, so a driver the
 listener starts never reads the same ones (D24.5). A command sent before the listener started is
-dropped unanswered; a press has no date and is always acted on (D24.13). An /on or a press of
-`close and on` in a later read than a start is answered `a run is starting` until the started `on`
-has ended or its lock has been seen live. `on` is started detached, its output appended to
-<state>/on.log: a session of its own on POSIX, a process group of its own with no console on
-Windows, without DETACHED_PROCESS, which gives each git and gh child a console of its own (D24.24).
+dropped unanswered. A press has no date and is acted on (D24.13), except a press of `close and on`
+in the listener's first answered read, asked with no long poll: that read is what waited from before
+the start, and the press is dropped unanswered, unless the driver's lock was seen live before it. An
+/on or a press of `close and on` in a later read than a start is answered `a run is starting` until
+the started `on` has ended or its lock has been seen live. `on` is started detached, its output
+appended to <state>/on.log: a session of its own on POSIX, a process group of its own with no
+console on Windows, without DETACHED_PROCESS, which gives each git and gh child a console of its own
+(D24.24).
 Two listeners cannot both run: each takes <state>/listen.lock as the driver takes its lock."""
 
 import contextlib
@@ -82,6 +85,12 @@ def driving(state):
     return held is not None and lock.lives(*held)
 
 
+def unqueued(items):
+    # The queue's items without its `on` presses: each waited from before the listener started, so
+    # it starts nothing and closes nothing; the read acknowledged it, and it is not answered.
+    return [(kind, item) for kind, item in items if not (kind == "button" and item[0] == "on")]
+
+
 def listen(args, home, project, config, conf, turns):
     since = int(time.time())
     stamp = time.strftime(STAMP, time.gmtime(since))
@@ -89,16 +98,21 @@ def listen(args, home, project, config, conf, turns):
     turn = 0
     # The `on` this listener started last and has not seen over: [pid, started] or [].
     last = []
+    # Whether the next answered read is the queue: what waited at Telegram from before this start.
+    # Not once a driver was seen, whose run may end at a park the maintainer then presses.
+    queued = True
     while turns is None or turn < turns:
         turn += 1
         if driving(args.state):
             # The started run has the lock: the updates are the driver's from here.
+            queued = False
             last.clear()
             time.sleep(args.poll)
             continue
         # read_each keeps update order, so that a press after a /stop sees the halt. Its since is
-        # None: an old command is dropped here, by its date. getUpdates' timeout is an integer.
-        timeout = int(min(args.poll, LONGEST))
+        # None: an old command is dropped here, by its date. getUpdates' timeout is an integer; the
+        # queue is read with none, so that a press made while the listener waits is not in it.
+        timeout = 0 if queued else int(min(args.poll, LONGEST))
         items, reason = telegram.read_each(
             args.state,
             conf,
@@ -110,7 +124,11 @@ def listen(args, home, project, config, conf, turns):
             print(f"listen: {reason}", flush=True)
             time.sleep(args.poll)
             continue
-        if not items and timeout == 0:
+        if queued:
+            # A failed read above leaves the next one the queue.
+            items = unqueued(items)
+            queued = False
+        elif not items and timeout == 0:
             # A --poll under 1 s is no long poll: Telegram answers at once, so wait here instead.
             time.sleep(args.poll)
         act(args, home, project, config, conf, since, items, last)
