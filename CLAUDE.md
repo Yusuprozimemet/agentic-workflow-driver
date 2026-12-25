@@ -219,28 +219,35 @@ before any code, and the maintainer stopped it; built light the same day it merg
 
 - **No brief and no implementer.** The main session writes the code and the tests itself:
   no brief file, no `brief-check.py`, no track-reviewer read of a brief.
-- **Related tests locally, the full suite in CI.** Run the test files the change touches
-  (`python tooling/gates/test-parallel.py "<glob>"` under `driver/tests/`, a changed test file there with
-  `--repeat 5`; a test file under `tooling/` by its path), then `pre-push.py --skip-tests`, which
-  still runs every other check. The whole of `driver/tests/` and `dashboard/tests/` runs in CI on every PR (`tests.yml`), and
-  nothing merges before it is green. What that run catches and the related tests did not is a
-  Defect line, `found: CI`: the count says what the rule costs.
+- **Related tests locally, the full suite in CI.** The light path's rule first, and every PR's
+  from 25 Dec 2026: it is in [Before pushing](#before-pushing).
 - **What stays.** The gates before planning, a seen-red test and a `broken:` line when the PR
   has a check, the diff limit or its `Oversized:` line, and one read of the diff by the
   track-reviewer before the breaks (principle 2: on #327 it found 6 things).
 
 ## Before pushing
 
-Run `python tooling/gates/pre-push.py --title "<PR title>" --body <body file>` on the committed branch:
-one line per PR check with a local command, exit 1 on any failure. Its "Style check" is the
-check-only `ruff check . && ruff format --check .`, and its "Tests" is the track's one full run of
-`driver/tests/` and `dashboard/tests/` (while working, run only the files the change touches): read the "Ran N tests" on its
-`ok` line, and that N is the count the change should give. Run it in the background
+**No PR takes a full local test run** (the maintainer, 25 Dec 2026): a track, a spec change, a
+close and an area PR alike. Run the test files the change touches
+(`python tooling/gates/test-parallel.py "<glob>"` under `driver/tests/`, a changed test file there with
+`--repeat 5`; a test file under `tooling/` by its path, one of `dashboard/tests/` as
+`python -m unittest dashboard.tests.<file>`, the page's as
+`python dashboard/tests/test_dashboard_page.py`), then
+`python tooling/gates/pre-push.py --skip-tests --title "<PR title>" --body <body file>` on the
+committed branch: one line per PR check with a local command, exit 1 on any failure, its "Tests"
+line a `skip`, every other check still run. A PR that changes no code and no test (a spec
+change, a documents PR, most closes) has no related tests: say so in the PR. The whole of `driver/tests/` and `dashboard/tests/`
+runs in CI on every PR (`tests.yml`, the driver's files in four jobs at once, about 4 minutes
+from #435), and nothing merges before its "Tests" check is green. On this machine the same run
+took 19 and 20 minutes of `pre-push.py`'s 27 and 32 (#435, #434), about three times a pull
+request. What CI's run catches and the related tests did not is a Defect line, `found: CI`: the
+count says what the rule costs. The count of tests a change should give is counted from the
+diff, or read from CI's "Ran N tests" lines, one a job. `pre-push.py`'s "Style check" is the
+check-only `ruff check . && ruff format --check .`. Run `pre-push.py` in the background
 (`run_in_background`, as `python -u` so each line reaches its output file as its check ends,
-then print the file's tail), never in the foreground: a
-full run takes about 7 minutes and the shell stops at 10. A rerun after only the title or the
-body changed takes `--skip-tests`; after a code change, the full run again
-([a light area PR](#a-light-area-pr) aside: its full run is CI's). Break each check once with
+then print the file's tail), never in the foreground: without the tests it takes about a
+minute on a documents change and about 8 when the branch changes a script, the dashboard's code,
+a workflow or an agent's brief, since the scripts' own tests then run (#435). Break each check once with
 `tooling/breaks/break.py` and copy the `broken:` line and `manifest:` it prints into the PR's raw body.
 The diff stays under 400 changed lines, or carries an `Oversized:` line. What each step is for,
 and the traps in each, are in [Before pushing](docs/procedure.md#before-pushing) and

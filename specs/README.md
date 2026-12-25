@@ -57,9 +57,10 @@ context, and checks each claim of the PR against the diff; what it catches is
 `found: track-reviewer`, and `found: review` stays the main session's own reading after it:
 
 - [ ] **Timing (10; D10.18, D11.29, D12.35, D12.39).** Does a new or touched test depend on a poll,
-      a sleep, an exit code read too early or a wall-clock bound? It passes 10 of 10 under
-      `test-parallel.py --repeat 10` in a full run. `pre-push.py` runs each changed test file 5
-      times inside the whole run (`--repeat 5 --of <files>`); 10 is still the review's own run.
+      a sleep, an exit code read too early or a wall-clock bound? It passes 5 of 5 under
+      `test-parallel.py --repeat 5 <file>`, the file alone: from 25 Dec 2026 no PR takes a full
+      local run ([`CLAUDE.md`](../CLAUDE.md#before-pushing)), so the whole suite is no longer the
+      load, and a test that fails only under load is not met before the merge.
 - [ ] **Red for another reason (9; D05.7, D07.29, D10.14, D10.22).** On `main`'s code, does each new
       test fail by an assertion, for the reason the spec gives, and not by an error in setup?
 - [ ] **A branch no test sees (8; D05.3, D06.6, D07.28, D12.38).** For each branch the diff adds,
@@ -85,7 +86,7 @@ kind marked "none" needs its own gate if it comes back again.
 | A report holds Windows-only text | D06.23, D07.40, D08.83 | Day 08 | "A track's breaks replay", on Linux |
 | Git Bash rewrote a `/path` argument | D05.5, D10.17, D11.22 | Day 11 | `break.py` refuses it (this rung's PR) |
 | A multi-line find on a CRLF tree | D08.68, D08.72 | Day 08 | `break.py` writes it in the file's endings |
-| A test fails on and off under load | D07.27, D08.76, D10.18, D11.25, D11.29, D11.32, D12.34–36, D12.39 | Day 12 | `pre-push.py`, "Tests": the test files a branch changes run 5 times inside the whole run; "Timing" above |
+| A test fails on and off under load | D07.27, D08.76, D10.18, D11.25, D11.29, D11.32, D12.34–36, D12.39 | Day 12 | none from 25 Dec 2026: `pre-push.py`'s "Tests" ran the test files a branch changes 5 times inside the whole run, and no PR takes that run now; "Timing" above, on the file alone |
 | A Red today the code no longer gives, or a test of a `new` criterion that passes at its track's start | D03.14, D06.10, D06.16, D06.20, D06.21, D09.26, D10.12, D10.13, D11.19, D12.25 | Day 12 | the spec-auditor's check 8, one line for each test, and its recheck of what the spec change rewrote; `seen-red.py --expect` at the track's start |
 | A test the spec does not list reads what the Day changes | D07.25, D11.20 | Day 11 | the spec-auditor's check 14 |
 | Red by an error, not an assertion | D07.29, D07.32, D08.67, D10.14, D12.33 | Day 12 | `seen-red.py --expect`; "Red for another reason" above |

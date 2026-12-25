@@ -387,7 +387,7 @@ flowchart LR
         A1["new tests seen red on main"]
         A2["track-reviewer on the brief,<br/>then on the diff"]
         A3["each check broken on purpose once"]
-        A4["pre-push: tests, style, names,<br/>links, diff under 400 lines"]
+        A4["the tests the change touches, then<br/>pre-push: style, names, links,<br/>diff under 400 lines"]
         A1 --> A2 --> A3 --> A4
     end
 
