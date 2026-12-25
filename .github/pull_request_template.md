@@ -123,4 +123,5 @@ Closes only:
 
 - [ ] Each criterion is ticked with its evidence, and every Defect line of every PR opened
       this Day is in the spec's Notes
-- [ ] The break manifest is committed, and `close-evidence.py --rehearse` passed
+- [ ] The break manifest is committed, and `pre-push.py`'s "Break lines read as text" passed
+      (`close-evidence.py --rehearse` with `--text-only`); CI rehearses the replay

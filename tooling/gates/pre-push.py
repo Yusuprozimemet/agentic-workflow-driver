@@ -173,8 +173,8 @@ def main(argv=None):
     ap.add_argument("--base", default="main")
     ap.add_argument("--title", help="the PR title, for the names check")
     ap.add_argument("--body", help="a file with the PR body, for the template and the size checks")
-    ap.add_argument("--skip-tests", action="store_true", help="leave every check that runs the project's tests to CI: the "
-                    "tests, the scripts' own, the seen-red run and the close's replay")
+    ap.add_argument("--skip-tests", action="store_true", help="leave the long test runs to CI: the tests, the scripts' "
+                    "own, the seen-red run and the close's replay")
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     branch = git("branch", "--show-current")

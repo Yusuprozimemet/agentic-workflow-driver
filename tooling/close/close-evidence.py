@@ -16,12 +16,15 @@ between, and a squash merge is found by its title, which a rehearsal never sees.
     python tooling/close/close-evidence.py --rehearse day-NN/close-the-day [--base main] [--head <rev>] --text-only
 
 With --text-only it reads the closing spec's broken: lines against its break manifest at the same
-merge, and replays nothing: no worktree, no Verify line, no break, no report. It fails what the
-replay fails from the text alone: a ticked hold with no broken: line, a ticked new one with no
-break to run, a break with no entry in the manifest, and a break recorded more than once. On #448
+merge, and replays nothing: no worktree, no Verify line, no break, no report. It reads four
+rules of the replay and no other: a ticked hold with no broken: line, a ticked new one with no
+break to run, a break with no entry in the manifest, and a break recorded more than once. What
+else the replay fails without a run is left to it: a close with nothing ticked, an unticked
+criterion with no Not proven: line, a criterion proved by nothing, a named test that is not
+defined, no Verify block. On #448
 seven lines that were a fault of the text were reported after 267.6 s of replay. It is stricter
 than the replay in one place: a break recorded twice fails here on every machine, where the replay
-on Windows answers a posix_only entry "not replayed" before it counts (no such entry today).
+on Windows answers a posix_only entry "not replayed" before it counts (no break is recorded twice in any manifest today).
 """
 import argparse
 import json

@@ -237,15 +237,16 @@ close and an area PR alike. Run the test files the change touches
 `python dashboard/tests/test_dashboard_page.py`), then
 `python tooling/gates/pre-push.py --skip-tests --title "<PR title>" --body <body file>` on the
 committed branch: one line per PR check with a local command, exit 1 on any failure. With the flag,
-every check that runs the project's tests is a `skip` left to CI: "Tests", the scripts' own
-tests, "Track tests seen red" and "A closed day's evidence replays" (on #448 the last two took
+the long test runs are a `skip` left to CI: "Tests", the scripts' own tests, "Track tests seen
+red" and "A closed day's evidence replays" (on #448 the last two took
 3 min 11 s and 8 min 53 s of its 13 min 7 s here, against 51 s and 1 min 31 s in CI); a replay
 that fails then costs one CI round. Two lines of its own run first, whatever the change touches:
 "Break lines read as text", a closing branch's `broken:` lines against the break manifest with
 nothing replayed (on #448 seven lines that were a fault of the text alone were reported 8 minutes
 into the run), and "Rule tests on the driver's source", the four tests that read the driver's
 code for a command it may not hold (under a second; on #448 CI was the first to run one, a
-second round). Every other check still runs. A PR that changes no code and no test (a spec
+second round). The text check reads those lines only: what else a replay fails is CI's to say.
+Every other check still runs. A PR that changes no code and no test (a spec
 change, a documents PR, most closes) has no related tests: say so in the PR. The whole of `driver/tests/` and `dashboard/tests/`
 runs in CI on every PR (`tests.yml`, the driver's files in four jobs at once, about 4 minutes
 from #435), and nothing merges before its "Tests" check is green. On this machine the same run

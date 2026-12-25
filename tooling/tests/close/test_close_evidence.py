@@ -343,6 +343,19 @@ class RehearseTest(unittest.TestCase):
             "FAIL  C1.2 broken: never recorded → no arguments in specs/breaks/keep-ok.json",
             "text only: 1 break line fault(s): C1.2"])
 
+    def test_a_text_only_rehearsal_with_no_manifest_fails_each_break(self):
+        # The replay answers a missing manifest "no arguments in ..." for each break, and so does this.
+        self.git("switch", "-q", "-c", "change/keep-ok")
+        self.write("specs/changes/keep-ok.md", spec())
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "keep the ok")
+        self.git("switch", "-q", "main")
+        run = self.rehearse("change/keep-ok", "--text-only")
+        self.assertEqual(run.stdout.splitlines()[-1:], ["text only: 1 break line fault(s): C1.1"])
+        self.assertEqual(run.stdout.splitlines()[:-1],
+                         ["FAIL  C1.1 broken: the ok removed → no arguments in specs/breaks/keep-ok.json"])
+        self.assertEqual(run.returncode, 1, "the exit status with no manifest")
+
 
 if __name__ == "__main__":
     unittest.main()
