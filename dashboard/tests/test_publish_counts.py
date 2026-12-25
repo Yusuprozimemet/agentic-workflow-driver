@@ -56,6 +56,20 @@ if "STEPS" in os.environ:
     open(out, "w", newline="\\n").write(json.dumps({"counted": os.environ["AT"], "steps": json.loads(os.environ["STEPS"])}) + "\\n")
 """
 
+# Stands in for pr-times.py: PR_TIMES_FAKE=fail is a count that fails; any other value is added to the
+# list it finds at --out, once, and the list is written when it holds anything.
+PR_COUNTER = """import json, os, sys
+value = os.environ.get("PR_TIMES_FAKE")
+if value == "fail":
+    sys.exit("no gh")
+out = sys.argv[sys.argv.index("--out") + 1]
+rows = json.load(open(out)) if os.path.exists(out) else []
+if value and value not in rows:
+    rows.append(value)
+if rows:
+    open(out, "w", newline="\\n").write(json.dumps(rows) + "\\n")
+"""
+
 
 def git(cwd, *args):
     return subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, env=ENV, check=True).stdout.strip()
@@ -73,6 +87,9 @@ class PublishCountsTest(unittest.TestCase):
         self.driver_counter = os.path.join(tmp.name, "driver.py")
         with open(self.driver_counter, "w") as f:
             f.write(DRIVER_COUNTER)
+        self.pr_counter = os.path.join(tmp.name, "pr.py")
+        with open(self.pr_counter, "w") as f:
+            f.write(PR_COUNTER)
         git(tmp.name, "init", "-q", "--bare", "-b", "main", self.origin)
         git(tmp.name, "init", "-q", "-b", "main", self.repo)
         git(self.repo, "config", "core.autocrlf", "false")
@@ -90,7 +107,7 @@ class PublishCountsTest(unittest.TestCase):
 
     def run_script(self, *args, count="one", at="2026-01-03T00:00:00+01:00", **env):
         return subprocess.run([sys.executable, SCRIPT, "--repo", self.repo, "--counter", self.counter,
-                               "--driver-counter", self.driver_counter, *args],
+                               "--driver-counter", self.driver_counter, "--pr-counter", self.pr_counter, *args],
                               capture_output=True, text=True, env=dict(ENV, COUNT=count, AT=at, **env))
 
     def on_branch(self, name):
@@ -121,6 +138,31 @@ class PublishCountsTest(unittest.TestCase):
         self.run_script("--no-dispatch", at="2026-01-07T00:00:00+01:00", STEPS='[{"step": "a"}, {"step": "b"}]')
         self.assertEqual(len(json.loads(self.on_branch("driver-runs.json"))["steps"]), 2)
         self.assertEqual(json.loads(self.on_branch("sessions.json")), ["one"])
+
+    def test_the_pull_request_times_are_pushed_beside_the_counts_and_start_from_the_last(self):
+        p = self.run_script("--no-dispatch")  # nothing counted: no file
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("pr-times.json", git(self.origin, "ls-tree", "-r", "--name-only", "dashboard-data"))
+        p = self.run_script("--no-dispatch", PR_TIMES_FAKE="a")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("docs/dashboard/pr-times.json",
+                      git(self.origin, "ls-tree", "-r", "--name-only", "dashboard-data").split("\n"))
+        self.assertEqual(json.loads(self.on_branch("pr-times.json")), ["a"])
+        # the counter keeps the rows it finds, so it starts from the branch's file
+        p = self.run_script("--no-dispatch", PR_TIMES_FAKE="b")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(json.loads(self.on_branch("pr-times.json")), ["a", "b"])
+        tip = git(self.origin, "rev-parse", "dashboard-data")
+        p = self.run_script("--no-dispatch", PR_TIMES_FAKE="b")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("nothing new since the last count published", p.stdout)
+        self.assertEqual(git(self.origin, "rev-parse", "dashboard-data"), tip)
+        # a count that fails leaves the branch's file standing, and the other counts are still pushed
+        p = self.run_script("--no-dispatch", count="two", PR_TIMES_FAKE="fail")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("the pull request times count failed", p.stdout)
+        self.assertEqual(json.loads(self.on_branch("pr-times.json")), ["a", "b"])
+        self.assertEqual(json.loads(self.on_branch("sessions.json")), ["one", "two"])
 
     def test_put_pushes_a_file_as_it_is_and_keeps_the_count(self):
         self.run_script("--no-dispatch")
@@ -216,7 +258,7 @@ class WiringTest(unittest.TestCase):
         self.assertNotIn("replay-history.py", text)  # the re-check is its own job: the page's build stays fast
         self.assertNotIn("--take", subprocess.run([sys.executable, SCRIPT, "--help"], capture_output=True, text=True).stdout)
         listed = subprocess.run(["git", "-C", ROOT, "ls-files", "docs/dashboard"], capture_output=True, text=True, check=True)
-        on_branch = FILES + ["driver-runs.json", "replay-history.json"]
+        on_branch = FILES + ["driver-runs.json", "replay-history.json", "pr-times.json"]
         self.assertEqual([p for p in listed.stdout.split() if p.rsplit("/", 1)[-1] in on_branch], [])
 
     def test_the_re_check_job_pushes_its_rows_to_the_data_branch_even_when_stopped(self):

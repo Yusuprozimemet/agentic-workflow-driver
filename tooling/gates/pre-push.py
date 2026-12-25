@@ -2,9 +2,12 @@
 
     python tooling/gates/pre-push.py [--base main] [--title "Day 13 track A: ..."] [--body pr-body.md] [--skip-tests]
 
-Each line is `ok`, `FAIL` or `skip`, then the check's name as CI shows it, then why for a FAIL or
-a skip. A FAIL's whole output is kept in .claude/state/pre-push/ (gitignored) and its path printed.
-The checks run from the branch's merge base with --base, on the commit at HEAD: commit first.
+Each line is `ok`, `FAIL` or `skip`, then the check's name as CI shows it, then, for a check that
+ran a command, its seconds (`[2.5s]`), then why for a FAIL or a skip. The seconds come right after
+the name, since one name holds a colon; tooling/counts/pr-times.py reads them from the sessions'
+transcripts. The last line carries the whole run's seconds. A FAIL's whole output is kept in
+.claude/state/pre-push/ (gitignored) and its path printed. The checks run from the branch's merge
+base with --base, on the commit at HEAD: commit first.
 
 Three need what only a pull request has: the title (`--title`, for the names check), the body
 (`--body`, for the template and an `Oversized:` line), and Linux for "A track's breaks replay",
@@ -29,6 +32,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 KEPT = os.path.join(ROOT, ".claude", "state", "pre-push")
@@ -47,6 +51,7 @@ DRIFT_PATHS = re.compile(r"^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README
 EXCLUDED = (":(exclude)**/uv.lock", ":(exclude)**/package-lock.json", ":(exclude)**/poetry.lock",
             ":(exclude)**/*.lock", ":(exclude)**/target/**", ":(exclude)**/dbt_packages/**",
             ":(exclude)**/node_modules/**")
+clock = time.monotonic  # a test replaces it
 
 
 def git(*args):
@@ -165,17 +170,21 @@ def main(argv=None):
     if a.body:
         env["PR_BODY"] = open(a.body, encoding="utf-8").read()
     failed = 0
+    began = clock()
     for name, what in checks(a, base, branch, files):
         if isinstance(what, str):
             state, why = what.split(": ", 1)
             failed += state == "FAIL"
             print(f"{state:<4} {name}: {why}")
             continue
+        # A check with nothing to run reads no clock: its line stays as it was.
+        before = clock() if what else None
         code, output = run(what, env)
+        seconds = f" [{clock() - before:.1f}s]" if what else ""
         if not code:
             again = changed_tests(files) if name == "Tests" else []
             ran = ran_line(output) if name == "Tests" else ""
-            print(f"ok   {name}" + ("" if what else ": nothing to run") + (f": {ran}" if ran else "")
+            print(f"ok   {name}{seconds}" + ("" if what else ": nothing to run") + (f": {ran}" if ran else "")
                   + (f"; {', '.join(again)} run {REPEAT} times in it" if again and ran else
                      f": {', '.join(again)} run {REPEAT} times in it" if again else ""))
             continue
@@ -184,8 +193,9 @@ def main(argv=None):
         path = os.path.join(KEPT, re.sub(r"\W+", "-", name).strip("-").lower() + ".txt")
         with open(path, "w", encoding="utf-8") as f:
             f.write(output)
-        print(f"FAIL {name}: {last_line(output)} (kept: {os.path.relpath(path, ROOT)})")
-    print(f"pre-push: {failed} check(s) failed" if failed else "pre-push: every local check passed")
+        print(f"FAIL {name}{seconds}: {last_line(output)} (kept: {os.path.relpath(path, ROOT)})")
+    total = f" [{clock() - began:.1f}s]"
+    print((f"pre-push: {failed} check(s) failed" if failed else "pre-push: every local check passed") + total)
     return 1 if failed else 0
 
 

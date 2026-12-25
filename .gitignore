@@ -16,6 +16,7 @@ docs/dashboard/sessions.json
 docs/dashboard/counted.json
 docs/dashboard/driver-runs.json
 docs/dashboard/replay-history.json
+docs/dashboard/pr-times.json
 
 # --- Bash output the hook saved in full (tooling/guards/cap-output.py) ---
 .claude/tool-output/

@@ -1,11 +1,15 @@
 """The PR checks against their local runner (tooling/gates/pre-push.py), and each CI job's time limit."""
 
 import argparse
+import contextlib
 import glob
 import importlib.util
+import io
 import os
 import re
+import tempfile
 import unittest
+from unittest import mock
 
 import yaml
 
@@ -252,6 +256,32 @@ class PrePushTest(unittest.TestCase):
         # The script's one passing case is `success`: a failed, cancelled or skipped job fails the check.
         self.assertEqual(re.findall(r"(\S+)\) ;;", run), ["success"], "the Tests job lets a job that did not succeed pass")
         self.assertIn("*) exit 1 ;;", run, "the Tests job does not fail on a job that did not succeed")
+
+    def test_a_check_that_ran_prints_its_seconds_and_the_run_its_total(self):
+        # The pull request times count reads each check's seconds from these lines; a check that
+        # ran nothing reads no clock and keeps its line as it was.
+        found = [
+            ("A check", [[pp.PY, "-c", "pass"]]),
+            ("N check", []),
+            ("B check", "skip: why"),
+            ("C check", [[pp.PY, "-c", "import sys; print('boom'); sys.exit(1)"]]),
+        ]
+        ticks = iter([0.0, 1.0, 3.5, 4.0, 5.5, 10.0])
+        out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with tempfile.TemporaryDirectory() as kept, \
+                mock.patch.object(pp, "checks", lambda *args: found), \
+                mock.patch.object(pp, "clock", lambda: next(ticks), create=True), \
+                mock.patch.object(pp, "KEPT", kept), contextlib.redirect_stdout(out):
+            code = pp.main(["--base", "HEAD"])
+            out.flush()
+        lines = out.buffer.getvalue().decode("utf-8").splitlines()
+        self.assertEqual(code, 1)
+        self.assertEqual(len(lines), 5, "lines pre-push.py printed")
+        self.assertEqual(lines[0], "ok   A check [2.5s]")
+        self.assertEqual(lines[1], "ok   N check: nothing to run")
+        self.assertEqual(lines[2], "skip B check: why")
+        self.assertTrue(lines[3].startswith("FAIL C check [1.5s]: boom (kept: "), "the FAIL line has no seconds")
+        self.assertEqual(lines[4], "pre-push: 1 check(s) failed [10.0s]")
 
     def test_the_settings_are_checked_on_a_schedule(self):
         # #211 N2: a setting that drifts from the documents fails where it is seen.

@@ -16,7 +16,9 @@ store, and a count starts from what it holds.
 
 The driver's run log sits beside run-steps.py on this machine too, so the count also runs
 tooling/counts/driver-runs.py and pushes driver-runs.json as a sixth file (none while there is no log).
-The re-check job in CI (recheck.yml) pushes replay-history.json to the same branch with --put. Each
+It runs tooling/counts/pr-times.py too, which times each merged pull request from the same transcripts
+and GitHub's runs, and pushes pr-times.json as a seventh; when that count fails (no gh, no network) the
+branch keeps its last one. The re-check job in CI (recheck.yml) pushes replay-history.json to the same branch with --put. Each
 push keeps the files it does not write, and a push rejected because another one landed first is
 built again on the branch as it now stands.
 """
@@ -37,6 +39,7 @@ else:
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = ("token-usage.json", "refusals.json", "gates.json", "sessions.json", "counted.json")
 DRIVER = "driver-runs.json"
+PR_TIMES = "pr-times.json"
 REPLAY = "replay-history.json"
 FOLDER = "docs/dashboard"
 BRANCH = "dashboard-data"
@@ -121,12 +124,13 @@ def steps_of(data):
         return data
 
 
-def count(repo, counter, driver_counter, parent):
-    """The five count files, and driver-runs.json when the driver has a run log; None when nothing
-    but the moments of the counts changed since the branch's last count."""
+def count(repo, counter, driver_counter, pr_counter, parent):
+    """The five count files, driver-runs.json when the driver has a run log and pr-times.json when the
+    pull request times were counted; None when nothing but the moments of the counts changed since the
+    branch's last count."""
     with tempfile.TemporaryDirectory() as tmp:
-        # The counter never lowers a row it finds, so it starts from the last count published.
-        for name in FILES:
+        # The counters never lower a row they find, so they start from the last count published.
+        for name in FILES + (PR_TIMES,):
             old = blob(repo, parent, name) if parent else None
             if old is not None:
                 with open(os.path.join(tmp, name), "wb") as f:
@@ -145,15 +149,23 @@ def count(repo, counter, driver_counter, parent):
         elif os.path.exists(os.path.join(tmp, DRIVER)):
             with open(os.path.join(tmp, DRIVER), "rb") as f:
                 new[DRIVER] = f.read()
+        # A count that fails (no gh, no network) pushes no file: the branch keeps its last one.
+        times = subprocess.run([sys.executable, pr_counter, "--out", os.path.join(tmp, PR_TIMES)], capture_output=True)
+        if times.returncode:
+            print(f"publish-counts: the pull request times count failed: {times.stderr.decode('utf-8', 'replace').strip()[-300:]}")
+        elif os.path.exists(os.path.join(tmp, PR_TIMES)):
+            with open(os.path.join(tmp, PR_TIMES), "rb") as f:
+                new[PR_TIMES] = f.read()
     # counted.json and the driver's "counted" are the moment of the count and differ every time: alone, no news.
     if parent and all(blob(repo, parent, n) == new[n] for n in FILES if n != "counted.json") and (
-            DRIVER not in new or steps_of(blob(repo, parent, DRIVER) or b"{}") == steps_of(new[DRIVER])):
+            DRIVER not in new or steps_of(blob(repo, parent, DRIVER) or b"{}") == steps_of(new[DRIVER])) and (
+            PR_TIMES not in new or blob(repo, parent, PR_TIMES) == new[PR_TIMES]):
         return None
     return new, f"Count the sessions up to {json.loads(new['counted.json'])['at']}"
 
 
-def publish(repo, remote, branch, counter, driver_counter, dispatch):
-    pushed, message = push(repo, remote, branch, lambda parent: count(repo, counter, driver_counter, parent))
+def publish(repo, remote, branch, counter, driver_counter, pr_counter, dispatch):
+    pushed, message = push(repo, remote, branch, lambda parent: count(repo, counter, driver_counter, pr_counter, parent))
     if not pushed:
         print("publish-counts: nothing new since the last count published")
         return 0
@@ -271,6 +283,8 @@ def main(argv=None):
     ap.add_argument("--detach", action="store_true", help="run in the background and return at once")
     ap.add_argument("--driver-counter", default=os.path.join(HERE, os.pardir, os.pardir, "tooling", "counts", "driver-runs.py"),
                     help="the script that writes driver-runs.json from the driver's run log")
+    ap.add_argument("--pr-counter", default=os.path.join(HERE, os.pardir, os.pardir, "tooling", "counts", "pr-times.py"),
+                    help="the script that writes pr-times.json, each merged pull request's times")
     ap.add_argument("--put", nargs="+", metavar="FILE", help="push these files to the branch as they are, no count")
     ap.add_argument("--message", help="the commit subject for --put")
     ap.add_argument("--log", help=argparse.SUPPRESS)  # set by --detach: write the output through LineLog
@@ -283,7 +297,8 @@ def main(argv=None):
         if not args.message:
             ap.error("--put needs --message")
         return put(args.repo, args.remote, args.branch, args.put, args.message, not args.no_dispatch)
-    return publish(args.repo, args.remote, args.branch, args.counter, args.driver_counter, not args.no_dispatch)
+    return publish(args.repo, args.remote, args.branch, args.counter, args.driver_counter, args.pr_counter,
+                   not args.no_dispatch)
 
 
 if __name__ == "__main__":
