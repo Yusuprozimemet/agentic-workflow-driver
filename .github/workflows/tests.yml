@@ -17,9 +17,10 @@ permissions:
   contents: read
 
 jobs:
-  # The driver's tests, a quarter of the files in each of four jobs at once, split by name, one file
-  # at a time inside a job. Past 5 minutes a shard has outgrown its budget (#374 Z7): split or speed
-  # up the slowest files, or add a shard; do not raise it unasked.
+  # The driver's tests, in four jobs at once, split so each takes about the same time (`SECONDS` in
+  # `tooling/gates/test-parallel.py`), one file at a time inside a job. Past 5 minutes a shard has
+  # outgrown its budget (#374 Z7): split or speed up the slowest files, read `SECONDS` again, or add
+  # a shard; do not raise it unasked.
   driver:
     name: Driver tests, shard ${{ matrix.shard }}
     runs-on: ubuntu-latest

@@ -85,13 +85,16 @@ owns a `new` criterion and passes the rest.
   "Frozen files stay unedited", among them), exit 1 on any failure; "A track's breaks replay"
   needs Linux and only says so. With `--skip-tests` its Tests line is a `skip`. The scripts' own
   tests (`tooling/tests/test_*.py`, `tooling/tests/*/test_*.py`, and the two held beside their
-  scripts in `tooling/` and `tooling/start/`) run under "Drift and gap move when they should",
-  with or without `--skip-tests`, when the branch changes a file its `DRIFT_PATHS` names (the
+  scripts in `tooling/` and `tooling/start/`) run under "Drift and gap move when they should"
+  only without `--skip-tests`, when the branch changes a file its `DRIFT_PATHS` names (the
   scripts and their tests, the dashboard's code, the agents' briefs, the workflows and a few
-  files more): they are then
-  most of the run's time (6 min 40 s of about 8 on #435). A branch that changes none of them
-  has "nothing to run" on that line, and the whole of `pre-push.py --skip-tests` took 1 min 10 s
-  on the documents-only PR that wrote this rule.
+  files more). With the flag, that line and "Token counts on Windows" are a `skip`, and CI runs them
+  on Linux (the token test on Windows too) when the branch changes such a file: they took
+  7 min 38 s here against 1 min 10 s in CI (2026-12-25). What this gives up: a scripts' test
+  that fails only on Windows is met by whoever runs it by its path, not by CI. A branch that
+  changes none of them has "nothing to run" on both lines, and the whole of
+  `pre-push.py --skip-tests` took 1 min 10 s on the documents-only PR that wrote the rule of no
+  full local run.
   Over Days 13 to 16 (20 tracks), `pre-push.py` ran 32 times at a median of 6.7 minutes, beside
   18 more full runs, and 5 calls met the shell's 10-minute limit (the track speed-up, 2026-11-27).
 - "Frozen files stay unedited" also fails when the branch leaves fewer tests than there were where
@@ -106,7 +109,8 @@ owns a `new` criterion and passes the rest.
   scratchpad), then print the file's last lines; never a full-suite command in the foreground.
   Start it as `python -u tooling/gates/pre-push.py ...`: without `-u`, Python holds its output until
   it exits, and the file stays empty for the whole run, which looks like a hang.
-  Every run takes `--skip-tests`, which leaves the Tests line a `skip`; after a change to the
+  Every run takes `--skip-tests`, which leaves the Tests line, "Drift and gap move when they
+  should" and "Token counts on Windows" a `skip`; after a change to the
   code or the tests, run the related test files again first
   ([`CLAUDE.md`](../CLAUDE.md#before-pushing)).
 - The style check is check-only, `ruff check . && ruff format --check .`: it must fail on
@@ -118,8 +122,8 @@ owns a `new` criterion and passes the rest.
 - `python tooling/gates/test-parallel.py` from the repository root runs the whole of `driver/tests/`, one file
   per process, slowest first, the failures printed whole. It is the same tests as
   `python -m unittest discover -s driver/tests -t .`, which the specs' Verify blocks replay; CI
-  (`tests.yml`) runs the same files with the same runner, a quarter in each of four jobs at once
-  (`-j 1 --shard I/4`, one file at a time inside a job); on this machine the serial run takes 2 to 8 minutes and the
+  (`tests.yml`) runs the same files with the same runner, in four jobs at once, split by the seconds each file
+  takes (`-j 1 --shard I/4`, one file at a time inside a job); on this machine the serial run takes 2 to 8 minutes and the
   runner about half (337 s against 164 s, back to back), since the suite's time is spent starting
   processes (#60); the runner's floor is its slowest file, `test_on.py`. To reproduce a CI job, run
   its shard (`python tooling/gates/test-parallel.py -j 1 --shard 2/4`); the serial command stays what
