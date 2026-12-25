@@ -84,6 +84,6 @@
 {"date":"2026-12-23","guard":"read-guard","refused":11},
 {"date":"2026-12-24","guard":"auditor-guard","refused":15},
 {"date":"2026-12-24","guard":"read-guard","refused":13},
-{"date":"2026-12-25","guard":"auditor-guard","refused":3},
+{"date":"2026-12-25","guard":"auditor-guard","refused":4},
 {"date":"2026-12-25","guard":"read-guard","refused":5}
 ]
