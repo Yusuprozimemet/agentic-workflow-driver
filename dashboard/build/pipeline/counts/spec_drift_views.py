@@ -63,6 +63,9 @@ from spec_drift_view_needs_attention import (  # noqa: F401
 from spec_drift_view_learning import (  # noqa: F401
     _day_of_id, LRN_WAIT, LRN_GATED, learning,
 )
+from spec_drift_view_pr_times import (  # noqa: F401
+    pr_times,
+)
 from spec_drift_view_one_day import (  # noqa: F401
     ONE_DAY_FROM, ONE_DAY_SPLIT, ONE_DAY_ROLES, ONE_DAY_AT, ONE_DAY_FOUND, _one_day_subs, _one_day_track,
     _one_day_place, one_day, one_day_line,

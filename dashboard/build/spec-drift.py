@@ -78,7 +78,7 @@ from spec_drift_metrics import *  # noqa: F403
 from spec_drift_page import *  # noqa: F403
 from spec_drift_plan import plan_graph
 from spec_drift_views import (actogram, budget, criterion_states, gel, gene, learning, merge_graph, needs_attention, proofreading, protein,
-                               one_day, one_day_line, reading, reflex, rewrites, rewrites_line, rings, where_ring, cell, CELL_AGENTS,
+                               one_day, one_day_line, pr_times, reading, reflex, rewrites, rewrites_line, rings, where_ring, cell, CELL_AGENTS,
                                FIX_STATIONS)
 from spec_drift_score import quality_score
 from spec_drift_files import build_file_map
@@ -129,6 +129,7 @@ SOURCES = ("spec-drift.py", "pipeline/sources/spec_drift_common.py", "pipeline/s
            "pipeline/counts/spec_drift_view_merge_graph.py",
            "pipeline/counts/spec_drift_view_needs_attention.py",
            "pipeline/counts/spec_drift_view_one_day.py",
+           "pipeline/counts/spec_drift_view_pr_times.py",
            "pipeline/counts/spec_drift_view_proofreading.py",
            "pipeline/counts/spec_drift_view_protein.py",
            "pipeline/counts/spec_drift_view_reading.py",
@@ -297,7 +298,7 @@ def main():
                     evidence_checks=checks, replay=replay,
                     conclusion=concluded, yardsticks=yardsticks(concluded, tokens),
                     clock=clock(prs, runs), counted=counted(), driver_runs=driver_runs(parked_issues(note)),
-                    data=data_source(),
+                    data=data_source(), pr_times=pr_times(page_json("pr-times.json")),
                     meta=dict(caveats=CAVEATS + [note] * bool(note), provenance=provenance(),
                               break_line_from_pr=BREAK_LINE_FROM_PR, project=project_name(), repo_url=repo_url(),
                               phases=phases(plan), stops=stops(plan), where=where_rows(plan, spec_days)))

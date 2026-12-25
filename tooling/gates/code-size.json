@@ -21,7 +21,7 @@
     "tooling/token-usage.py": 934
   },
   "functions": {
-    "dashboard/build/demo-data.py::demo": 154,
+    "dashboard/build/demo-data.py::demo": 153,
     "dashboard/build/pipeline/build/spec_drift_page.py::criterion_index": 116,
     "dashboard/build/pipeline/counts/spec_drift_metrics.py::trajectory": 129,
     "dashboard/build/pipeline/counts/spec_drift_view_actogram.py::actogram": 164,

@@ -161,7 +161,7 @@ def page_script_file():
 DATA_BRANCH = "dashboard-data"
 DATA_FOLDER = "docs/dashboard"
 DATA_FILES = ("token-usage.json", "refusals.json", "gates.json", "sessions.json", "counted.json",
-              "driver-runs.json", "replay-history.json")
+              "driver-runs.json", "replay-history.json", "pr-times.json")
 DATA = dict(commit=None, at=None, held=())  # data_branch() fills it; until then every file reads as absent
 # What git said about each merge, kept between runs: every call cached here names commits only by
 # SHA, so its output never changes. Keyed on this script's text too, so a change here starts over.
