@@ -69,7 +69,7 @@ not start.
 ## Acceptance criteria
 Tick each box in the code's PR once its evidence is in the PR body; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
-- [ ] S-second-on.1 **new** — `listen.run(turns=2)` with no driver lock, an `/on` in the first read
+- [x] S-second-on.1 **new** — `listen.run(turns=2)` with no driver lock, an `/on` in the first read
       and an `/on` in the second, and `start_on` patched to return the pid of a real child of the
       test that is still running: `start_on` is called once, the answers are
       `on: started (pid <p>); its output in <state>/on.log` then `a run is starting`, and the
@@ -79,14 +79,14 @@ Tick each box in the code's PR once its evidence is in the PR body; under a box 
       Red today: `start_on` is called twice and both answers are `on: started`.
       Its break: the started `on` forgotten at the end of each read → two calls.
       Plan: N50 "`/on`"
-- [ ] S-second-on.2 **new** — The same, with a press `on:43` on an open park in the second read:
+- [x] S-second-on.2 **new** — The same, with a press `on:43` on an open park in the second read:
       the park is closed, `start_on` is called once, and the press is answered
       `closed #43; a run is starting`.
       Test: `SecondOnTest.test_a_press_in_the_next_read_starts_nothing`.
       Red today: two calls, and the press is answered `closed #43; on: started (pid <p>); …`.
       Its break: the press asks only the read's own flag → two calls.
       Plan: N50 "the park's answers as buttons"
-- [ ] S-second-on.3 **hold** — `on` is started again, `start_on` called twice, in four cases, each
+- [x] S-second-on.3 **hold** — `on` is started again, `start_on` called twice, in four cases, each
       compared under its name. **Ended:** an `/on` in the next read after the first child ended and
       nobody waited for it (on POSIX the test leaves it a zombie, waiting with `os.waitid` and
       `WNOWAIT`). **Waited for:** the same, the test having waited for the child. **The lock:** the
@@ -114,6 +114,8 @@ python tooling/gates/code-size.py
   ended`); one that lets the error of a child already waited for out passes the waited-for case on
   Windows and fails it on Linux (`differs: waited for`). CI's "Tests" is their check: the recorded
   break, the end never asked, is one both systems catch, and it turns both cases red together.
+- **Held by a test of no criterion:** a start made by a press is remembered
+  (`SecondOnTest.test_an_on_after_a_press_starts_nothing`), a gap the track-reviewer found.
 - **Held by no case:** a failed start leaving nothing remembered across reads (the fourth case is
   in one read, and the press's flag at `driver/listen.py:133` has none), and the remembered time
   being the listener's clock (the tests' dates are far ahead, and no test takes a pid over).
@@ -166,3 +168,19 @@ python tooling/gates/code-size.py
   start across reads, unsaid (fixed in the spec's PR: Notes).
 - **Defect** — found: auditor · cause: spec · made: none · catchable: auditor · "follows at once" is
   false with `--poll` under 1, where the listener sleeps first (fixed in the spec's PR).
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the brief ran
+  both new tests in one `seen-red.py` command, which prints red when only one of them is.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the brief did
+  not ask for the empty case's own `return False`, without which the break of the last line would
+  also turn the fourth case red.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the brief named
+  the texts of 7 of the 14 recorded breaks in `driver/listen.py` as all of them.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · no
+  test saw a start made by a press remembered: an empty memory there left every test green
+  (`test_an_on_after_a_press_starts_nothing` does).
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · the
+  PR's draft left out one thing no case holds, and gave the pid taken over as the Notes' item, which
+  is out of scope.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · the
+  PR's draft said the phone never names a run that did not start; an `on` that refuses before the
+  lock is still answered `on: started`.

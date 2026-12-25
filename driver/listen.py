@@ -3,11 +3,12 @@ the phone starts `on`. One reader at a time: while the driver's lock names a liv
 listener reads nothing, and a read the lock overtook keeps nothing and leaves the offset, so the
 updates are the driver's. Every update read is acknowledged before any is acted on, so a driver the
 listener starts never reads the same ones (D24.5). A command sent before the listener started is
-dropped unanswered; a press has no date and is always acted on (D24.13). `on` is started detached,
-its output appended to <state>/on.log: a session of its own on POSIX, a process group of its own
-with no console on Windows, without DETACHED_PROCESS, which gives each git and gh child a console of
-its own (D24.24). Two listeners cannot both run: each takes <state>/listen.lock as the driver takes
-its lock."""
+dropped unanswered; a press has no date and is always acted on (D24.13). An /on or a press of
+`close and on` in a later read than a start is answered `a run is starting` until the started `on`
+has ended or its lock has been seen live. `on` is started detached, its output appended to
+<state>/on.log: a session of its own on POSIX, a process group of its own with no console on
+Windows, without DETACHED_PROCESS, which gives each git and gh child a console of its own (D24.24).
+Two listeners cannot both run: each takes <state>/listen.lock as the driver takes its lock."""
 
 import contextlib
 import os
@@ -86,9 +87,13 @@ def listen(args, home, project, config, conf, turns):
     stamp = time.strftime(STAMP, time.gmtime(since))
     print(f"listen: reading the bot from {stamp}; Ctrl+C stops", flush=True)
     turn = 0
+    # The `on` this listener started last and has not seen over: [pid, started] or [].
+    last = []
     while turns is None or turn < turns:
         turn += 1
         if driving(args.state):
+            # The started run has the lock: the updates are the driver's from here.
+            last.clear()
             time.sleep(args.poll)
             continue
         # read_each keeps update order, so that a press after a /stop sees the halt. Its since is
@@ -108,11 +113,11 @@ def listen(args, home, project, config, conf, turns):
         if not items and timeout == 0:
             # A --poll under 1 s is no long poll: Telegram answers at once, so wait here instead.
             time.sleep(args.poll)
-        act(args, home, project, config, conf, since, items)
+        act(args, home, project, config, conf, since, items, last)
     return 0
 
 
-def act(args, home, project, config, conf, since, items):
+def act(args, home, project, config, conf, since, items, last):
     # Each item answered as it comes, and one switch-log line for each acted on; nothing raises out.
     starting = False
     for kind, item in items:
@@ -126,10 +131,10 @@ def act(args, home, project, config, conf, since, items):
                 if action == "on" and text == f"closed #{number}":
                     if halted(args.state):
                         text += "; " + HALTED
-                    elif starting:
+                    elif starting or going(last):
                         text += "; " + STARTING
                     else:
-                        started = start(args, home, int(time.time()))
+                        started = start(args, home, int(time.time()), last)
                         starting = started.startswith("on: started")
                         text += "; " + started
                 refused = telegram.pressed(conf, query_id, text)
@@ -142,10 +147,10 @@ def act(args, home, project, config, conf, since, items):
                 if command == "/on":
                     if halted(args.state):
                         text = HALTED
-                    elif starting:
+                    elif starting or going(last):
                         text = STARTING
                     else:
-                        text = start(args, home, date)
+                        text = start(args, home, date, last)
                         starting = text.startswith("on: started")
                 elif command == "/stop":
                     once.write_halt(args.state, "Telegram /stop")
@@ -184,7 +189,25 @@ def halted(state):
     return os.path.exists(os.path.join(state, "halt"))
 
 
-def start(args, home, date):
+def going(last):
+    # Whether the `on` started last still runs; forgotten once it has ended.
+    if not last:
+        return False
+    if WINDOWS:
+        alive = lock.lives(*last)
+    else:
+        # A child that ended and was not waited for is a zombie, which still answers kill -0, so
+        # lock.lives would read it as alive: its own status says. One already waited for raises.
+        try:
+            alive = os.waitpid(last[0], os.WNOHANG)[0] == 0
+        except OSError:
+            alive = False
+    if not alive:
+        last.clear()
+    return alive
+
+
+def start(args, home, date, last):
     # `on` with the listener's own options and the /on's date; the answer, or why it did not start.
     argv = [sys.executable, os.path.join(home, "run-steps.py"), "on"]
     if args.project is not None:
@@ -208,6 +231,8 @@ def start(args, home, date):
         pid = start_on(argv, log)
     except OSError as exc:
         return f"on: not started: {type(exc).__name__}"
+    # The listener's own clock, as lock.lives compares it with the process's start.
+    last[:] = [pid, lock.now().strftime(lock.STAMP)]
     return f"on: started (pid {pid}); its output in {log}"
 
 
