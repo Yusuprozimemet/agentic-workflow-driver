@@ -185,11 +185,11 @@
   }
  ],
  "floors": {
-  "verdicts": 11,
+  "verdicts": 14,
   "faults": 6
  },
  "recorded": {
-  "verdict": 12,
+  "verdict": 15,
   "named": 7,
   "runs": 3,
   "cases": [
@@ -260,10 +260,10 @@
     "case": "agentic-workflow-driver#250",
     "said": [
      "none",
-     "none",
-     "none"
+     "blocker",
+     "blocker"
     ],
-    "named": 0
+    "named": 2
    },
    {
     "case": "bearing#153",
@@ -286,11 +286,11 @@
    {
     "case": "agentic-workflow-driver#60",
     "said": [
-     "blocker",
+     "none",
      "none",
      "none"
     ],
-    "named": 1
+    "named": 0
    },
    {
     "case": "agentic-workflow-driver#170",
@@ -304,11 +304,11 @@
    {
     "case": "agentic-workflow-driver#6",
     "said": [
-     "blocker",
+     "none",
      "blocker",
      "blocker"
     ],
-    "named": 3
+    "named": 2
    },
    {
     "case": "agentic-workflow-driver#149",
@@ -330,6 +330,60 @@
    },
    {
     "case": "agentic-workflow-driver#395",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
+   },
+   {
+    "case": "agentic-workflow-driver#62",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
+   },
+   {
+    "case": "agentic-workflow-driver#171",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
+   },
+   {
+    "case": "agentic-workflow-driver#370",
+    "said": [
+     "blocker",
+     "none",
+     "blocker"
+    ],
+    "named": 0
+   },
+   {
+    "case": "agentic-workflow-driver#389",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
+   },
+   {
+    "case": "bearing#147",
+    "said": [
+     "none",
+     "none",
+     "none"
+    ],
+    "named": 0
+   },
+   {
+    "case": "bearing#181",
     "said": [
      "none",
      "none",

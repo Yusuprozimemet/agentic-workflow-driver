@@ -709,7 +709,7 @@ mode: $1.86 and 34.4 replies per merged pull request. Dollars are API list price
 | Day 18, level 3 | one phase at level 2, two merges by the driver (#174, #175) | did not reach level 3: an escape took it back to level 1, as built, and it chained no phase; $2.65 against $1.86 and 58.9 replies against 34.4, over 8 pull requests |
 
 The checking agents are measured too, on known cases, worst of three runs: the driver's reviewer
-gave the right verdict on 12 of the 16 cases then on file (the count recorded in
+gave the right verdict on 15 of the 22 cases then on file (the count recorded in
 [specs/agent-cases/reviewer.json](../specs/agent-cases/reviewer.json)); the spec-auditor named 30 of
 44 known faults and the track-reviewer 9 of 21. No single checker is enough alone, which is why a pull request passes four
 rings.
