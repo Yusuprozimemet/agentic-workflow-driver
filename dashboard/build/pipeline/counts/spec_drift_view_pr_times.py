@@ -12,7 +12,7 @@ FROM, LAST, NEED, TIMES, OVER = 437, 10, 3, 1.5, 60
 CI_LIMIT, JOB_LIMIT, JOB_STOP = 300, 240, 300
 LISTED = 5  # the pull requests whose flags are written out above the table
 JOB = re.compile(r"Driver tests, (shard \d+)$")
-CI, SLOWEST = "CI, open to green", "slowest test job"
+OPEN, CI, SLOWEST = "CI, open to green", "CI, last push", "slowest test job"
 # The steps a flag can be raised on, each by its own time.
 STEPS = ("brief", "track-reviewer", "implementer", "spec-auditor", "other agent", "breaks and seen-red",
          "pre-push.py", "agent cases", "related tests")
@@ -28,15 +28,16 @@ HOW = (
     ("Start and total.", "The clock starts when the session that made the pull request starts on it, and stops at the merge."),
     ("Steps can overlap.", "Each step shows its own time, from its start to its end, also while another ran beside it; so a row can "
      "add up to more than its total. The last columns are what is left when no step was running."),
-    ("CI.", "From the opening until every check was green for the first time. Editing the text afterwards starts the checks again; "
+    ("CI.", "Open to green runs from the opening until every check of the last push had passed or finished, a fix pushed in between "
+     "included. Last push is that push's checks alone, and is the one judged. Editing the text afterwards starts the checks again; "
      "that is not counted."),
     ("Red.", f"A step is red when it took over {TIMES} times the median of up to {LAST} earlier pull requests of its kind, and at least a "
      f"minute over it. The medians start at #{FROM}, where the full test run on this computer ended, and a step needs {NEED} earlier "
      "times. CI is also red over 5 minutes, and a driver's test job over 4 of the 5 minutes it is stopped at. \"Too few yet\" means the steps had nothing to be compared with."),
-    ("Never red.", "From green to merged and the wait for the maintainer are the maintainer's own time. The session's own reading and "
-     "writing is shown, not judged. A flag only reports: nothing acts on it."),
+    ("Never red.", "From green to merged and the wait for the maintainer are the maintainer's own time. The two totals, open to green, other "
+     "commands, the session's own reading and writing and what is not accounted for are shown, not judged. A flag only reports: nothing acts on it."),
     ("What cannot be measured.", "The maintainer's reading and thinking, why a session's own time was long, steps joined in one command, "
-     "and planning done in another session."),
+     "and planning done in another session. A command whose end was never seen has no time; its row then says \"incomplete\"."),
     ("The file.", "It is public, like this page: step names, times and pull request numbers and titles, no commands and no messages."),
 )
 
@@ -91,11 +92,14 @@ def _flags(row, past):
 
 def _none(row, past):
     """[in short, in full] what is said when nothing is red: whether the steps were compared at all."""
+    if row.get("lost"):
+        return ["incomplete", f"no flag, but the end of {row['lost']} background commands was never seen, so a step may be missing or short"]
     if not row.get("sessions"):
         return ["no session", "none on GitHub; no session was found for it"]
     if len(past) < NEED:
         return ["too few yet", f"none on GitHub; its steps are not compared yet ({len(past)} of {NEED} earlier)"]
-    return ["none", "none"]
+    alone = [s for s in STEPS if _value(row, s) is not None and _median(past, s)[0] is None]
+    return ["none so far", f"none; not compared yet: {', '.join(alone)}"] if alone else ["none", "none"]
 
 
 def _said(rows):
@@ -113,7 +117,7 @@ def pr_times(rows):
     if not rows:
         return dict(missing="the dashboard-data branch is missing or has no pr-times.json, so no pull request is timed.")
     rows = sorted(rows, key=lambda r: r["number"])
-    columns = [c for c in (*TOTALS, *STEPS, CI, SLOWEST, *MERGE, *REST.values()) if any(_value(r, c) is not None for r in rows)]
+    columns = [c for c in (*TOTALS, *STEPS, OPEN, CI, SLOWEST, *MERGE, *REST.values()) if any(_value(r, c) is not None for r in rows)]
     out = []
     for row in reversed(rows):
         past = _earlier(rows, row["kind"], row["number"])

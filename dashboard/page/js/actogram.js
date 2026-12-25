@@ -171,7 +171,7 @@ function prTimesShow(T, get, blob) {
     td(r.lines), r.cells.map(([v, why]) => td(v, why)));
   const usual = u => h("tr", { class: "ptm-usual" }, h("td", null, `usual, ${u.kind}`), h("td", null, `of ${u.count}`), h("td", null, ""), h("td", null, ""), u.cells.map(v => td(v)));
   box.replaceChildren(eyebrow, h("h3", null, "Which step of a pull request took far longer than usual?"),
-    h("p", { class: "ptm-say" }, `${T.say} Times are minutes and seconds, newest first; a dash is a step that did not run. A "usual" row is the median the next one of that kind is held to; a dash there means fewer than ${T.need} times.`),
+    h("p", { class: "ptm-say" }, `${T.say} Times are minutes and seconds, newest first; a dash is a step with no time recorded. A "usual" row is the median the next one of that kind is held to; a dash there means fewer than ${T.need} times.`),
     T.listed.length ? h("ul", { class: "ptm-flags" }, T.listed.map(([n, flags]) => h("li", null, pr(n), h("ul", null, flags.map(f => h("li", null, f)))))) : "",
     h("div", { class: "exact ptm-scroll" }, h("table", { "aria-label": "Every merged pull request, the time of each step and its red flags" },
       h("thead", null, h("tr", null, head.map((x, k) => h("th", { scope: "col", class: k > 2 ? "r" : null }, x)))),

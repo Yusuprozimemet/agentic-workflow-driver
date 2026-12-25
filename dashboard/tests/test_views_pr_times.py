@@ -1,5 +1,6 @@
 """Under graph 10: every merged pull request step by step, its medians and its red flags."""
 
+import importlib.util
 import os
 import re
 import unittest
@@ -97,7 +98,7 @@ class PrTimesTest(unittest.TestCase):
     def test_the_median_takes_only_earlier_ones_of_the_kind_from_437_on(self):
         for past in (
             [row(437, pre_push=60), row(438, pre_push=60)],  # two are too few
-            [row(435, pre_push=60), row(437, pre_push=60), row(438, pre_push=60)],  # 435 is too old
+            [row(436, pre_push=60), row(437, pre_push=60), row(438, pre_push=60)],  # 436 is too old
             [row(437, pre_push=60), row(438, pre_push=60), row(439, "light", pre_push=60)],
             [row(437, pre_push=60), row(438, pre_push=60), row(441, pre_push=60)],  # 441 is later
         ):
@@ -107,7 +108,10 @@ class PrTimesTest(unittest.TestCase):
         old = [row(n, pre_push=1000) for n in range(437, 447)]
         new = [row(n, pre_push=100) for n in range(447, 453)]
         # of the last ten, six took 100 s; of all sixteen, ten took 1000 s
-        self.assertEqual(len(flags([*old, *new, row(453, pre_push=400)], 453)), 1)
+        text = flags([*old, *new, row(453, pre_push=400)], 453)
+        self.assertEqual(
+            text, ["pre-push.py took 6:40; usual for code is 1:40 (the median of 10 earlier)"]
+        )
 
     def test_a_step_needs_three_earlier_times_of_its_own(self):
         past = [row(437, brief=60), row(438, brief=60), row(439)]
@@ -123,8 +127,8 @@ class PrTimesTest(unittest.TestCase):
             ],
         )
         got = cells([row(435, ci=301, shard=241)], 435)
-        self.assertEqual(got["CI, open to green"][0], "5:01")
-        self.assertIn("over its limit", got["CI, open to green"][1])
+        self.assertEqual(got["CI, last push"][0], "5:01")
+        self.assertIn("over its limit", got["CI, last push"][1])
         self.assertEqual(got["slowest test job"][0], "4:01 (shard 2)")
         self.assertIn("it is stopped at", got["slowest test job"][1])
 
@@ -158,7 +162,7 @@ class PrTimesTest(unittest.TestCase):
     def test_a_pull_request_no_session_was_found_for_shows_only_githubs_times(self):
         got = cells([row(437, sessions=0), row(438, brief=60)], 437)
         self.assertEqual((got["start to merge"], got["brief"]), ([None, None], [None, None]))
-        self.assertEqual(got["CI, open to green"], ["3:20", None])
+        self.assertEqual(got["CI, last push"], ["3:20", None])
         self.assertIn("no session", views.pr_times([row(437, sessions=0)])["rows"][0]["none"][0])
 
     def test_a_row_without_a_flag_says_whether_its_steps_were_compared(self):
@@ -169,6 +173,34 @@ class PrTimesTest(unittest.TestCase):
             none[439],
             ["too few yet", "none on GitHub; its steps are not compared yet (2 of 3 earlier)"],
         )
+
+    def test_a_step_with_nothing_to_be_compared_with_is_named(self):
+        rows = [*(row(n, pre_push=100) for n in (437, 438, 439)), row(440, implementer=9000)]
+        self.assertEqual(
+            views.pr_times(rows)["rows"][0]["none"],
+            ["none so far", "none; not compared yet: implementer"],
+        )
+
+    def test_a_row_with_a_lost_command_says_it_is_incomplete(self):
+        got = views.pr_times([dict(row(437, brief=60), lost=1)])["rows"][0]["none"]
+        self.assertEqual(got[0], "incomplete")
+        self.assertIn("1 background", got[1])
+
+    def test_a_second_push_shows_in_open_to_green_and_only_the_last_push_is_judged(self):
+        rows = [row(437, ci=180, **{"CI, open to green": 1980})]
+        got = cells(rows, 437)
+        self.assertEqual(
+            (got["CI, open to green"], got["CI, last push"]), (["33:00", None], ["3:00", None])
+        )
+
+    def test_every_step_the_counter_writes_has_a_column(self):
+        path = os.path.join(ROOT, "tooling", "counts", "pr-times.py")
+        spec = importlib.util.spec_from_file_location("pr_times_counter", path)
+        counter = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(counter)
+        view = views.pr_times.__globals__
+        shown = {*view["STEPS"], view["OPEN"], *view["MERGE"], *view["REST"]}
+        self.assertEqual(shown, set(counter.ORDER))
 
     def test_the_usual_row_is_what_the_next_one_of_a_kind_is_held_to(self):
         rows = [row(n, pre_push=s) for n, s in ((437, 100), (438, 200), (439, 900))]
