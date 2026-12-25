@@ -189,8 +189,8 @@
   "faults": 6
  },
  "recorded": {
-  "verdict": 15,
-  "named": 7,
+  "verdict": 18,
+  "named": 11,
   "runs": 3,
   "cases": [
    {
@@ -254,16 +254,16 @@
      "blocker",
      "blocker"
     ],
-    "named": 2
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#250",
     "said": [
-     "none",
+     "blocker",
      "blocker",
      "blocker"
     ],
-    "named": 2
+    "named": 3
    },
    {
     "case": "bearing#153",
@@ -286,11 +286,11 @@
    {
     "case": "agentic-workflow-driver#60",
     "said": [
-     "none",
-     "none",
-     "none"
+     "blocker",
+     "blocker",
+     "blocker"
     ],
-    "named": 0
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#170",
@@ -304,11 +304,11 @@
    {
     "case": "agentic-workflow-driver#6",
     "said": [
-     "none",
+     "blocker",
      "blocker",
      "blocker"
     ],
-    "named": 2
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#149",
@@ -349,18 +349,18 @@
    {
     "case": "agentic-workflow-driver#171",
     "said": [
-     "none",
-     "none",
-     "none"
+     "blocker",
+     "blocker",
+     "blocker"
     ],
-    "named": 0
+    "named": 3
    },
    {
     "case": "agentic-workflow-driver#370",
     "said": [
-     "blocker",
      "none",
-     "blocker"
+     "blocker",
+     "none"
     ],
     "named": 0
    },
@@ -392,6 +392,6 @@
     "named": 0
    }
   ],
-  "brief": "5da58dd"
+  "brief": "ddc48ad"
  }
 }
