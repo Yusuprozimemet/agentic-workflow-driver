@@ -24,7 +24,15 @@ late defects were a test that fails on and off under load, each met in a later t
 alone, one passed 25 of 25 (D12.34). The scripts' own tests (tooling/tests/test_*.py,
 tooling/tests/*/test_*.py and the two held beside their scripts in tooling/ and tooling/start/) are not repeated.
 Its `ok` line carries the run's "Ran N tests" line. No pull request takes this run (the maintainer,
-2026-12-25): with --skip-tests, what every PR passes, it and the scripts' own tests are left to CI.
+2026-12-25): with --skip-tests, what every PR passes, it, the scripts' own tests, "Track tests seen
+red" and "A closed day's evidence replays" are left to CI. On #448 the last two took 191 s and 533 s
+of the run's 787.2 s here, and 51 s and 1 min 31 s in CI.
+
+Two lines are this script's alone, each part of the CI check PART_OF names, and run first in every
+mode. "Break lines read as text" is the close's rehearsal with --text-only: the broken: lines against
+the break manifest, nothing replayed (#448: a run failed after 497.6 s on seven lines that were a
+fault of the text alone). "Rule tests on the driver's source" runs RULE_TESTS, whatever the branch
+changes (#448: CI was the first to run one).
 """
 
 import argparse
@@ -51,6 +59,10 @@ DRIFT_PATHS = re.compile(r"^(tooling/(tests/)?([^/]+/)?[^/]+\.py$|tooling/README
 EXCLUDED = (":(exclude)**/uv.lock", ":(exclude)**/package-lock.json", ":(exclude)**/poetry.lock",
             ":(exclude)**/*.lock", ":(exclude)**/target/**", ":(exclude)**/dbt_packages/**",
             ":(exclude)**/node_modules/**")
+# The driver's tests that read its source for a command it may not hold: every branch runs them (#448).
+RULE_TESTS = ("driver.tests.test_recovery_holds.RecoveryRulesTest",)
+# A line of this script alone, and the CI check that runs the same and more.
+PART_OF = {"Break lines read as text": "A closed day's evidence replays", "Rule tests on the driver's source": "Tests"}
 clock = time.monotonic  # a test replaces it
 
 
@@ -91,6 +103,9 @@ def checks(a, base, branch, files):
                            if n.startswith("test_") and n.endswith(".py"))
     scripts = any(DRIFT_PATHS.match(f) for f in files)
     return [
+        ("Break lines read as text", [[PY, "tooling/close/close-evidence.py", "--rehearse", branch, "--base", base,
+                                       "--head", "HEAD", "--text-only"]]),
+        ("Rule tests on the driver's source", [[PY, "-m", "unittest", *RULE_TESTS]]),
         ("Style check", [["ruff", "check", "."], ["ruff", "format", "--check", "."]]),
         ("Tests", "skip: --skip-tests" if a.skip_tests else
          [[PY, "tooling/gates/test-parallel.py"] + (["--repeat", str(REPEAT), "--of", *again] if again else []),
@@ -113,16 +128,16 @@ def checks(a, base, branch, files):
         ('"Plan links quote the plan\'s words"', [[PY, "tooling/tests/gates/test_plan_links.py"], [PY, "tooling/gates/plan-links.py"]]),
         ("Branch, title, commits and Jira keys agree",
          "skip: pass --title" if not a.title else [[PY, "tooling/gates/pr-names.py", base, "HEAD"]]),
-        ("Track tests seen red", [[PY, "tooling/breaks/track-red.py", "--branch", branch, "--runner", "unittest",
-                                   "--base", base]]),
+        ("Track tests seen red", "skip: --skip-tests, CI runs it" if a.skip_tests else
+         [[PY, "tooling/breaks/track-red.py", "--branch", branch, "--runner", "unittest", "--base", base]]),
         ("Criteria keep their wording", [[PY, "tooling/gates/criteria-wording.py", "--branch", branch, "--base", base,
                                           "--head", "HEAD"]]),
         ("Drift and gap move when they should", [] if not scripts else
          "skip: --skip-tests, CI runs the scripts' own tests" if a.skip_tests else [[PY, t] for t in scripts_tests]),
         ("Token counts on Windows", [] if not scripts else
          "skip: --skip-tests, CI runs it" if a.skip_tests else "skip: in the line above"),
-        ("A closed day's evidence replays", [[PY, "tooling/close/close-evidence.py", "--rehearse", branch, "--base", base,
-                                              "--head", "HEAD"]]),
+        ("A closed day's evidence replays", "skip: --skip-tests, CI replays it" if a.skip_tests else
+         [[PY, "tooling/close/close-evidence.py", "--rehearse", branch, "--base", base, "--head", "HEAD"]]),
         ("A track's breaks replay", "skip: needs Linux, CI replays it on the merge commit; rehearse with "
                                     "break-lines.py and break.py"),
         ("Links in the Markdown touched", [[PY, "tooling/gates/check-links.py", f] for f in md]),
@@ -158,7 +173,8 @@ def main(argv=None):
     ap.add_argument("--base", default="main")
     ap.add_argument("--title", help="the PR title, for the names check")
     ap.add_argument("--body", help="a file with the PR body, for the template and the size checks")
-    ap.add_argument("--skip-tests", action="store_true", help="leave the driver's, the dashboard's and the scripts' own tests to CI")
+    ap.add_argument("--skip-tests", action="store_true", help="leave the long test runs to CI: the tests, the scripts' "
+                    "own, the seen-red run and the close's replay")
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     branch = git("branch", "--show-current")

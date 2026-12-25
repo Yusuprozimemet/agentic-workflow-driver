@@ -32,8 +32,10 @@ The closing PR, `day-NN/close-the-day` (`CLAUDE.md`, "A day, in order", step 3):
   [Evidence at the close](../specs/README.md#evidence-at-the-close)); from Day 12 the tracks
   recorded it already, and `python tooling/breaks/break-lines.py --spec specs/day-NN-slug.md` checks the
   spec's `broken:` lines against it and prints the ones it lacks.
-- Before opening the PR, commit the close and run
-  `python tooling/close/close-evidence.py --rehearse day-NN/close-the-day` ("Breaks on purpose", below).
+- Before opening the PR, commit the close and run `pre-push.py --skip-tests`: its first line
+  reads the spec's `broken:` lines as text
+  (`python tooling/close/close-evidence.py --rehearse day-NN/close-the-day --text-only`), and CI
+  rehearses the replay on the pull request ("Breaks on purpose", below).
 - After the PR merges, on fresh `main`, run
   `python tooling/close/evidence.py specs/day-NN-slug.md --ref main --json evidence.json` and retain
   the report for local runs. CI replays automatically after the merge; step 5 checks its run.
@@ -85,7 +87,23 @@ owns a `new` criterion and passes the rest.
   "Frozen files stay unedited", among them), exit 1 on any failure; "A track's breaks replay"
   needs Linux and only says so. Each line of a check that ran carries its seconds after the name
   (`ok   Style check [2.5s]`), and the last line the whole run's. With `--skip-tests` its Tests
-  line is a `skip`. The scripts' own
+  line is a `skip`, and so are "Track tests seen red" and "A closed day's evidence replays",
+  which run the project's tests too: on #448 they took 191 s and 533 s of a run of 787 s here,
+  against 51 s and 1 min 31 s in CI, where both still run on every pull request. What this gives
+  up: a replay or a seen-red run that fails is met one CI round later, about 4 minutes.
+  Two lines are this script's alone and come first, with and without the flag, each a part of
+  the CI check its `PART_OF` names. "Break lines read as text" runs
+  `close-evidence.py --rehearse <branch> --text-only`: on a closing branch (a Day's close, a
+  short spec) it reads the spec's ticked criteria as the merge would hold them and fails a
+  `hold` with no `broken:` line, a `new` with no break to replay, and a `broken:` line with no
+  entry, or more than one, in the break manifest; it makes no worktree and replays nothing. On
+  #448 the first run failed on seven such lines after 497.6 s, 267.6 s of them the replay that
+  reported them. It words the four rules of `evidence.py`'s break loop again, since that file is
+  at its size limit: `RehearseTest` holds the two to the same lines. "Rule tests on the driver's
+  source" runs the tests that read the driver's code for a command it may not hold
+  (`RecoveryRulesTest`, 4 tests in 0.4 s), whatever the branch changes: on #448 the clone used a
+  git command C07.1 refuses, no "related" test file held that rule, and CI was the first to run
+  it. The scripts' own
   tests (`tooling/tests/test_*.py`, `tooling/tests/*/test_*.py`, and the two held beside their
   scripts in `tooling/` and `tooling/start/`) run under "Drift and gap move when they should"
   only without `--skip-tests`, when the branch changes a file its `DRIFT_PATHS` names (the
@@ -116,7 +134,8 @@ owns a `new` criterion and passes the rest.
   Start it as `python -u tooling/gates/pre-push.py ...`: without `-u`, Python holds its output until
   it exits, and the file stays empty for the whole run, which looks like a hang.
   Every run takes `--skip-tests`, which leaves the Tests line, "Drift and gap move when they
-  should" and "Token counts on Windows" a `skip`; after a change to the
+  should", "Token counts on Windows", "Track tests seen red" and "A closed day's evidence
+  replays" a `skip`; after a change to the
   code or the tests, run the related test files again first
   ([`CLAUDE.md`](../CLAUDE.md#before-pushing)).
 - The style check is check-only, `ruff check . && ruff format --check .`: it must fail on
@@ -205,10 +224,13 @@ wording.
   against the manifest. In bearing, the Day 10 close did only that, and the replay after its merge
   failed four lines (bearing D10.20): two breaks shared a name, two lines had no entry, one ended
   in "(close, D10.19)". The rules are in
-  [Evidence at the close](../specs/README.md#evidence-at-the-close). Before opening the closing PR,
-  commit the close and run `python tooling/close/close-evidence.py --rehearse day-NN/close-the-day`: it
-  replays the branch as its merge into `main` would, moves no ref, and writes
-  `evidence-rehearsal.json`. CI runs the same on the PR ("A closed day's evidence replays"). On
+  [Evidence at the close](../specs/README.md#evidence-at-the-close). On the closing PR, CI
+  runs `python tooling/close/close-evidence.py --rehearse day-NN/close-the-day` ("A closed day's
+  evidence replays"): it replays the branch as its merge into `main` would, moves no ref, and
+  writes `evidence-rehearsal.json`. Before opening the PR, commit the close and let `pre-push.py`
+  run it with `--text-only` ("Before pushing", above), which reads the lines against the manifest
+  and replays nothing; run the whole rehearsal by hand only when CI's fails and its lines do not
+  say why (on Windows it took 8 min 53 s on #448). On
   bearing's Day 10 branch as it stood before its merge, it fails those lines. It is not the replay
   after the merge, which step 5 still checks: `main` can move in between. It does not run the
   dashboard either: on a scratch clone where the branch is merged with

@@ -179,11 +179,11 @@ class RehearseTest(unittest.TestCase):
         with open(full, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
 
-    def close(self, text, branch="day-01/close-the-day"):
+    def close(self, text, branch="day-01/close-the-day", breaks=None):
         """The closing branch, committed and not merged; main is checked out again."""
         self.git("switch", "-q", "-c", branch)
         self.write("specs/day-01-x.md", text)
-        self.write("specs/breaks/day-01.json", json.dumps([BREAK]))
+        self.write("specs/breaks/day-01.json", json.dumps(breaks or [BREAK]))
         self.git("add", ".")
         self.git("commit", "-q", "-m", "close")
         self.git("switch", "-q", "main")
@@ -255,6 +255,106 @@ class RehearseTest(unittest.TestCase):
         run = self.rehearse("day-01/close-the-day")
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn("FAIL  day-01/close-the-day: no such commit", run.stdout)
+
+    def test_a_text_only_rehearsal_fails_a_missing_break_and_replays_nothing(self):
+        # #448: seven lines that were a fault of the text were reported after 267.6 s of replay.
+        self.close(spec(verify="echo 1    # 0",
+                        more="- [x] C1.2 **new** — Test: `CliTest.test_a`.\n"
+                             "- [x] C1.3 **new** — Test: `CliTest.test_a`.\n      broken: none → docs only\n"))
+        before = self.git("for-each-ref") + self.git("status", "--porcelain") + self.git("worktree", "list")
+        run = self.rehearse("day-01/close-the-day", "--text-only")
+        self.assertEqual(run.returncode, 1, "the text-only rehearsal's exit status")
+        no_break = "a new criterion with no break the replay can run: it would stay 'holds, never broken'"
+        self.assertEqual(run.stdout.splitlines(), [f"FAIL  C1.2 broken: → {no_break}", f"FAIL  C1.3 broken: → {no_break}",
+                                                   "text only: 2 break line fault(s): C1.2, C1.3"])
+        self.assertFalse(os.path.exists(os.path.join(self.repo, "evidence-rehearsal.json")), "a report was written")
+        after = self.git("for-each-ref") + self.git("status", "--porcelain") + self.git("worktree", "list")
+        self.assertEqual(after, before)  # no ref, file or worktree is left
+
+    def test_a_text_only_rehearsal_passes_what_only_a_replay_would_fail(self):
+        # A Verify line and a break's report are only known by running them: the text says nothing of either.
+        self.close(spec(verify="echo 1    # 0", report="AssertionError: another report"))
+        run = self.rehearse("day-01/close-the-day", "--text-only")
+        self.assertEqual(run.returncode, 0, "the text-only rehearsal's exit status")
+        self.assertEqual(run.stdout.splitlines(),
+                         ["text only: 1 ticked criterion(s) read, no break line fault; nothing was replayed"])
+        self.assertFalse(os.path.exists(os.path.join(self.repo, "evidence-rehearsal.json")), "a report was written")
+
+    def test_a_text_only_rehearsal_words_each_fault_as_the_replay_does(self):
+        # The text check words evidence.py's four break rules again: the two must print the same lines.
+        test = " — Test: `CliTest.test_a`.\n"
+        self.close(spec(more=f"- [x] C1.2 **hold**{test}"
+                             f"- [x] C1.3 **new**{test}      broken: the file emptied → AssertionError: empty\n"
+                             f"- [x] C1.4 **new**{test}      broken: said twice → AssertionError: broken\n"
+                             f"- [x] C1.5 **new**{test}      broken: none → docs only\n"
+                             f"- [x] C1.6 **new**{test}      broken: said twice → AssertionError: broken\n"
+                             "      broken: never recorded → AssertionError: gone\n"
+                             "- [ ] C1.7 **hold** — not ticked.\n"),
+                   breaks=[BREAK, {**BREAK, "what": "said twice"}, {**BREAK, "what": "said twice"}])
+        text = self.rehearse("day-01/close-the-day", "--text-only")
+        self.assertEqual(text.returncode, 1, "the text-only rehearsal's exit status")
+        manifest = "specs/breaks/day-01.json"
+        faults = [
+            "FAIL  C1.2 broken: → a hold criterion with no broken: line",
+            f"FAIL  C1.3 broken: the file emptied → no arguments in {manifest}",
+            f"FAIL  C1.4 broken: said twice → recorded 2 times in {manifest}: give each break a name of its own",
+            "FAIL  C1.5 broken: → a new criterion with no break the replay can run: it would stay 'holds, never broken'",
+            f"FAIL  C1.6 broken: said twice → recorded 2 times in {manifest}: give each break a name of its own",
+            f"FAIL  C1.6 broken: never recorded → no arguments in {manifest}",
+        ]
+        # The last line first: short enough that unittest prints it whole when a rule is lost.
+        self.assertEqual(text.stdout.splitlines()[-1], "text only: 6 break line fault(s): C1.2, C1.3, C1.4, C1.5, C1.6")
+        self.assertEqual(text.stdout.splitlines()[:-1], faults)
+        full = self.rehearse("day-01/close-the-day")
+        if os.path.exists(os.path.join(self.repo, "evidence-rehearsal.json")):
+            os.remove(os.path.join(self.repo, "evidence-rehearsal.json"))
+        # Windows prints the manifest's path with backslashes.
+        replayed = [line.replace("\\", "/") for line in full.stdout.splitlines()
+                    if line.startswith("FAIL") and " broken:" in line]
+        self.assertEqual(replayed, faults)
+
+    def test_text_only_goes_with_rehearse(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))}
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        run = subprocess.run([sys.executable, CLOSE_EVIDENCE, "--text-only"], cwd=self.repo, env=env,
+                             capture_output=True, text=True, encoding="utf-8")
+        # A list, so that a run with nothing on stderr fails the assert and does not raise.
+        self.assertEqual(run.stderr.strip().splitlines()[-1:], ["close-evidence.py: error: --text-only goes with --rehearse"])
+        self.assertEqual(run.returncode, 2)
+
+    def test_a_text_only_rehearsal_of_a_branch_that_closes_nothing_passes(self):
+        self.close(spec(), branch="tooling/example")
+        run = self.rehearse("tooling/example", "--text-only")
+        self.assertEqual((run.returncode, run.stdout.strip()), (0, "not a closing branch: nothing to rehearse"))
+
+    def test_a_text_only_rehearsal_reads_a_short_specs_own_manifest(self):
+        # #448 was a short spec: its breaks are in specs/breaks/<slug>.json, beside the days' files.
+        # C1.1's break is found there, so only the line with no entry fails, and it names the file.
+        self.git("switch", "-q", "-c", "change/keep-ok")
+        self.write("specs/changes/keep-ok.md", spec(more="- [x] C1.2 **new** — Test: `CliTest.test_a`.\n"
+                                                         "      broken: never recorded → AssertionError: gone\n"))
+        self.write("specs/breaks/keep-ok.json", json.dumps([BREAK]))
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "keep the ok")
+        self.git("switch", "-q", "main")
+        run = self.rehearse("change/keep-ok", "--text-only")
+        self.assertEqual(run.returncode, 1, "a short spec's text-only rehearsal's exit status")
+        self.assertEqual(run.stdout.splitlines(), [
+            "FAIL  C1.2 broken: never recorded → no arguments in specs/breaks/keep-ok.json",
+            "text only: 1 break line fault(s): C1.2"])
+
+    def test_a_text_only_rehearsal_with_no_manifest_fails_each_break(self):
+        # The replay answers a missing manifest "no arguments in ..." for each break, and so does this.
+        self.git("switch", "-q", "-c", "change/keep-ok")
+        self.write("specs/changes/keep-ok.md", spec())
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "keep the ok")
+        self.git("switch", "-q", "main")
+        run = self.rehearse("change/keep-ok", "--text-only")
+        self.assertEqual(run.stdout.splitlines()[-1:], ["text only: 1 break line fault(s): C1.1"])
+        self.assertEqual(run.stdout.splitlines()[:-1],
+                         ["FAIL  C1.1 broken: the ok removed → no arguments in specs/breaks/keep-ok.json"])
+        self.assertEqual(run.returncode, 1, "the exit status with no manifest")
 
 
 if __name__ == "__main__":

@@ -115,6 +115,60 @@ class PrePushTest(unittest.TestCase):
         self.assertEqual(lines["Drift and gap move when they should"], [])
         self.assertEqual(lines["Token counts on Windows"], [])
 
+    def test_skip_tests_leaves_the_seen_red_run_and_the_replay_to_ci(self):
+        # On #448 they took 191 s and 533 s here, and 51 s and 1 min 31 s in CI, which runs both.
+        lines = self.names(skip_tests=True)
+        for name, said in (("Track tests seen red", "skip: --skip-tests, CI runs it"),
+                           ("A closed day's evidence replays", "skip: --skip-tests, CI replays it")):
+            self.assertIn(name, lines)
+            what = lines[name]
+            self.assertEqual(what if isinstance(what, str) else "runs", said, name)
+        # Without the flag both run, the replay in full.
+        lines = self.names()
+        self.assertEqual([c[1] for c in lines["Track tests seen red"]], ["tooling/breaks/track-red.py"])
+        replay = lines["A closed day's evidence replays"]
+        self.assertEqual([c[1] for c in replay], ["tooling/close/close-evidence.py"])
+        self.assertIn("--rehearse", replay[0])
+        self.assertNotIn("--text-only", replay[0])
+
+    def test_the_break_lines_are_read_as_text_before_anything_else(self):
+        # #448: seven lines that were a fault of the text alone were reported 497.6 s into the run.
+        for skip in (False, True):
+            a = argparse.Namespace(body=None, title=None, skip_tests=skip)
+            found = pp.checks(a, "HEAD", "day-01/close-the-day", ["README.md"])
+            self.assertTrue(found, "pre-push.py lists no check")
+            name, what = found[0]
+            self.assertEqual(name, "Break lines read as text", skip)
+            self.assertEqual([c[1:] for c in what], [["tooling/close/close-evidence.py", "--rehearse", "day-01/close-the-day",
+                                                      "--base", "HEAD", "--head", "HEAD", "--text-only"]], skip)
+
+    def test_the_rule_tests_run_whatever_the_branch_changes(self):
+        # #448: a test that reads the driver's source for a forbidden command was first run by CI.
+        for files in (["README.md"], ["driver/tree.py"], ["dashboard/page/js/x.js"]):
+            for skip in (False, True):
+                what = self.names(files=files, skip_tests=skip).get("Rule tests on the driver's source", "no line")
+                self.assertEqual([c[1:] for c in what] if isinstance(what, list) else what,
+                                 [["-m", "unittest", "driver.tests.test_recovery_holds.RecoveryRulesTest"]], (files, skip))
+        order = list(self.names())
+        self.assertLess(order.index("Rule tests on the driver's source"), order.index("Tests"))
+        # Each name is a class that is there: a renamed one would make the line run nothing.
+        for name in pp.RULE_TESTS:
+            *path, cls = name.split(".")
+            with open(os.path.join(HERE, "..", *path[:-1], path[-1] + ".py"), encoding="utf-8") as f:
+                self.assertIn(f"class {cls}(", f.read(), name)
+
+    def test_a_line_of_this_script_alone_names_the_ci_check_it_is_part_of(self):
+        local = {name.strip('"') for name in self.names()}
+        ci = {job["name"] for flow, on, jobs in workflows() if "pull_request" in on
+              for job in jobs.values() if job.get("name")}
+        part_of = getattr(pp, "PART_OF", {})
+        self.assertEqual(sorted(part_of), ["Break lines read as text", "Rule tests on the driver's source"])
+        for line, check in part_of.items():
+            self.assertIn(line, local)
+            self.assertNotIn(line, ci)
+            self.assertIn(check, ci)
+            self.assertIn(check, local)
+
     # The tooling tests read these real files, so a change to one alone must start the run (#374 G6).
     def test_every_real_file_the_tests_read_starts_the_run(self):
         self.assertNotEqual(WORKFLOWS, [], "no workflow file found")
@@ -148,11 +202,13 @@ class PrePushTest(unittest.TestCase):
         self.assertFalse(missing, "CI checks with no line in pre-push.py")
 
     # A check only pre-push.py runs binds only those who run it (#374 G12).
+    # A line of this script alone is allowed only when PART_OF names the CI check that runs it.
     def test_every_line_has_a_ci_check_on_a_pull_request(self):
         local = {name.strip('"') for name in self.names()}
         ci = {job["name"] for flow, on, jobs in workflows() if "pull_request" in on
               for job in jobs.values() if job.get("name")}
-        self.assertFalse(sorted(local - ci), "pre-push.py lines with no CI job on a pull request")
+        self.assertFalse(sorted(local - ci - set(getattr(pp, "PART_OF", {}))),
+                         "pre-push.py lines with no CI job on a pull request")
         # The name alone could be a job that runs nothing.
         links = [job for flow, _, jobs in workflows() if flow == "pr-checks.yml"
                  for job in jobs.values() if job.get("name") == "Links in the Markdown touched"]
