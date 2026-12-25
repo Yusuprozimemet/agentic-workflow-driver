@@ -55,7 +55,7 @@ maintainer chose both behaviours on 2026-12-25.
 ## Acceptance criteria
 Tick each box in this PR once its evidence is in the PR body; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
-- [ ] S-phone-start-limits.1 **new** — `on --telegram-on <date>` with a `/stop` dated one second
+- [x] S-phone-start-limits.1 **new** — `on --telegram-on <date>` with a `/stop` dated one second
       before the lock's `started`, once with `<date>` before the `/stop` (an `/on`) and once after
       it (a press): the halt file says `Telegram /stop`, no session starts, and the only answer is
       the halt's.
@@ -63,26 +63,35 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
       (`driver/tests/test_phone_start_limits.py`).
       Red today: the answer is `dropped: sent before this run started`, there is no halt file and a
       session starts.
+      broken: a phone start keeps the lock's second → AssertionError: differs: on code, on halt, on last, on sent, on sessions, press code, press halt, press last, press sent, press sessions
       Plan: N54 "`/stop` halts as a `STOP` issue does"
-- [ ] S-phone-start-limits.2 **hold** — The same `/stop` with `on` started at the PC, without
+- [x] S-phone-start-limits.2 **hold** — The same `/stop` with `on` started at the PC, without
       `--telegram-on`, is answered `dropped: sent before this run started`; no halt file is written
       and the step's session starts.
       Test: `PhoneStartTest.test_a_stop_before_the_lock_is_dropped_at_the_pc`.
+      broken: a start at the PC takes every command too → AssertionError: differs: pc code, pc halt, pc sent, pc sessions
       Plan: N54 "a command sent before the run started is dropped"
-- [ ] S-phone-start-limits.3 **new** — A press `on:43` on an open park waiting before `listen.run`
+- [x] S-phone-start-limits.3 **new** — A press `on:43` on an open park waiting before `listen.run`
       closes nothing, starts nothing, is not answered, writes no switch-log line and is
       acknowledged; the first `getUpdates` asks a timeout of 0 with `--poll` 30; and the press is
       ignored too when the first read fails and the second serves it.
       Test: `PhoneStartTest.test_a_queued_on_press_is_ignored`.
       Red today: the park is closed, `start_on` is called, the press is answered and the timeout is
       25.
+      broken: the queue keeps its on presses → AssertionError: differs: failed closes, failed sent, failed starts, queued answered, queued closes, queued log, queued sent, queued starts
+      broken: the queue read with the long poll → AssertionError: differs: queued timeout
+      broken: a failed read ends the queue → AssertionError: differs: failed closes, failed sent, failed starts
       Plan: N50 "the park's answers as buttons"
-- [ ] S-phone-start-limits.4 **hold** — Four things stay: a press `on:43` served in the second
+- [x] S-phone-start-limits.4 **hold** — Four things stay: a press `on:43` served in the second
       read closes the park and starts `on`; a `close:41` press in the first read closes its park,
       and an `/on` dated after the listener's start in that read starts `on`; a press `on:43`
       in the first read after a driver's lock was seen live closes the park and starts `on`; and
       the second `getUpdates` asks a timeout of 25 with `--poll` 30.
       Test: `PhoneStartTest.test_what_the_first_read_still_does`.
+      broken: the queue drops a close press too → AssertionError: differs: first read closes
+      broken: every read is the queue → AssertionError: differs: long poll timeouts, second read closes, second read starts
+      broken: a driver seen leaves the queue → AssertionError: differs: after a driver closes, after a driver starts
+      broken: the later reads lose the long poll → AssertionError: differs: long poll timeouts
       Plan: N50 "the park's answers as buttons"
 
 ## Verify
