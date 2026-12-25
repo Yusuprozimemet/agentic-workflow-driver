@@ -177,7 +177,8 @@ class LostAssertsTest(unittest.TestCase):
         self.assertPrints("WARN tests/test_a.py: ATest.test_one removed (2 asserts)")
 
     def test_of_two_tests_of_one_name_the_one_not_moved_is_named(self):
-        self.remove(TEST_D)
+        # test_d.py stays: gone, git would call test_b.py its rename, and no test would have moved.
+        write(self.repo, TEST_D, IMPORT)
         write(self.repo, TEST_B, IMPORT + E_TEST)
         self.commit("ETest moved, DTest gone")
         self.assertPrints("WARN tests/test_d.py: DTest.test_same removed (1 assert)")
