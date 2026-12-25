@@ -149,7 +149,7 @@ class PrTimesTest(unittest.TestCase):
         slow = {"session's own work": 9000, "waiting for the maintainer": 9000}
         past = [row(n, merged=60, steps=rest) for n in (437, 438, 439)]
         rows = [*past, row(440, merged=9000, steps=slow)]
-        self.assertEqual(flags(rows, 440), [])
+        self.assertEqual(len(flags(rows, 440)), 0)
         got = cells(rows, 440)
         self.assertEqual(
             [
