@@ -5,8 +5,8 @@ name: Tests
 #
 # On pull requests and on main, not on every branch push: with `push:` unfiltered, each push to
 # a branch with an open PR ran this twice (48 push runs beside 25 pull_request runs in the 200 runs
-# up to 2026-11-08), and both appeared as checks on the PR. The pull_request run is the one
-# branch protection requires by name.
+# up to 2026-11-08), and both appeared as checks on the PR. The pull_request run of the job "Tests"
+# is the one branch protection requires by name: it passes only when every job before it did.
 
 on:
   push:
@@ -17,10 +17,31 @@ permissions:
   contents: read
 
 jobs:
-  tests:
-    name: Tests
+  # The driver's tests, a quarter of the files in each of four jobs at once, split by name, one file
+  # at a time inside a job. Past 5 minutes a shard has outgrown its budget (#374 Z7): split or speed
+  # up the slowest files, or add a shard; do not raise it unasked.
+  driver:
+    name: Driver tests, shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install what the tests need
+        run: python -m pip install -r requirements.txt
+      - name: Run this shard of the driver's tests
+        run: python tooling/gates/test-parallel.py -j 1 --shard ${{ matrix.shard }}/4
+
+  dashboard:
+    name: Dashboard tests and style
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,10 +51,25 @@ jobs:
         run: python -m pip install -r requirements.txt ruff
       - name: Style check
         run: ruff check . && ruff format --check .
-      # Past 12 minutes this run has outgrown its budget (#374 Z7): it took 433 to 591 seconds over
-      # the 10 runs to 2026-12-22. Split or speed up the slowest files; do not raise it unasked.
-      - name: Run the driver's tests
-        run: python -m unittest discover -s driver/tests -t . -v
-        timeout-minutes: 12
       - name: Run the dashboard's tests
         run: python -m unittest discover -s dashboard/tests -t . -v
+
+  # if: always(), or GitHub skips this job when a job before it fails, and a skipped required
+  # check counts as passed. Unlike the gate of spec-drift-tests.yml, a skipped job fails here, and
+  # so does a run that read no result at all.
+  tests:
+    name: Tests
+    if: always()
+    needs: [driver, dashboard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job of the test run succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ -n "$RESULTS" ] || exit 1
+          for r in $RESULTS; do
+            case "$r" in success) ;; *) exit 1 ;; esac
+          done

@@ -98,13 +98,16 @@ owns a `new` criterion and passes the rest.
   main session's busy time over 6 to 15 Nov, most of it whole-suite runs (#212, S1).
 - `python tooling/gates/test-parallel.py` from the repository root runs the whole of `driver/tests/`, one file
   per process, slowest first, the failures printed whole. It is the same tests as
-  `python -m unittest discover -s driver/tests -t .`, which CI (`tests.yml`) runs serially with `-v`, and which
-  the specs' Verify blocks replay; on this machine the serial run takes 2 to 8 minutes and the
+  `python -m unittest discover -s driver/tests -t .`, which the specs' Verify blocks replay; CI
+  (`tests.yml`) runs the same files with the same runner, a quarter in each of four jobs at once
+  (`-j 1 --shard I/4`, one file at a time inside a job); on this machine the serial run takes 2 to 8 minutes and the
   runner about half (337 s against 164 s, back to back), since the suite's time is spent starting
-  processes (#60); the runner's floor is its slowest file, `test_on.py`. Run the serial command
-  only to reproduce CI. Nothing is built first; the tests need `numpy` (`ContractTest` loads
-  `dashboard/build/spec-drift.py`). CI runs the style check and the serial command, nothing the local
-  commands do not. A failing file's output is kept in `.claude/state/test-failures/` and its path
+  processes (#60); the runner's floor is its slowest file, `test_on.py`. To reproduce a CI job, run
+  its shard (`python tooling/gates/test-parallel.py -j 1 --shard 2/4`); the serial command stays what
+  the specs' Verify blocks replay. Nothing is built first; the tests need `numpy` (`ContractTest` loads
+  `dashboard/build/spec-drift.py`). CI runs the driver's shards, and the dashboard's tests and the
+  style check in a job of their own, nothing the local commands do not; the required check "Tests"
+  passes only when every job did. A failing file's output is kept in `.claude/state/test-failures/` and its path
   printed: a failure seen once is not lost (D07.27, D08.81). For a file that fails on and off,
   `--repeat 10 <file>` says how often, and `--repeat 10 --of <file>` says it with the whole suite
   as the load.
