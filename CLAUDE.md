@@ -236,7 +236,7 @@ close and an area PR alike. Run the test files the change touches
 `python dashboard/tests/test_dashboard_page.py`), then
 `python tooling/gates/pre-push.py --skip-tests --title "<PR title>" --body <body file>` on the
 committed branch: one line per PR check with a local command, exit 1 on any failure, its "Tests"
-line a `skip`, every other check still run. A PR that changes no code and no test (a spec
+line and the scripts' own tests a `skip`, every other check still run. A PR that changes no code and no test (a spec
 change, a documents PR, most closes) has no related tests: say so in the PR. The whole of `driver/tests/` and `dashboard/tests/`
 runs in CI on every PR (`tests.yml`, the driver's files in four jobs at once, about 4 minutes
 from #435), and nothing merges before its "Tests" check is green. On this machine the same run
@@ -247,8 +247,8 @@ diff, or read from CI's "Ran N tests" lines, one a job. `pre-push.py`'s "Style c
 check-only `ruff check . && ruff format --check .`. Run `pre-push.py` in the background
 (`run_in_background`, as `python -u` so each line reaches its output file as its check ends,
 then print the file's tail), never in the foreground: without the tests it takes about a
-minute on a documents change and about 8 when the branch changes a script, the dashboard's code,
-a workflow or an agent's brief, since the scripts' own tests then run (#435). Break each check once with
+minute on a documents change and two or three on a track. The scripts' own tests are CI's too: run the
+ones your change touches by their path first. Break each check once with
 `tooling/breaks/break.py` and copy the `broken:` line and `manifest:` it prints into the PR's raw body.
 The diff stays under 400 changed lines, or carries an `Oversized:` line. What each step is for,
 and the traps in each, are in [Before pushing](docs/procedure.md#before-pushing) and

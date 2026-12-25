@@ -93,6 +93,24 @@ class PrePushTest(unittest.TestCase):
             self.assertIn("tooling/tests/guards/test_step_guard.py", ran, changed)
             self.assertIn("tooling/tests/gates/test_pre_push.py", ran, changed)
 
+    def test_skip_tests_leaves_the_scripts_own_tests_to_ci(self):
+        # They took 7 min 38 s here and 1 min 10 s in CI (2026-12-25), which runs them on the same files.
+        # A list is reduced to a word: its commands hold this machine's paths.
+        lines = self.names(files=("tooling/gates/pre-push.py",), skip_tests=True)
+        for name, said in (("Drift and gap move when they should", "skip: --skip-tests, CI runs the scripts' own tests"),
+                           ("Token counts on Windows", "skip: --skip-tests, CI runs it")):
+            self.assertIn(name, lines)
+            what = lines[name]
+            self.assertEqual(what if isinstance(what, str) else "runs", said, name)
+        # Without the flag they run; a branch that changes none of the scripts has nothing to skip.
+        plain = self.names(files=("tooling/gates/pre-push.py",))["Drift and gap move when they should"]
+        self.assertIsInstance(plain, list)
+        self.assertEqual(self.names(files=("tooling/gates/pre-push.py",))["Token counts on Windows"], "skip: in the line above")
+        self.assertIn("tooling/tests/gates/test_pre_push.py", [command[1] for command in plain])
+        lines = self.names(files=("README.md",), skip_tests=True)
+        self.assertEqual(lines["Drift and gap move when they should"], [])
+        self.assertEqual(lines["Token counts on Windows"], [])
+
     # The tooling tests read these real files, so a change to one alone must start the run (#374 G6).
     def test_every_real_file_the_tests_read_starts_the_run(self):
         self.assertNotEqual(WORKFLOWS, [], "no workflow file found")
@@ -112,8 +130,8 @@ class PrePushTest(unittest.TestCase):
                          ["pip install -r requirements.txt pyyaml"])
 
     def test_the_tests_line_carries_the_runs_count(self):
-        # The Tests step is the track's one full run (CLAUDE.md, "Before pushing"), so its line says
-        # how many tests ran: the count a change should give is read there, not from a second run.
+        # Without --skip-tests the line says how many tests ran. No pull request takes that run
+        # (CLAUDE.md, "Before pushing"); its count is read from CI.
         output = "$ py tooling/gates/test-parallel.py\nRan 738 tests in 401.2s (8 workers; slowest test_on.py 190.0s)\nOK\n"
         self.assertEqual(pp.ran_line(output), "Ran 738 tests in 401.2s (8 workers; slowest test_on.py 190.0s)")
         self.assertEqual(pp.ran_line("$ ruff check .\nAll checks passed!\n"), "")

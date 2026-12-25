@@ -133,6 +133,25 @@ class TestParallelTest(unittest.TestCase):
             self.assertLessEqual(max(sizes) - min(sizes), 1, f"shards of {n}: {sizes}")
         self.assertEqual(self.script.shard(names, 1, 4), ["test_a.py", "test_e.py", "test_i.py"])
 
+    def test_the_slowest_files_go_to_different_shards(self):
+        # Split by name, a, e and i fell to one shard: the job that ran the slowest files neared its limit.
+        heavy = {"test_a.py": 50, "test_e.py": 50, "test_i.py": 50, "test_b.py": 50}
+        names = [f"test_{c}.py" for c in "abcdefghijkl"]
+        with mock.patch.object(self.script, "SECONDS", heavy, create=True):
+            held = [sum(name in heavy for name in self.script.shard(names, i, 4)) for i in range(1, 5)]
+        self.assertEqual(held, [1, 1, 1, 1], "the slowest files held by each shard")
+
+    def test_the_real_files_are_spread_evenly(self):
+        # The real names, from this file's own path: setUp points the script's folders at a scratch one.
+        real = Path(__file__).resolve().parents[3] / "driver" / "tests"
+        names = sorted(p.name for p in real.glob("test*.py"))
+        self.assertNotEqual(names, [], "no driver test file found")
+        # A renamed file would count as OTHER without a word.
+        self.assertEqual(sorted(set(self.script.SECONDS) - set(names)), [], "names in SECONDS with no file")
+        weight = {name: self.script.SECONDS.get(name, self.script.OTHER) for name in names}
+        sums = [sum(weight[name] for name in self.script.shard(names, i, 4)) for i in range(1, 5)]
+        self.assertLessEqual(max(sums) - min(sums), self.script.OTHER, f"seconds of each shard: {sums}")
+
     def test_a_shard_runs_its_files_only_and_says_how_many(self):
         for name in ("test_a.py", "test_c.py", "test_d.py"):
             self.write(name, PASSES)

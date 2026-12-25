@@ -20,8 +20,8 @@ whole run (`test-parallel.py --repeat 5 --of`), the suite being the load. Nine o
 late defects were a test that fails on and off under load, each met in a later track's full run;
 alone, one passed 25 of 25 (D12.34). The scripts' own tests (tooling/tests/test_*.py,
 tooling/tests/*/test_*.py and the two held beside their scripts in tooling/ and tooling/start/) are not repeated.
-Its `ok` line carries the run's "Ran N tests" line: this is the track's one full run, and a rerun
-for a title or body change only takes --skip-tests (the track speed-up, 2026-11-27).
+Its `ok` line carries the run's "Ran N tests" line. No pull request takes this run (the maintainer,
+2026-12-25): with --skip-tests, what every PR passes, it and the scripts' own tests are left to CI.
 """
 
 import argparse
@@ -84,6 +84,7 @@ def checks(a, base, branch, files):
                      if os.path.isdir(os.path.join(ROOT, "tooling", "tests", d)))
     scripts_tests = sorted(f"{d}/{n}" for d in ("tooling", "tooling/start", "tooling/tests", *tooling) for n in os.listdir(os.path.join(ROOT, d))
                            if n.startswith("test_") and n.endswith(".py"))
+    scripts = any(DRIFT_PATHS.match(f) for f in files)
     return [
         ("Style check", [["ruff", "check", "."], ["ruff", "format", "--check", "."]]),
         ("Tests", "skip: --skip-tests" if a.skip_tests else
@@ -110,9 +111,10 @@ def checks(a, base, branch, files):
                                    "--base", base]]),
         ("Criteria keep their wording", [[PY, "tooling/gates/criteria-wording.py", "--branch", branch, "--base", base,
                                           "--head", "HEAD"]]),
-        ("Drift and gap move when they should", [[PY, t] for t in scripts_tests]
-         if any(DRIFT_PATHS.match(f) for f in files) else []),
-        ("Token counts on Windows", "skip: in the line above" if any(DRIFT_PATHS.match(f) for f in files) else []),
+        ("Drift and gap move when they should", [] if not scripts else
+         "skip: --skip-tests, CI runs the scripts' own tests" if a.skip_tests else [[PY, t] for t in scripts_tests]),
+        ("Token counts on Windows", [] if not scripts else
+         "skip: --skip-tests, CI runs it" if a.skip_tests else "skip: in the line above"),
         ("A closed day's evidence replays", [[PY, "tooling/close/close-evidence.py", "--rehearse", branch, "--base", base,
                                               "--head", "HEAD"]]),
         ("A track's breaks replay", "skip: needs Linux, CI replays it on the merge commit; rehearse with "
@@ -150,7 +152,7 @@ def main(argv=None):
     ap.add_argument("--base", default="main")
     ap.add_argument("--title", help="the PR title, for the names check")
     ap.add_argument("--body", help="a file with the PR body, for the template and the size checks")
-    ap.add_argument("--skip-tests", action="store_true", help="leave the whole tests/ run out")
+    ap.add_argument("--skip-tests", action="store_true", help="leave the driver's, the dashboard's and the scripts' own tests to CI")
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     branch = git("branch", "--show-current")
