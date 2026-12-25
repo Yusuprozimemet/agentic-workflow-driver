@@ -74,6 +74,27 @@ Given together, or not at all:
 With neither, the driver runs every session on the PC as before, at level 1 only. With both,
 every session runs in the container, and only those sessions count toward level 2.
 
+### The reviewer's own secrets
+
+A third key, optional, gives the reviewer (`"review": true`) a secrets file of its own, so that
+the session that judges a pull request cannot push:
+
+```json
+{
+  "container_review_secrets": "C:\\Users\\<you>\\driver-review-secrets.env"
+}
+```
+
+It holds the same two lines as the step's file. `GH_TOKEN` is a second fine-grained token for the
+trial's repository only, with Contents, Pull requests, Issues and Commit statuses, all read-only;
+`CLAUDE_CODE_OAUTH_TOKEN` is as in the step's file. Keep it outside both repositories too. The
+driver refuses the key without `container_image`, as a path that is not absolute, or naming the
+step's own file, and with the review on it tries the token before a run as it tries the step's.
+It cannot tell a read-only token from another: the token's permissions are yours to set.
+
+Without the key the review runs with the step's file, and `on` says so before each review:
+`review: #<n> holds the step's token: driver.json has no container_review_secrets`.
+
 ## What the session sees
 
 The driver runs `docker run -i --rm --name <a name from the session's id> --env-file <secrets>
@@ -93,6 +114,21 @@ no other:
 `.env`, `driver.json` and `.git`) is not mounted, nor is the Docker socket, your profile or
 `~/.claude`, the folder that holds the repositories, or the secrets file. The container is never
 started `--privileged`. Any of those would hand the session the PC back.
+
+Nothing the step it judges can write reaches the reviewer's container. Each review gets a folder of its
+own in the state folder, `reviews/<the review's session>`, and in it:
+
+- `work`, mounted at `/work` in place of the project: a fresh clone of the project's origin, at
+  the commit under review, made before the reviewer starts and deleted after it ends. Nothing the
+  step left in the project's checkout or its `.git` is in it;
+- `refusals`, mounted at `/state/refusals`: the reviewer's own hooks' log;
+- `claude`, mounted at `/claude`: an empty Claude Code folder, where its transcript stays.
+
+An empty in-memory folder covers `/state/claude`, the step's Claude Code folder. The reviewer runs
+with `--setting-sources user`, so no settings, hook or `CLAUDE.md` of the clone is loaded, and with
+the reviewer's own secrets file when `driver.json` names one. When the clone fails, no reviewer
+starts and the run parks. When the commit is found neither in the clone nor under the pull request's
+ref, the clone stays on its default branch and the reviewer is told that the commit is not there.
 
 ## On GitHub
 

@@ -14,11 +14,15 @@ hook refuses the reviewer's own `git fetch`.
 
 run() starts the reviewer's session for a pull request with green checks, in the container when the
 config has one, and writes its end line; it returns the session, a line that parks the run, and the
-verdict."""
+verdict. In the container the reviewer shares nothing with the step it judges (S-clean-review): it
+reads cloned(), a fresh clone of the origin at the head in <state>/reviews/<session>/work, with a
+Claude Code folder and a hooks' log of its own beside it, no project settings, and the secrets of
+container_review_secrets when driver.json names them. swept() removes the clone after it."""
 
 import json
 import os
 import shutil
+import stat
 import subprocess
 import uuid
 
@@ -43,6 +47,8 @@ IN_CHECKOUT = (
     "The commit is in this checkout: `git show {head}:<path>` reads a file at it. "
     "Do not run `git fetch`: it is refused.\n"
 )
+# The bound on the reviewer's clone; a clone of a large repository takes longer than one git read.
+CLONE_SECONDS = 300
 NOT_IN_CHECKOUT = (
     "The commit is not in this checkout: read the pull request with `gh pr diff`. "
     "Do not run `git fetch`: it is refused.\n"
@@ -61,13 +67,14 @@ def agents(state, home, inside=False):
     return "/state/agents.json" if inside else path
 
 
-def _read(project, git, *args):
+def _read(project, git, *args, seconds=None):
     # cwd, not -C: the arguments start with the subcommand. A git that cannot run, or fails, is None.
+    # seconds is the bound, the containers' own when not given, read here so a test can patch it.
     try:
         done = boxgit.run(
             git,
             args,
-            containers.BOUND_SECONDS,
+            containers.BOUND_SECONDS if seconds is None else seconds,
             cwd=project,
             capture_output=True,
             stdin=subprocess.DEVNULL,
@@ -139,6 +146,37 @@ def fetched(project, number, head, git=None):
     return _read(project, git, *there) is not None
 
 
+def cloned(number, head, own, secrets):
+    # A fresh clone of the origin in <own>/work, checked out at head: whether it holds head, or None
+    # when there is no origin or the clone failed. Its git runs with the reviewer's secrets. The pull
+    # ref's fetch may fail: a clone can hold the head already. A head not found leaves the clone on
+    # its default branch, and the reviewer is told so as fetched() tells it (S-review-head-fetched.2).
+    url = boxgit.origin()
+    if url is None:
+        return None
+    work = os.path.join(own, "work")
+    git = boxgit.prefix(work, secrets)
+    if _read(work, git, "clone", "--quiet", "--", url, ".", seconds=CLONE_SECONDS) is None:
+        return None
+    _read(work, git, "fetch", "--quiet", "origin", f"pull/{number}/head")
+    return _read(work, git, "switch", "--quiet", "--detach", head) is not None
+
+
+def swept(folder):
+    # The clone removed. git's packs are read-only, and Windows refuses to delete those: each file is
+    # made writable first, a link never followed; what still cannot go is left.
+    for root, _, files in os.walk(folder):
+        for name in files:
+            path = os.path.join(root, name)
+            if os.path.islink(path):
+                continue
+            try:
+                os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+            except OSError:
+                pass
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def verdict(text):
     # The found lines and the blockers, only when the REVIEW line (the last non-empty one) agrees
     # with them; anything else is None, and the driver does not post it as a verdict.
@@ -161,15 +199,41 @@ def body(head, session, found):
     return "\n".join(lines)
 
 
+def prepared(args, config, number, head, session):
+    # The boxed reviewer's own folder, <state>/reviews/<session>: its clone, its hooks' log and its
+    # Claude Code folder. Returns (own, secrets, here, line): line, when there is one, parks the run
+    # and no reviewer starts. Without container_review_secrets the step's file is used, and said.
+    own = os.path.join(args.state, "reviews", session)
+    for folder in ("work", "refusals", "claude"):
+        os.makedirs(os.path.join(own, folder), exist_ok=True)
+    secrets = config.get("container_review_secrets")
+    if secrets is None:
+        why = "driver.json has no container_review_secrets"
+        print(f"review: #{number} holds the step's token: {why}", flush=True)
+        secrets = config["container_secrets"]
+    here = cloned(number, head, own, secrets)
+    line = None
+    if here is None:
+        line = f"park: no clean clone for the review of #{number}"
+    elif os.path.exists(os.path.join(args.state, "halt")):
+        line = f"halt: the halt file was set before the review of #{number}"
+    if line:
+        swept(os.path.join(own, "work"))
+    return own, secrets, here, line
+
+
 def run(args, home, project, number, record, config, head, here):
     # The reviewer is a session of its own: a new uuid, the agent from agents(), and the read-only
     # settings. Returns (session, line, code, found): a line parks the run, and found is None when
-    # the reply gave no verdict. here is fetched()'s answer, for the prompt.
+    # the reply gave no verdict. here is fetched()'s answer, boxed cloned()'s, for the prompt.
     session = str(uuid.uuid4())
     boxed = "container_image" in config
     reviewer = {**record, "session": session}
     if boxed:
         reviewer["container"] = f"driver-{session}"
+        own, secrets, here, line = prepared(args, config, number, head, session)
+        if line:
+            return session, line, 1, None
     agents_path = agents(args.state, home, inside=boxed)
     settings_path = driver_settings.review(args.state, home, inside=boxed)
     if boxed:
@@ -200,6 +264,8 @@ def run(args, home, project, number, record, config, head, here):
     at = argv.index("--append-system-prompt-file")
     del argv[at : at + 2]
     if boxed:
+        # No settings, hook or CLAUDE.md of the clone is loaded; before --agents: C12.19 reads the end.
+        argv[argv.index("--agents") : argv.index("--agents")] = ["--setting-sources", "user"]
         # The container mounts both; a pull request found at a start skips once.reached, which makes them.
         for folder in ("refusals", "claude"):
             os.makedirs(os.path.join(args.state, folder), exist_ok=True)
@@ -207,19 +273,24 @@ def run(args, home, project, number, record, config, head, here):
         argv = box.command(
             args.docker,
             config["container_image"],
-            config["container_secrets"],
+            secrets,
             home,
             args.state,
-            project,
+            os.path.join(own, "work"),
             reviewer["container"],
             argv,
+            own=own,
         )
     prompt = (
         f"Review pull request #{number} at commit {head}, for the step: {record['step']}.\n"
         "Read it as your brief says, change nothing, and end with the REVIEW line.\n"
     )
     prompt += (IN_CHECKOUT if here else NOT_IN_CHECKOUT).format(head=head)
-    done = once.run_session(argv, prompt, args, project, record["issue"], reviewer)
+    try:
+        done = once.run_session(argv, prompt, args, project, record["issue"], reviewer)
+    finally:
+        if boxed:
+            swept(os.path.join(own, "work"))
     if done is None:
         return session, "halt: the reviewer's session was stopped", 1, None
     if done is once.PAST:
@@ -227,6 +298,11 @@ def run(args, home, project, number, record, config, head, here):
     stopped = once.halted_after(args, session)
     if stopped:
         return session, stopped, 1, None
+    return session, None, 0, ended(args, session, number, done)
+
+
+def ended(args, session, number, done):
+    # The reviewer's verdict from its reply, or None, and its end line written.
     out = done[0].decode("utf-8", errors="replace")
     data = stream.result(out)
     found = None
@@ -238,4 +314,4 @@ def run(args, home, project, number, record, config, head, here):
     else:
         outcome = f"review: #{number}, {len(found[1])} blockers"
     once.write_end(args.state, session, outcome, out)
-    return session, None, 0, found
+    return found
