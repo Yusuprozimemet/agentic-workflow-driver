@@ -18,6 +18,7 @@ name: PR checks
 #    a change. Additions and pure renames within the frozen set pass, so a move stays
 #    possible; an edit, a delete or a move out of the set fails and names the file, and
 #    so does a drop in the project file's `test_count` (tooling/gates/invariants.py).
+#    A test or an assert removed from a test file is a warning there, never a failure (tooling/gates/lost-asserts.py).
 #
 # 4. Every service is wired: built in compose with a healthcheck that allows its start, and
 #    scraped by Prometheus on its management port (tooling/gates/service-wiring.py). Each extraction
@@ -170,6 +171,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 tooling/gates/invariants.py "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Warn of a test or an assert removed
+        # A warning on the pull request, never a failure: a test deleted while another is added, or
+        # one that lost its asserts, passes the count above (#374 Q3).
+        if: success() || failure()
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tooling/gates/lost-asserts.py "$BASE_SHA" "$HEAD_SHA"
 
   service-wiring:
     name: Every service is wired into compose and Prometheus

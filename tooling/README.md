@@ -29,6 +29,7 @@ and `token-usage.py` stay in `tooling/` itself.
 | `pre-push.py` | Run every pull-request check that has a local command, one line per check; exit 1 on any failure. |
 | `pr-names.py` | A pull request's branch, title, commit subjects and Jira keys agree with each other. |
 | `invariants.py` | Fail a pull request that edits what the project must not change, and name each file. |
+| `lost-asserts.py` | Warn, and never fail, when a pull request removes a test or an assert from a test file on the base. |
 | `plan-links.py` | Check the plan's commitments and the links from criteria to them. |
 | `criteria-wording.py` | Keep accepted day criteria unchanged outside `day-NN/spec-<slug>` PRs. |
 | `case-count.py` | Does a pull request that edits a brief with known cases show the cases' count on that brief? |

@@ -196,7 +196,12 @@ class PrePushTest(unittest.TestCase):
         self.assertEqual(checks["Branch, title, commits and Jira keys agree"], "skip: pass --title")
         self.assertEqual(checks["Description uses the template"], "skip: pass --body <file>")
         self.assertTrue(checks["A track's breaks replay"].startswith("skip: needs Linux"))
-        self.assertEqual(checks["Frozen files stay unedited"], [[pp.PY, "tooling/gates/invariants.py", "HEAD", "HEAD"]])
+        # Without the interpreter's path, which differs between machines.
+        frozen = [c[1:] for c in checks["Frozen files stay unedited"] if c[:1] == [pp.PY]]
+        self.assertEqual(len(frozen), 2, "Python commands of the frozen files check")
+        self.assertEqual(frozen[0], ["tooling/gates/invariants.py", "HEAD", "HEAD"])
+        # A test or an assert removed is a warning there, after the refusals (#374 Q3).
+        self.assertEqual(frozen[1], ["tooling/gates/lost-asserts.py", "HEAD", "HEAD"])
         self.assertEqual(checks["Links in the Markdown touched"], [[pp.PY, "tooling/gates/check-links.py", "README.md"]])
 
     def test_every_ci_job_has_a_time_limit(self):
@@ -282,6 +287,29 @@ class PrePushTest(unittest.TestCase):
         self.assertEqual(lines[2], "skip B check: why")
         self.assertTrue(lines[3].startswith("FAIL C check [1.5s]: boom (kept: "), "the FAIL line has no seconds")
         self.assertEqual(lines[4], "pre-push: 1 check(s) failed [10.0s]")
+
+    def test_a_warning_of_a_check_that_passed_is_printed_after_its_line(self):
+        # lost-asserts.py warns and exits 0: its WARN lines are all pre-push.py shows of it (#374 Q3).
+        found = [("A check", [[pp.PY, "-c", "print('$ x'); print('WARN tests/test_a.py: x'); print('OK: y')"]])]
+        ticks = iter([0.0, 1.0, 3.5, 5.0])
+        out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with mock.patch.object(pp, "checks", lambda *args: found), \
+                mock.patch.object(pp, "clock", lambda: next(ticks), create=True), contextlib.redirect_stdout(out):
+            code = pp.main(["--base", "HEAD"])
+            out.flush()
+        lines = out.buffer.getvalue().decode("utf-8").splitlines()
+        self.assertEqual(len(lines), 3, "lines pre-push.py printed")
+        self.assertEqual(lines[0], "ok   A check [2.5s]")
+        self.assertEqual(lines[1], "WARN tests/test_a.py: x")
+        self.assertEqual(lines[2], "pre-push: every local check passed [5.0s]")
+        self.assertEqual(code, 0)
+
+    def test_the_frozen_files_job_warns_of_a_test_or_an_assert_removed(self):
+        jobs = {flow: jobs for flow, _, jobs in workflows()}["pr-checks.yml"]
+        self.assertIn("invariants", jobs)
+        runs = [step.get("run", "") for step in jobs["invariants"].get("steps", [])]
+        self.assertTrue(any("tooling/gates/lost-asserts.py" in run for run in runs),
+                        "no step of the invariants job runs tooling/gates/lost-asserts.py")
 
     def test_the_settings_are_checked_on_a_schedule(self):
         # #211 N2: a setting that drifts from the documents fails where it is seen.

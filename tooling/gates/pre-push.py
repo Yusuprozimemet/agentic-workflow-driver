@@ -102,7 +102,8 @@ def checks(a, base, branch, files):
         ("Diff stays reviewable", [] if size <= LIMIT or oversized else
          f"FAIL: {size} changed lines, over {LIMIT}" + ("" if body else "; with an Oversized: line in "
                                                                        "the body (--body) it is a warning")),
-        ("Frozen files stay unedited", [[PY, "tooling/gates/invariants.py", base, "HEAD"]]),
+        ("Frozen files stay unedited",
+         [[PY, "tooling/gates/invariants.py", base, "HEAD"], [PY, "tooling/gates/lost-asserts.py", base, "HEAD"]]),
         ("Every service is wired into compose and Prometheus",
          [[PY, "tooling/tests/gates/test_service_wiring.py"]] + ([[PY, "tooling/gates/service-wiring.py"]] if has("services") else [])),
         ('"Replaces: lines name real earlier criteria"',
@@ -187,6 +188,9 @@ def main(argv=None):
             print(f"ok   {name}{seconds}" + ("" if what else ": nothing to run") + (f": {ran}" if ran else "")
                   + (f"; {', '.join(again)} run {REPEAT} times in it" if again and ran else
                      f": {', '.join(again)} run {REPEAT} times in it" if again else ""))
+            # A check that passes may still warn: lost-asserts.py names a test or an assert removed.
+            for line in (line for line in output.splitlines() if line.startswith("WARN ")):
+                print(line)
             continue
         failed += 1
         os.makedirs(KEPT, exist_ok=True)
