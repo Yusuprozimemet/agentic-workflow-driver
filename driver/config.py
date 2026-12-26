@@ -4,7 +4,8 @@ pass. The optional container_image and container_secrets come as a pair, and a s
 needs both. The optional stale_minutes, a number above 0 (10 when absent), is how long a session may
 go without an event before the run's issue says so. The optional review, true or false, turns the
 reviewer on; absent is off. The optional level, 1, 2 or 3, is 1 when absent. The optional waived_checks, a
-list of the kit's check names each once, is [] when absent. The optional telegram, an absolute path to
+list of the kit's check names each once, is [] when absent. The optional waive_earned_counts, true or
+false, is false when absent. The optional telegram, an absolute path to
 the bot's file (its token and chat id), must name a file that exists. The optional
 container_review_secrets, with container_image only, is the reviewer's own secrets file: an absolute
 path, not the step's container_secrets. Plain stdlib: the file is read
@@ -118,6 +119,9 @@ def problems(path, config):
     # Absent is off: the reviewer runs only when driver.json says true.
     if "review" in config and not isinstance(config["review"], bool):
         lines.append(f"cannot start: {path}'s review must be true or false")
+    # Absent is false: level 2 and 3 start and merge only on the counts they earned.
+    if "waive_earned_counts" in config and not isinstance(config["waive_earned_counts"], bool):
+        lines.append(f"cannot start: {path}'s waive_earned_counts must be true or false")
     # Absent is 1, so the driver runs as it did before the key existed. The level in force may be lower:
     # switchlog.in_force reads it.
     if "level" in config and not is_level(config["level"]):

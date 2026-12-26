@@ -585,6 +585,16 @@ the kit is made for the driver alone). A check the project does not have is waiv
 `waived_checks`, the maintainer's config beside `human_only`; `on` prints each waived check and
 the switch log's `on` line names them, so the record shows what the merge stood without.
 
+**The earned counts can be waived, for a test** (decided 2026-12-26,
+`specs/changes/waive-earned-counts.md`). With `waive_earned_counts` true in `driver.json`, the
+maintainer's config, level 2 starts and merges without its 15 pull requests and level 3 starts
+without its two phases. Nothing else is waived: the review, the container, `main`'s protection,
+the path check and the reviewed head stay, and an escape still lowers the level. `on` prints
+each count it went without and the switch log's `on` line carries `waived_counts`, so the record
+shows a level that was run, not earned. It is for a first run on a project that has no run log
+yet. `status` counts a merge or a phase run this way like any other: a project that is to earn
+its level starts from a fresh state folder after the test.
+
 **Level 3 is built, not shown** (decided 2026-12-10). The chain and its count are tested on fakes
 (C17.11 to C17.14); in the Day 18 trial no step ran at level 3 and the driver chained no phase.
 No Day of this plan runs level 3: a run at level 3 would be the first ("Course correction after
@@ -965,6 +975,9 @@ what is important, close the rest, and take any further work to another reposito
   H16.2 (`status` can print level 3 with level 2 in force). The driver changes merged after
   Day 25, #424 to #448, have run on no real project, and the reviewer still uses the step's
   token, since `container_review_secrets` was never set.
+- **One change after it, the same day.** The maintainer asked for a first run at level 3 on a
+  new project, as a test, and chose to build what it needs here: `waive_earned_counts`
+  ("Levels", `specs/changes/waive-earned-counts.md`). Nothing else is reopened.
 
 ### 2026-12-13: the driver's own faults before Telegram
 
