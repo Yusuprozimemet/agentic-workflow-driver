@@ -956,8 +956,8 @@ what is important, close the rest, and take any further work to another reposito
   seconds against an aim of 120, so C25.19 stays unticked.
 - **No open hand-off is a fault that matters while the driver is off,** so no code changes.
   Closed, as answered or accepted: H15.4 (the token holds no Administration, "Decisions for the
-  maintainer"), H18.4 (the waiver stays), H19.1, H24.4, and H25.6 (the README, in this change).
-  Declined, not fixed: H15.5, H16.2, H16.3, H18.3, H24.8, H24.9 and H25.1 to H25.5. The
+  maintainer"), H18.4 (the waiver stays), H19.1, H24.4, H24.8 (#430), and H25.6 (the README, in this change).
+  Declined, not fixed: H15.5, H16.2, H16.3, H18.3, H24.9 and H25.1 to H25.5. The
   dashboard goes on drawing these open: its ledger closes a hand-off only when a later Day's spec
   cites it, and there is none.
 - **Before anyone runs this driver again,** read H25.4 (a `/stop` after a commit leaves a branch
