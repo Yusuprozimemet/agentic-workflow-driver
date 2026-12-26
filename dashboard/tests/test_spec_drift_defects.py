@@ -2,6 +2,7 @@
 
     python dashboard/tests/test_spec_drift_defects.py
 """
+import json
 import os
 import subprocess
 import sys
@@ -170,31 +171,36 @@ class DefectCountTest(unittest.TestCase):
                          (1, "track-reviewer · cause: process · catchable: auditor"),
                          (1, "close · cause: process · catchable: lunch")])]
 
-    CASES = {"spec-auditor": dict(named=30, of=44, runs=3, brief="19c1a5e"),
-             "track-reviewer": dict(named=9, of=21, runs=3, brief="a004055")}
+    CASES = {"spec-auditor": [dict(named=30, of=44, clean=0, clean_of=0, runs=3, brief="19c1a5e", since="2026-11-24T20:06:20+01:00")],
+             "track-reviewer": [dict(named=9, of=21, clean=1, clean_of=1, runs=3, brief="a004055", since="2026-11-24T18:51:34+01:00")]}
+
+    def recounted(self, **over):
+        """CASES with one field of the track-reviewer's only count changed."""
+        return dict(self.CASES, **{"track-reviewer": [dict(self.CASES["track-reviewer"][0], **over)]})
 
     def test_never_found_scales_each_agents_catches_by_its_misses_less_what_later_checks_found(self):
-        n = sd.never_found(self.never_found_days(), self.CASES)
+        n = sd.never_found(self.never_found_days(), self.CASES, {})
         self.assertEqual((n["found"], n["exact"], n["estimated"]), (44, 2, 2))
         self.assertEqual([a["agent"] for a in n["agents"]], ["spec-auditor", "track-reviewer"])
-        keys = ("caught", "later", "hit_pct", "missed", "left", "low", "high")
-        self.assertEqual([[a[k] for k in keys] for a in n["agents"]], [[31, 4, 68, 14, 10, 4, 23], [4, 3, 43, 5, 2, 0, 9]])
+        keys = ("caught", "later", "missed", "left", "low", "high")
+        self.assertEqual([[a[k] for k in keys] for a in n["agents"]], [[31, 4, 14, 10, 4, 23], [4, 3, 5, 2, 0, 9]])
+        self.assertEqual([[c["hit_pct"] for c in a["counts"]] for a in n["agents"]], [[68], [43]])
         self.assertEqual((n["left"], n["low"], n["high"]), (12, 4, 32))
         self.assertEqual(sd.never_found_line(n), "never found: about 12 (4 to 32), spec-auditor 10, track-reviewer 2")
 
     def test_never_found_is_not_estimated_without_a_recorded_count(self):
         days = self.never_found_days()
-        n = sd.never_found(days, {})
+        n = sd.never_found(days, {}, {})
         self.assertEqual((n["left"], n["low"], n["high"], n["estimated"]), (None, None, None, 0))
         self.assertEqual([(a["estimated"], a["why"], a["caught"]) for a in n["agents"]],
                          [(False, "no recorded count on known cases", 31), (False, "no recorded count on known cases", 4)])
         self.assertEqual(sd.never_found_line(n), "never found: not estimated (spec-auditor: no recorded count on known "
                          "cases; track-reviewer: no recorded count on known cases)")
-        n = sd.never_found(days, dict(self.CASES, **{"track-reviewer": dict(self.CASES["track-reviewer"], named=0)}))
+        n = sd.never_found(days, self.recounted(named=0), {})
         self.assertEqual(n["agents"][1]["why"], "it names none of its known faults")
         self.assertEqual((n["left"], n["low"], n["high"]), (10, 4, 23))
         self.assertEqual(sd.never_found_line(n), "never found: about 10 (4 to 23), spec-auditor 10")
-        n = sd.never_found(days, dict(self.CASES, **{"track-reviewer": dict(self.CASES["track-reviewer"], of=0)}))
+        n = sd.never_found(days, self.recounted(of=0), {})
         self.assertEqual(n["agents"][1]["why"], "it has no known fault")
 
     def test_never_found_is_never_below_zero_and_skips_a_line_off_the_list(self):
@@ -202,10 +208,60 @@ class DefectCountTest(unittest.TestCase):
             ["track-reviewer · cause: process"] + ["review · cause: implementation"] * 5, 1))
         day15 = "- **Defect** D15.1 — found: CI · cause: spec · made: Day 15 · x.\n"  # off the list before Day 16
         n = sd.never_found([dict(day=13, defects=sd.defect_lines(day13, 13)),
-                            dict(day=15, defects=sd.defect_lines(day15, 15))], self.CASES)
+                            dict(day=15, defects=sd.defect_lines(day15, 15))], self.CASES, {})
         self.assertEqual(n["found"], 6)
         keys = ("caught", "later", "left", "low", "high")
         self.assertEqual([tuple(a[k] for k in keys) for a in n["agents"]], [(0, 0, 0, 0, 0), (1, 5, 0, 0, 0)])
+
+    SECOND = dict(named=14, of=21, clean=0, clean_of=1, runs=3, brief="c37378b", since="2026-12-26T01:45:21+01:00")
+
+    def test_a_catch_is_read_with_the_count_in_force_when_its_day_closed(self):
+        days, one = self.never_found_days(), self.CASES
+        two = dict(one, **{"track-reviewer": [*one["track-reviewer"], self.SECOND]})
+        closed = {12: "2026-11-15T19:01:15Z", 13: "2026-11-18T23:47:21Z", 16: "2026-11-27T21:05:27Z"}
+        # a count recorded after every Day closed changes nothing of the estimate, and is there with no catch
+        before, after = (sd.never_found(days, h, closed) for h in (one, two))
+        keys = ("left", "low", "high")
+        self.assertEqual([after[k] for k in keys], [before[k] for k in keys])
+        used = after["agents"][1]["counts"]
+        self.assertEqual([(c["named"], c["days"], c["caught"], c["early"]) for c in used], [(9, [13, 16], 4, 3), (14, [], 0, 0)])
+        self.assertEqual([(c["clean"], c["clean_of"], c["since"]) for c in used], [(1, 1, "2026-11-24"), (0, 1, "2026-12-26")])
+        # a Day still open takes the newest: 3 catches at 9 of 21 miss 4, one at 14 of 21 misses 0.5
+        still = sd.never_found(days, two, {k: v for k, v in closed.items() if k != 16})["agents"][1]
+        self.assertEqual([(c["days"], c["caught"]) for c in still["counts"]], [([13], 3), ([16], 1)])
+        self.assertEqual((still["missed"], still["left"]), (5, 2))
+        # the time is compared, not its text: 00:50Z is after 01:45 in a zone an hour ahead
+        late = sd.never_found(days, two, {**closed, 16: "2026-12-26T00:50:00Z"})["agents"][1]
+        self.assertEqual([c["days"] for c in late["counts"]], [[13], [16]])
+
+    def test_a_newest_count_that_names_nothing_leaves_the_estimate_and_has_a_percentage(self):
+        history = dict(self.CASES, **{"track-reviewer": [*self.CASES["track-reviewer"], dict(self.SECOND, named=0)]})
+        got = sd.never_found(self.never_found_days(), history, dict.fromkeys((12, 13, 16), "2026-11-28T00:00:00Z"))["agents"][1]
+        self.assertEqual((got["estimated"], got["left"], [c["hit_pct"] for c in got["counts"]]), (True, 2, [43, 0]))
+
+    def test_the_history_has_a_count_for_each_merge_that_recorded_another(self):
+        case = lambda known, rec: json.dumps(dict(cases=[dict(known=k) for k in known], recorded=rec))
+        first, second = dict(named=1, clean=1, runs=3, brief="a"), dict(named=2, clean=0, runs=3, brief="b")
+        texts = {"s1": case([["x", "y"], []], None), "s2": case([["x", "y"], []], first),
+                 "s3": case([["x", "y", "z"], []], first), "s4": case([["x", "y", "z"], []], second),
+                 # counted again over one fault more, with the same totals and another record of its cases
+                 "s5": case([["x", "y", "z", "w"], []], dict(second, cases=[1]))}
+        blobs = mock.Mock(read=lambda sha, path: texts[sha] if "track-reviewer" in path else "")
+        log = "".join(f"s{i} 2026-11-0{i}T10:00:00+01:00\n" for i in range(1, 6))
+        module = sys.modules["spec_drift_never_found"]
+        with mock.patch.object(module, "at_commits", side_effect=lambda *a: log if "track" in a[-1] else "") as git:
+            got = sd.case_history("head", blobs)
+        self.assertEqual(got["spec-auditor"], [])
+        self.assertEqual("".join(c["since"][9] for c in got["track-reviewer"]), "245")
+        # the third merge added a known fault and recorded nothing: no count was taken on three
+        self.assertEqual([(c["named"], c["of"], c["clean"], c["clean_of"], c["since"][:10]) for c in got["track-reviewer"]],
+                         [(1, 2, 1, 1, "2026-11-02"), (2, 3, 0, 1, "2026-11-04"), (2, 4, 0, 1, "2026-11-05")])
+        self.assertTrue(all("--first-parent" in c.args and "--reverse" in c.args for c in git.call_args_list))
+
+    def test_a_day_closes_when_its_closing_pull_request_merges(self):
+        days = [dict(day=1, prs=[dict(number=1, kind="spec"), dict(number=2, kind="close")]), dict(day=2, prs=[dict(number=3, kind="code")])]
+        prs = {n: dict(mergedAt=f"2026-11-0{n}T10:00:00Z") for n in (1, 2, 3)}
+        self.assertEqual(sd.days_closed(days, prs), {1: "2026-11-02T10:00:00Z"})
 
     def test_the_repositorys_own_case_sets_are_read_with_a_recorded_count(self):
         root, texts = os.path.dirname(os.path.dirname(HERE)), {}
@@ -218,9 +274,9 @@ class DefectCountTest(unittest.TestCase):
 
     def test_case_counts_reads_named_and_the_known_faults_and_skips_a_torn_set(self):
         texts = {"spec-auditor": '{"cases": [{"known": [{"id": "a"}, {"id": "b"}]}, {"known": []}], '
-                                 '"recorded": {"named": 1, "runs": 3, "brief": "the brief"}}',
+                                 '"recorded": {"named": 1, "clean": 2, "runs": 3, "brief": "the brief"}}',
                  "track-reviewer": "{not json", "defect-rater": None}
-        self.assertEqual(sd.case_counts(texts), {"spec-auditor": dict(named=1, of=2, runs=3, brief="the brief")})
+        self.assertEqual(sd.case_counts(texts), {"spec-auditor": dict(named=1, of=2, clean=2, clean_of=1, runs=3, brief="the brief")})
 
     def test_wilson_gives_the_interval_of_a_count(self):
         self.assertEqual([round(x, 3) for x in sd.wilson(30, 44)], [0.534, 0.8])

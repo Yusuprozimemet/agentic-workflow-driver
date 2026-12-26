@@ -61,8 +61,8 @@ def cell_data(current_day=None):
                  groups=[dict(label="plan.md", what="The plan.", at="station 1, the goal", files=1, lines=100),
                          dict(label="agent", what="The spec-auditor.", at="the spec-auditor's check, after station 2", files=2, lines=30),
                          dict(label="settings", what="Settings files.", at="on no station", files=1, lines=5)])
-    cell = dict(cards=dict(sa=dict(agent="spec-auditor", cases=2, runs=3, n=3, of=5, found=1),
-                           ci=dict(agent="reviewer", cases=3, runs=3, n=2, of=3, named=1, named_of=2, found=0),
+    cell = dict(cards=dict(sa=dict(agent="spec-auditor", cases=2, runs=3, n=3, of=5, clean=1, clean_of=2, found=1),
+                           ci=dict(agent="reviewer", cases=3, runs=3, n=2, of=3, named=1, named_of=2, clean=1, clean_of=1, found=0),
                            rater=dict(agent="defect-rater", cases=2, runs=3, cause=5, stage=6, made=7, real=dict(cause=[4, 5]))),
                 fix_station={"31": "sa", "33": "ci", "34": "test"}, problems=[], total=4)
     return data(now=dict(data()["now"], current_day=current_day),
@@ -517,15 +517,15 @@ class CellPageTest(unittest.TestCase):
         self.assertIsNotNone(out, "the page has no cellEngine")
         said = lambda k, *words: (k, [w for w in words if w not in out[k]["w"]])  # noqa: E731
         self.assertEqual(said("gene", "Files at this station: 1, 100 lines", "plan.md"), ("gene", []))
-        self.assertEqual(said("sa", "Challenge test: Spec-auditor", "3 of 5 known faults named, on the worst of 3 runs over 2 known cases",
+        self.assertEqual(said("sa", "Challenge test: Spec-auditor", "3 of 5 known faults named, on the worst of 3 runs over 2 known cases", "raised nothing on 1 of 2 clean cases, where nothing is wrong",
                               "Across the 2 Days it found 1 of the 4 defects", "#31 in place since Day 1", "Files at this station: 2, 30 lines",
                               "b.md"), ("sa", []))
         self.assertEqual(said("ci", "#33 not counted from a Day yet", "2 of 3 right verdicts on known pull requests",
-                              "It named 1 of the 2 known faults in them."), ("ci", []))
+                              "It named 1 of the 2 known faults in them. It raised nothing on 1 of 1 clean case, where nothing is wrong."), ("ci", []))
         self.assertEqual(said("rater", "On its 2 known cases, at worst over 3 runs", "the cause 5, the stage 6, who made it 7",
                               "its cause label agrees on 4 of 5 defects"), ("rater", []))
         self.assertEqual(said("loop", "Chosen by hand", "#32", "no station chosen yet", "#33 not counted from a Day yet",
-                              "Spec-auditor: 3 of 5 known faults named", "reviewer: 2 of 3 right verdicts on known pull requests",
+                              "Spec-auditor: 3 of 5 known faults named. It raised nothing on 1 of 2 clean cases", "reviewer: 2 of 3 right verdicts on known pull requests",
                               "Defect-rater: 2 known cases; cause 5, stage 6, who made it 7"), ("loop", []))
         self.assertEqual(said("promise", "Ability Runs Proven yes", "Ability not tied to an ability yet"), ("promise", []))
         self.assertEqual(said("plain", "Ability not on the abilities graph"), ("plain", []))

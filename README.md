@@ -123,7 +123,7 @@ The checkers, each on the worst of three runs over its known cases
 | Agent | What it reads | Score |
 |---|---|---|
 | spec-auditor | a Day's spec, before any code | names 30 of 44 known faults |
-| track-reviewer | a brief, then the diff | names 9 of 21 known faults |
+| track-reviewer | a brief, then the diff | names 14 of 21 known faults |
 | reviewer | the open pull request | right verdict on 18 of 22 cases |
 
 None of them is enough alone, which is why there are several, each from a fresh context, and why

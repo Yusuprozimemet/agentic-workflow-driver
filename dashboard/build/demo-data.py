@@ -11,7 +11,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pipeline  # noqa: E402,F401  (importing it puts the pipeline's folders on the path)
 from demo_pr_times import demo_pr_times  # noqa: E402
-from spec_drift_metrics import defect_counts, never_found  # noqa: E402
+from spec_drift_metrics import defect_counts  # noqa: E402
+from spec_drift_never_found import never_found  # noqa: E402
 from spec_drift_score import quality_score  # noqa: E402
 from spec_drift_views import (actogram, budget, criterion_states, gel, gene, learning, merge_graph, needs_attention,  # noqa: E402
                               one_day, pr_times, proofreading, protein, reading, reflex, rewrites, rings, where_ring, cell)
@@ -525,9 +526,8 @@ def demo():
                                   chance_draws=1000),
                   break_line_from_pr=0, project=PROJECT, repo_url=None, phases=PHASES, stops=[3], where=dict(rows=WHERE, names={})))
     # Counted from the example Days' Defect lines as the real data is, so the two cannot drift apart.
-    out["defect_counts"] = defect_counts(out["days"])
-    out["never_found"] = never_found(out["days"], {a: dict(named=k, of=n, runs=3, brief="example")  # made-up counts
-                                                   for a, k, n in (("spec-auditor", 30, 44), ("track-reviewer", 9, 21))})
+    out["defect_counts"], out["never_found"] = defect_counts(out["days"]), never_found(out["days"], {a: [dict(named=k, of=n, clean=c, clean_of=c, runs=3, brief="example", since="2026-01-01")]
+                                                   for a, k, n, c in (("spec-auditor", 30, 44, 0), ("track-reviewer", 9, 21, 1))}, {})
     criterion_states(out["criteria_index"], out["days"], out["replay"])
     out["gene"] = gene(out["plan"], out["criteria_index"], out["days"])
     out["merge_graph"] = merge_graph(out)

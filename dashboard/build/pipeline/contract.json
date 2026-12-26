@@ -235,8 +235,8 @@
     "graph": "not drawn: the cell's view reads the rater's agreement"
   },
   "never_found": {
-    "what": "The known faults each checking agent's cases name that it never found.",
-    "made_by": "spec_drift_metrics:never_found",
+    "what": "An estimate of the defects nobody found, each agent's catches at the rate in force when they were made.",
+    "made_by": "spec_drift_never_found:never_found",
     "read_by": [
       "spec_drift_view_proofreading"
     ],

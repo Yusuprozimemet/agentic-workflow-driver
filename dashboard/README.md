@@ -32,6 +32,7 @@ rest): they are storage keys on that branch, not paths of this one.
 | File | What it does |
 |---|---|
 | `pipeline/counts/spec_drift_metrics.py` | spec-drift.py's measures: the clock, the chance bands, the names in code, boundaries and yardsticks. |
+| `pipeline/counts/spec_drift_never_found.py` | spec-drift.py's estimate of the defects nobody found: each agent's catches at the rate in force when they were made (`never_found`). |
 | `pipeline/counts/spec_drift_score.py` | spec-drift.py's quality score: one number out of 100 for the whole project, each Day and each ability. |
 | `pipeline/counts/spec_drift_views.py` | spec-drift.py's newer views, by one name: it imports each from its own module below, which writes its own key of spec-drift.json. |
 | `pipeline/counts/spec_drift_view_actogram.py` | Graph 10: the clock as an actogram, a lane per actor (`actogram`). |

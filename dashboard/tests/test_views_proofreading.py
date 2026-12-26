@@ -187,9 +187,17 @@ PRF_NEVER = {
             "agent": "spec-auditor",
             "estimated": True,
             "caught": 31,
-            "named": 30,
-            "of": 44,
-            "hit_pct": 68,
+            "counts": [
+                {
+                    "since": "2026-11-24",
+                    "named": 30,
+                    "of": 44,
+                    "hit_pct": 68,
+                    "clean": 0,
+                    "clean_of": 0,
+                }
+                | {"days": [12, 16], "caught": 31, "early": 30}
+            ],
             "missed": 14,
             "later": 4,
             "left": 10,
@@ -199,9 +207,26 @@ PRF_NEVER = {
             "agent": "track-reviewer",
             "estimated": True,
             "caught": 4,
-            "named": 9,
-            "of": 21,
-            "hit_pct": 43,
+            "counts": [
+                {
+                    "since": "2026-11-24",
+                    "named": 9,
+                    "of": 21,
+                    "hit_pct": 43,
+                    "clean": 1,
+                    "clean_of": 1,
+                }
+                | {"days": [13, 16], "caught": 4, "early": 0},
+                {
+                    "since": "2026-12-26",
+                    "named": 14,
+                    "of": 21,
+                    "hit_pct": 67,
+                    "clean": 0,
+                    "clean_of": 1,
+                }
+                | {"days": [], "caught": 0, "early": 0},
+            ],
             "missed": 5,
             "later": 3,
             "left": 2,
@@ -389,10 +414,21 @@ class ProofreadingTest(unittest.TestCase):
             "agents miss on faults known",
             "About 12 were never found.",
             "between 4 and 32",
-            "names 30 of 44 known faults at worst (68%)",
+            "one made before the agent was first counted is read with its first count",
+            (
+                "Its count of 24 Nov names 30 of 44 known faults at worst (68%) and has no clean case: "
+                "read for Days 12 and 16, 31 catches, 30 of them from before it."
+            ),
             "missed about 14",
             "later checks found 4 of them, which leaves about 10",
-            "names 9 of 21",
+            (
+                "names 9 of 21 known faults at worst (43%) and raised nothing on 1 of 1 clean case: "
+                "read for Days 13 and 16, 4 catches."
+            ),
+            (
+                "Its count of 26 Dec names 14 of 21 known faults at worst (67%) and raised nothing on "
+                "0 of 1 clean case: no catch is read with it yet."
+            ),
             "The plan-auditor is not in it: no recorded count on known cases.",
             "It leans high",
             "is counted under each",
