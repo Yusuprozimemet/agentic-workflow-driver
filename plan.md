@@ -751,7 +751,7 @@ runs without them:
 
 ## Phases
 
-Each phase is a series of <400-line PRs, so CI stays green. Days 1 to 24 have specs in
+Each phase is a series of <400-line PRs, so CI stays green. Days 1 to 25 have specs in
 [`specs/`](specs/). The days after them are titles: each gets its spec when its turn comes.
 
 ### Phase 0 — The dry run
@@ -926,6 +926,7 @@ day found, 15 items; Day 25 takes items 1 to 5 and 12.
 - **Day 25 (the phone run's record) is a stopping point.** The same reading, of the whole plan,
   at its close; nothing is specified after it until the maintainer lifts the stop. Day 24 ended
   Phase 4 and was not one: its end had the plan-auditor's reading of the phase, not of the plan.
+  Not lifted: the project ended here ("Course corrections", 2026-12-26).
 
 **When `plan.md` may change** (decided 2026-11-16). A plan-change PR that adds or moves work
 opens only at a phase's end or a stopping point named here, beside the plan-auditor's reading.
@@ -940,6 +941,30 @@ a Telegram `/merge` is the maintainer's merge in both counts ("What to build", i
 <!-- Added by plan-change PRs, newest first: what a stopping point or audit found, and what the
 maintainer chose. Empty at the start. A stop's decisions go under their own heading,
 "## Course correction after Phase N", N the stop item's phase: that heading lifts the stop. -->
+
+### 2026-12-26: the project ends here
+
+The plan-auditor read the whole plan at Day 25's stop, on `main` at 344c7b05: 10 findings,
+`verdict: plan change`, two of them blocking the stop's lifting. The maintainer chose to stop: fix
+what is important, close the rest, and take any further work to another repository.
+
+- **The stop at Day 25 is not lifted.** No Day is specified after it.
+- **Phase 5 is closed with its Done-when not fully shown.** Bearing's Day 28 ran on 2026-12-21
+  with every command sent from Telegram and four pull requests merged by `/merge`
+  (`docs/trial/day-25.md`). A session at the PC still started `listen` and watched the run, a
+  stop's park named no command (H25.4), and the three gaps between steps were 140, 153 and 147
+  seconds against an aim of 120, so C25.19 stays unticked.
+- **No open hand-off is a fault that matters while the driver is off,** so no code changes.
+  Closed, as answered or accepted: H15.4 (the token holds no Administration, "Decisions for the
+  maintainer"), H18.4 (the waiver stays), H19.1, H24.4, and H25.6 (the README, in this change).
+  Declined, not fixed: H15.5, H16.2, H16.3, H18.3, H24.8, H24.9 and H25.1 to H25.5. The
+  dashboard goes on drawing these open: its ledger closes a hand-off only when a later Day's spec
+  cites it, and there is none.
+- **Before anyone runs this driver again,** read H25.4 (a `/stop` after a commit leaves a branch
+  the park names no command for), H25.1 (`halt` at the PC makes the next `on` park twice) and
+  H16.2 (`status` can print level 3 with level 2 in force). The driver changes merged after
+  Day 25, #424 to #448, have run on no real project, and the reviewer still uses the step's
+  token, since `container_review_secrets` was never set.
 
 ### 2026-12-13: the driver's own faults before Telegram
 

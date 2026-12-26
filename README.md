@@ -16,10 +16,10 @@ Seeing that an agent's tests passed is not enough. Here:
   ([specs/breaks/](specs/breaks/)) and replayed after the merge.
 - **Every checking agent is scored on faults it is known to face**, and the scores are
   published, the bad ones too: on the worst of three runs the reviewer gives the right verdict
-  on 15 of its 22 known cases.
+  on 18 of its 22 known cases.
 
-Built in the open, one Day at a time: 25 Days specified and 24 closed, 396 merged pull requests,
-about 1,980 tests, 342 criteria in force. Every figure is recounted from git and GitHub on the
+**Finished on 26 December 2026.** Built in the open, one Day at a time: 25 Days, all closed, 440
+merged pull requests, 2,241 tests, 380 criteria in force. Every figure is recounted from git and GitHub on the
 [live dashboard](https://yusuprozimemet.github.io/agentic-workflow-driver/).
 
 ## Why: no more babysitting
@@ -39,12 +39,11 @@ From a phone there are two ways in:
 
 - 🔵 **Remote Control** opens the main Claude Code session. Ask "how's it going?", have it
   explain a run, or tell it to start the driver.
-- 🟠 **The Telegram bot** goes straight to the driver, with three commands: `status`, `stop`,
-  `merge`.
+- 🟠 **The Telegram bot** goes straight to the driver, with `/status`, `/stop`, `/merge` and
+  the other commands listed below.
 
 The merge decision stays with the maintainer on purpose: no need to watch every step, but a say
-in what gets merged. The driver is built; next, it is to be tested by building something
-meaningful with it.
+in what gets merged. The driver is built, and work on it here has ended.
 
 ## What it does
 
@@ -157,9 +156,14 @@ Each closing PR adds what its day found; the details are in
   commands, so a session at the PC told the maintainer when to act; a `/stop` took 5 minutes to
   land and left two parks behind; and the waits between steps ran from 7.5 to 10 minutes. The
   plan change after Phase 4 adds Day 25 for these.
+- **Day 25:** another day of bearing ran with every command sent from the phone: four pull requests
+  merged by `/merge`, $5.54 in all. The driver now said itself when it needed the maintainer, and
+  the wait between steps fell to about 2.5 minutes, over the 2-minute aim. A session at the PC
+  still watched the run. The project ends with this day.
 
 ## What it has not proven
 
+- **No phone day has run with nobody watching.** Both had a session at the PC.
 - **Level 3 has never run.** Its chain is tested on fakes only.
 - **The samples are small.** The cost figures above stand on 2, 8 and 3 pull requests.
 - **The usage limit was never met** in a trial, so the wait built for it is untested live.
