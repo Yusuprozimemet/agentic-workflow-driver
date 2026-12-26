@@ -75,6 +75,7 @@ from spec_drift_specs import *  # noqa: F403
 from spec_drift_handoffs import *  # noqa: F403
 from spec_drift_data import *  # noqa: F403
 from spec_drift_metrics import *  # noqa: F403
+from spec_drift_never_found import *  # noqa: F403
 from spec_drift_page import *  # noqa: F403
 from spec_drift_plan import plan_graph
 from spec_drift_views import (actogram, budget, criterion_states, gel, gene, learning, merge_graph, needs_attention, proofreading, protein,
@@ -116,7 +117,7 @@ SOURCES = ("spec-drift.py", "pipeline/sources/spec_drift_common.py", "pipeline/s
            "pipeline/sources/spec_drift_specs.py", "pipeline/sources/spec_drift_handoffs.py",
            "pipeline/sources/spec_drift_data.py", "pipeline/counts/spec_drift_metrics.py",
            "pipeline/build/spec_drift_page.py", "pipeline/sources/spec_drift_plan.py",
-           "pipeline/counts/spec_drift_score.py", "pipeline/sources/spec_drift_files.py",
+           "pipeline/counts/spec_drift_never_found.py", "pipeline/counts/spec_drift_score.py", "pipeline/sources/spec_drift_files.py",
            "pipeline/counts/spec_drift_views.py",
            "pipeline/counts/spec_drift_view_actogram.py",
            "pipeline/counts/spec_drift_view_budget.py",
@@ -288,8 +289,7 @@ def main():
                     user_stories=stories, plan=planned, gene=gene(planned, index, days),
                     gate_report=gate_report(days, refusals("gates.json"), refusals()),
                     defect_counts=defect_counts(days),
-                    never_found=never_found(days, case_counts({a: blobs.read(head, CASES_DIR + a + ".json") or None
-                                                               for a, _ in CASE_AGENTS})),
+                    never_found=never_found(days, case_history(head, blobs), days_closed(days, prs)),
                     other_groups=other_groups(rows),
                     vocab_size=vocab, tokens=tokens, refusals=refusals(),
                     verification=verification(prs, runs),

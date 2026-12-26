@@ -5,8 +5,8 @@ branch's pr-times.json, as tooling/counts/pr-times.py writes them; the flags onl
 import re
 import statistics
 
-# The maintainer's decisions of 25 Dec 2026: red at over TIMES the median of up to LAST earlier pull requests of the
-# kind and at least OVER seconds over it, from FROM on (the full local test run ended there), once there are NEED.
+# The maintainer's decisions of 25 and 26 Dec 2026: red at over TIMES the median of up to LAST earlier pull requests of
+# the kind, in time and in time per changed line (CI in time alone), and at least OVER seconds over it, from FROM on (the full local test run ended there), once there are NEED.
 FROM, LAST, NEED, TIMES, OVER = 437, 10, 3, 1.5, 60
 # These hold from the first row: CI in all, and one of the jobs tests.yml stops at JOB_STOP seconds.
 CI_LIMIT, JOB_LIMIT, JOB_STOP = 300, 240, 300
@@ -32,7 +32,8 @@ HOW = (
      "included. Last push is that push's checks alone, and is the one judged. Editing the text afterwards starts the checks again; "
      "that is not counted."),
     ("Red.", f"A step is red when it took over {TIMES} times the median of up to {LAST} earlier pull requests of its kind, and at least a "
-     f"minute over it. The medians start at #{FROM}, where the full test run on this computer ended, and a step needs {NEED} earlier "
+     f"minute over it, and also over {TIMES} times their median in seconds for each changed line: a large change may take longer, "
+     f"and a small one may cost more for each line, without a flag. CI is judged on its time alone. The medians start at #{FROM}, where the full test run on this computer ended, and a step needs {NEED} earlier "
      "times. CI is also red over 5 minutes, and a driver's test job over 4 of the 5 minutes it is stopped at. \"Too few yet\" means the steps had nothing to be compared with."),
     ("Never red.", "From green to merged and the wait for the maintainer are the maintainer's own time. The two totals, open to green, other "
      "commands, the session's own reading and writing and what is not accounted for are shown, not judged. A flag only reports: nothing acts on it."),
@@ -70,9 +71,15 @@ def _earlier(rows, kind, before=None):
     return [r for r in rows if r["kind"] == kind and r["number"] >= FROM and (before is None or r["number"] < before)][-LAST:]
 
 
-def _median(past, column):
+def _per_line(row, column):
+    """A row's seconds in a column for each line it changed, or None; one that changed none counts as one line."""
+    took = _value(row, column)
+    return None if took is None or row.get("lines") is None else took / max(1, row["lines"])
+
+
+def _median(past, column, value=_value):
     """(the median, over how many) of a column; no median under NEED times."""
-    seen = [v for v in (_value(r, column) for r in past) if v is not None]
+    seen = [v for v in (value(r, column) for r in past) if v is not None]
     return (statistics.median(seen) if len(seen) >= NEED else None), len(seen)
 
 
@@ -85,8 +92,14 @@ def _flags(row, past):
         out[SLOWEST] = f"{job[1]} took {_clock(job[0])}, over {_clock(JOB_LIMIT)} of the {_clock(JOB_STOP)} it is stopped at"
     for step in (*STEPS, CI):
         took, (usual, n) = _value(row, step), _median(past, step)
-        if step not in out and took is not None and usual is not None and took > TIMES * usual and took - usual >= OVER:
-            out[step] = f"{step} took {_clock(took)}; usual for {row['kind']} is {_clock(usual)} (the median of {n} earlier)"
+        if step in out or took is None or usual is None or took <= TIMES * usual or took - usual < OVER:
+            continue
+        said = f"{step} took {_clock(took)}; usual for {row['kind']} is {_clock(usual)} (the median of {n} earlier)"
+        each, (rate, _) = _per_line(row, step), _median(past, step, _per_line)
+        if step == CI or each is None or rate is None:  # CI's time does not follow the size of the change
+            out[step] = said
+        elif each > TIMES * rate:
+            out[step] = f"{said}, and {each:.1f} seconds a changed line against {rate:.1f}"
     return out
 
 

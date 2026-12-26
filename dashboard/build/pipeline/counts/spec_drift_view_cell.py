@@ -16,7 +16,8 @@ FIX_STATIONS = "dashboard/page/fix-stations.json"
 def cell_cards(d, texts):
     """{station: card} from {agent: the text of specs/agent-cases/<agent>.json, or None}. A card is its agent, its
     number of cases and the runs it was counted over (the worst of them is recorded), and what it was counted on:
-    the known faults named over all its cases (as spec_drift_metrics.case_counts counts them) at sa and chap; the
+    the known faults named over all its cases (as spec_drift_never_found.case_counts counts them) at sa and chap, and its clean cases, those with no known
+    fault, that it raised nothing on; the
     right verdicts over the cases and the faults named over the cases that expect a blocker at ci; the three labels
     at rater, whose totals the case set does not record, beside the real Days' agreement. `found` is the defects of
     the Days that the station's agent is recorded as finding. An agent whose set is missing, is not JSON, or has no
@@ -34,7 +35,8 @@ def cell_cards(d, texts):
         cases = data.get("cases") or []
         card = dict(agent=agent, cases=len(cases), runs=rec.get("runs"))
         if station in ("sa", "chap"):
-            card.update(n=rec.get("named"), of=sum(len(c.get("known") or []) for c in cases))
+            card.update(n=rec.get("named"), of=sum(len(c.get("known") or []) for c in cases),
+                        clean=rec.get("clean"), clean_of=sum(not c.get("known") for c in cases))
         elif station == "ci":
             # the count is over the cases it was recorded on: one added since is not in it
             was = {x.get("case") for x in rec.get("cases") or []}

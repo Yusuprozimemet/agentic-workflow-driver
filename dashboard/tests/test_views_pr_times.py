@@ -85,7 +85,13 @@ class PrTimesTest(unittest.TestCase):
         self.assertEqual(flags([*past, row(440, pre_push=300)], 440), [])  # 1.5 times exactly
         text = flags([*past, row(440, pre_push=301)], 440)
         self.assertEqual(
-            text, ["pre-push.py took 5:01; usual for code is 3:20 (the median of 3 earlier)"]
+            text,
+            [
+                (
+                    "pre-push.py took 5:01; usual for code is 3:20 (the median of 3 earlier), "
+                    "and 3.0 seconds a changed line against 2.0"
+                )
+            ],
         )
         self.assertEqual(
             cells([*past, row(440, pre_push=301)], 440)["pre-push.py"], ["5:01", text[0]]
@@ -110,7 +116,32 @@ class PrTimesTest(unittest.TestCase):
         # of the last ten, six took 100 s; of all sixteen, ten took 1000 s
         text = flags([*old, *new, row(453, pre_push=400)], 453)
         self.assertEqual(
-            text, ["pre-push.py took 6:40; usual for code is 1:40 (the median of 10 earlier)"]
+            text,
+            [
+                (
+                    "pre-push.py took 6:40; usual for code is 1:40 (the median of 10 earlier), "
+                    "and 4.0 seconds a changed line against 1.0"
+                )
+            ],
+        )
+
+    def test_a_step_is_red_only_when_it_is_over_in_time_and_in_time_a_changed_line(self):
+        past = [row(n, implementer=200) for n in (437, 438, 439)]  # 2 seconds a line
+        sized = lambda lines, **own: flags([*past, dict(row(440, **own), lines=lines)], 440)
+        # 600 s is three times the usual; over 200 lines it is 3 seconds a line, 1.5 times exactly
+        self.assertEqual(sized(200, implementer=600), [])
+        self.assertEqual(len(sized(199, implementer=600)), 1)
+        # a small one costs more a line, and is not red for that alone
+        self.assertEqual(sized(8, implementer=200), [])
+        # no line changed counts as one, and lines not known leave the time alone to judge
+        self.assertEqual(len(sized(0, implementer=600)), 1)
+        self.assertNotIn("a changed line", sized(None, implementer=600)[0])
+
+    def test_ci_is_judged_on_its_time_whatever_the_size(self):
+        past = [row(n, ci=100) for n in (437, 438, 439)]
+        text = flags([*past, dict(row(440, ci=200), lines=5000)], 440)
+        self.assertEqual(
+            text, ["CI, last push took 3:20; usual for code is 1:40 (the median of 3 earlier)"]
         )
 
     def test_a_step_needs_three_earlier_times_of_its_own(self):

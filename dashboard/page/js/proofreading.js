@@ -6,6 +6,12 @@ const PRF_MEM = [316, 704, 872, 1060];  // each layer's membrane, left to right
 // The trays under the stream, [x, width]: one per layer for its gates, the leak's after the first layer, the marks'.
 const PRF_TRAY = { layers: [[20.5, 299], [514.5, 193], [726.5, 149], [894.5, 169]], leak: [338.5, 165], out: [1084.5, 167] };
 const PRF_WORD = ["no", "one", "two", "three", "four", "five", "six"];
+// one count of a checking agent on its known cases, as a sentence: its rate, its clean cases, and the catches read with it
+function prfCount(c) {
+  const clean = c.clean_of ? `raised nothing on ${c.clean} of ${c.clean_of} clean case${c.clean_of === 1 ? "" : "s"}` : "has no clean case";
+  const on = !c.caught ? "no catch is read with it yet" : `read for ${daySpan(c.days)}, ${comma(c.caught)} ${c.caught === 1 ? "catch" : "catches"}${c.early ? `, ${comma(c.early)} of them from before it` : ""}`;
+  return `Its count of ${shortDate(c.since)} names ${c.named} of ${c.of} known faults at worst (${c.hit_pct}%) and ${clean}: ${on}.`;
+}
 function prfDraw(P, get, onDay) {
   if (!P || P.empty) return null;  // without the gates' runs and cost there is no stream: the section says why
   const $ = id => get("prf-" + id), fig = $("fig"), tip = $("tip");
@@ -218,10 +224,11 @@ function prfDraw(P, get, onDay) {
     const rank = !above.length ? "more than any gate caught" : above.length <= 2 ? `more than any gate caught except ${andList(above.map(g => g.at))}` : `fewer than ${above.length} of the gates caught`;
     li(finds, `The leak is ${comma(leak.caught)}.`, ` Of the ${comma(Lk.caught)} that left the stream ${lower1(Lk.name)}, the ${PRF_WORD[gated.length] || gated.length} gates caught ${comma(Lk.caught - leak.caught)} and ${comma(leak.caught)} ${leak.caught === 1 ? "was" : "were"} only noticed in the work (tracks ${by.track}, the session itself ${by.self}${by.other ? `, other ${by.other}` : ""}). That is ${T ? Math.round(100 * leak.caught / T) : 0}% of all defects, ${rank}.`); }
   if (N && N.left != null) li(finds, `About ${comma(N.left)} were never found.`, ` An estimate, between ${comma(N.low)} and ${comma(N.high)}.`
+    + " Each catch is read with the agent's count on its known cases that was in force when the catch's Day closed; one made before the agent was first counted is read with its first count."
     + N.agents.map(a => a.estimated
-      ? ` The ${a.agent}'s gate caught ${comma(a.caught)}; it names ${a.named} of ${a.of} known faults at worst (${a.hit_pct}%), so it missed about ${comma(a.missed)}; later checks found ${comma(a.later)} of them, which leaves about ${comma(a.left)}.`
+      ? ` The ${a.agent}'s gate caught ${comma(a.caught)}. ${a.counts.map(prfCount).join(" ")} So it missed about ${comma(a.missed)}; later checks found ${comma(a.later)} of them, which leaves about ${comma(a.left)}.`
       : ` The ${a.agent} is not in it: ${a.why}.`).join("")
-    + ` It leans high: the known faults are ones that got past an agent once, and each count is the worst of its runs. A spec fault both agents missed is counted under each. A gate with no known cases adds nothing to it, so what only such a gate could catch is not counted. Whose miss a defect was: the Notes say where a line has catchable: (every line from Day ${N.catchable_from}), ${N.exact} so far; a line without it is read by a rule: a spec defect found after the spec-change pull request is the spec-auditor's, and any other found past the track-reviewer from Day ${N.reviewer_from} is the track-reviewer's.`);
+    + ` A clean case is work with nothing wrong in it, where an agent should raise nothing. It leans high: the known faults are ones that got past an agent once, and each count is the worst of its runs. A spec fault both agents missed is counted under each. A gate with no known cases adds nothing to it, so what only such a gate could catch is not counted. Whose miss a defect was: the Notes say where a line has catchable: (every line from Day ${N.catchable_from}), ${N.exact} so far; a line without it is read by a rule: a spec defect found after the spec-change pull request is the spec-auditor's, and any other found past the track-reviewer from Day ${N.reviewer_from} is the track-reviewer's.`);
   else if (N) li(finds, "What nobody found is not estimated.", N.agents.filter(a => !a.estimated).map(a => ` The ${a.agent}: ${a.why}.`).join(""));
   const unpriced = G.filter(g => g.per == null && g !== leak).map(g => g.at);
   li(finds, "A catch costs", priced.length ? `, cheapest first, over the catches of the Days merged by the count: ${priced.map(g => `about ${money(g.per)} at ${g.at} (${money(g.cost)} over ${n(g.in_count, "catch", "catches")})`).join("; ")}.`

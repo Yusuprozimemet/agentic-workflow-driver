@@ -37,9 +37,9 @@ class CellCardsTest(unittest.TestCase):
         self.assertTrue(os.path.isfile(MODULE), "dashboard/build/pipeline/counts/spec_drift_view_cell.py")
         texts = {
             # 2 cases naming 3 known faults between them; 2 named on the worst run
-            "spec-auditor": cases([dict(known=["a", "b"]), dict(known=["c"])], dict(named=2, runs=3)),
+            "spec-auditor": cases([dict(known=["a", "b"]), dict(known=["c"])], dict(named=2, clean=0, runs=3)),
             # 3 cases, 2 known faults (a case with none, and one with no list)
-            "track-reviewer": cases([dict(known=["x", "y"]), dict(known=[]), dict()], dict(named=1, runs=3)),
+            "track-reviewer": cases([dict(known=["x", "y"]), dict(known=[]), dict()], dict(named=1, clean=1, runs=3)),
             # 3 cases, 2 of them a blocker
             "reviewer": cases([dict(expect="blocker"), dict(expect="none"), dict(expect="blocker")], dict(verdict=2, named=1, runs=3)),
             "defect-rater": cases([dict(), dict()], dict(cause=5, stage=6, made=7, runs=3)),
@@ -50,8 +50,8 @@ class CellCardsTest(unittest.TestCase):
                  defect_counts=dict(rater=dict(cause=[4, 5])))
         cards = view().cell_cards(d, texts)
         self.assertEqual(list(cards), ["sa", "chap", "ci", "rater"])
-        self.assertEqual(cards["sa"], dict(agent="spec-auditor", cases=2, runs=3, n=2, of=3, found=2))
-        self.assertEqual(cards["chap"], dict(agent="track-reviewer", cases=3, runs=3, n=1, of=2, found=1))
+        self.assertEqual(cards["sa"], dict(agent="spec-auditor", cases=2, runs=3, n=2, of=3, clean=0, clean_of=0, found=2))
+        self.assertEqual(cards["chap"], dict(agent="track-reviewer", cases=3, runs=3, n=1, of=2, clean=1, clean_of=2, found=1))
         self.assertEqual(cards["ci"], dict(agent="reviewer", cases=3, runs=3, n=2, of=3, named=1, named_of=2, found=2))
         self.assertEqual(cards["rater"], dict(agent="defect-rater", cases=2, runs=3, cause=5, stage=6, made=7, real=dict(cause=[4, 5])))
         # a set that is missing, one that is not JSON and one with no recorded count are left out
@@ -95,7 +95,7 @@ class CellKeyTest(unittest.TestCase):
         key = view().cell(d, texts, table)
         self.assertEqual((sorted(key["fix_station"]), key["total"]), (["5", "6"], 7))
         self.assertEqual(key, dict(
-            cards=dict(sa=dict(agent="spec-auditor", cases=1, runs=3, n=1, of=1, found=1)), fix_station={"5": "sa", "6": "ci"},
+            cards=dict(sa=dict(agent="spec-auditor", cases=1, runs=3, n=1, of=1, clean=None, clean_of=0, found=1)), fix_station={"5": "sa", "6": "ci"},
             problems=[], total=7))
         # a table missing #6 says so
         short = json.dumps(dict(what="made up", stations={"5": "sa"}))

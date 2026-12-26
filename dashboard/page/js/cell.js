@@ -12,7 +12,7 @@ const CELL_STATION = { "station 1, the goal": "gene", "the plan-auditor's check,
   "station 7, the re-check": "recheck" };
 // a challenge test's name and unit by station: the data names the agent and its counts, not how the cell says them
 const CELL_CARD = { sa: ["Spec-auditor", "known faults named"], chap: ["Track-reviewer", "known faults named"],
-  ci: ["The driver’s reviewer", "right verdicts on known pull requests"], rater: ["Defect-rater", null] };
+  ci: ["The driver’s reviewer", "right verdicts on known pull requests"], rater: ["Defect-rater", null] }, cellClean = c => c.clean_of ? `It raised nothing on ${c.clean} of ${c.clean_of} clean case${c.clean_of === 1 ? "" : "s"}, where nothing is wrong.` : "It has no clean case, where nothing is wrong.";
 
 // The station a defect is drawn at, from who found it.
 function cellCatcher(f) {
@@ -407,7 +407,7 @@ function cellEngine(C, root, opts) {
     } else {
       out.push(h('p', null, h('b', null, c.n + ' of ' + c.of), ' ' + nm[1] + ', on the worst of ' + runs + ' over ' + cplural(c.cases, 'known case') + '.'),
         h('div', { class: 'card-bar' }, h('i', { style: 'width:' + (c.of ? Math.round(100 * c.n / c.of) : 0) + '%' })));
-      if (id === 'ci') out.push(h('p', null, 'It named ' + c.named + ' of the ' + c.named_of + ' known faults in them.'));
+      out.push(h('p', null, id === 'ci' ? 'It named ' + c.named + ' of the ' + c.named_of + ' known faults in them.' : cellClean(c)));
     }
     if (c.found) out.push(h('p', null, 'Across the ' + cplural(DAYS.length, 'Day') + ' it found ' + c.found + ' of the ' + LEARN.totals.defects + ' defects.'));
     out.push(h('p', { class: 'none' }, 'Measured today, on its present brief: one figure for the agent, the same on every Day.'));
@@ -468,7 +468,7 @@ function cellEngine(C, root, opts) {
       byHand(), h('h3', null, 'The checking agents’ challenge tests'),
       ks.length ? h('ul', { class: 'dl' }, ks.map(function (k) {
         var c = LEARN.cards[k], nm = CELL_CARD[k];
-        return h('li', null, k === 'rater' ? nm[0] + ': ' + cplural(c.cases, 'known case') + '; cause ' + c.cause + ', stage ' + c.stage + ', who made it ' + c.made : nm[0] + ': ' + c.n + ' of ' + c.of + ' ' + nm[1]);
+        return h('li', null, k === 'rater' ? nm[0] + ': ' + cplural(c.cases, 'known case') + '; cause ' + c.cause + ', stage ' + c.stage + ', who made it ' + c.made : nm[0] + ': ' + c.n + ' of ' + c.of + ' ' + nm[1] + (k === 'ci' ? '' : '. ' + cellClean(c)));
       })) : h('p', { class: 'none' }, 'No challenge test is recorded yet.')];
   }
   function crBtn(x) {

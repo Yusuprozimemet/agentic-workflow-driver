@@ -711,7 +711,7 @@ mode: $1.86 and 34.4 replies per merged pull request. Dollars are API list price
 The checking agents are measured too, on known cases, worst of three runs: the driver's reviewer
 gave the right verdict on 18 of the 22 cases then on file (the count recorded in
 [specs/agent-cases/reviewer.json](../specs/agent-cases/reviewer.json)); the spec-auditor named 30 of
-44 known faults and the track-reviewer 9 of 21. No single checker is enough alone, which is why a pull request passes four
+44 known faults and the track-reviewer 14 of 21. No single checker is enough alone, which is why a pull request passes four
 rings.
 
 ## 16. What it does not stop

@@ -3,7 +3,7 @@
     "dashboard/build/dashboard-reconcile.py": 427,
     "dashboard/build/demo-data.py": 554,
     "dashboard/build/pipeline/build/spec_drift_page.py": 440,
-    "dashboard/build/pipeline/counts/spec_drift_metrics.py": 968,
+    "dashboard/build/pipeline/counts/spec_drift_metrics.py": 875,
     "dashboard/build/pipeline/sources/spec_drift_specs.py": 747,
     "dashboard/page/index.html": 1499,
     "dashboard/page/js/cell.js": 760,
@@ -21,7 +21,7 @@
     "tooling/token-usage.py": 934
   },
   "functions": {
-    "dashboard/build/demo-data.py::demo": 153,
+    "dashboard/build/demo-data.py::demo": 152,
     "dashboard/build/pipeline/build/spec_drift_page.py::criterion_index": 116,
     "dashboard/build/pipeline/counts/spec_drift_metrics.py::trajectory": 129,
     "dashboard/build/pipeline/counts/spec_drift_view_actogram.py::actogram": 164,
@@ -39,7 +39,7 @@
     "dashboard/build/pipeline/counts/spec_drift_view_where_ring.py::where_ring": 81,
     "dashboard/build/pipeline/sources/spec_drift_files.py::file_map": 62,
     "dashboard/build/pipeline/sources/spec_drift_handoffs.py::hand_off_ledger": 66,
-    "dashboard/build/spec-drift.py::main": 110,
+    "dashboard/build/spec-drift.py::main": 109,
     "dashboard/tests/dashboard_page/test_page_cell.py::cell_data": 74,
     "dashboard/tests/dashboard_views_common.py::prt_data": 73,
     "dashboard/tests/dashboard_views_common.py::ring_data": 153,
