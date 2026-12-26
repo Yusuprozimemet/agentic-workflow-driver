@@ -21,13 +21,14 @@ the exception there, in the same pull request.
 ## Acceptance criteria
 Tick each box in this PR once its evidence is in the PR body; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
-- [ ] S-waive-earned-counts.1 **new** — `config.problems` gives the one line `cannot start:
+- [x] S-waive-earned-counts.1 **new** — `config.problems` gives the one line `cannot start:
       driver.json's waive_earned_counts must be true or false` for the values 1, "true", null
       and [], and no line for true, for false and for an absent key.
       Test: `WaiveCountsConfigTest.test_true_or_false`.
       Red today: the key is not read, so the four bad values give no line.
+      broken: the config takes any value for waive_earned_counts → AssertionError: differs: "true", 1, [], null
       Plan: none — the maintainer's decision of 2026-12-26; "Levels" says so in this PR
-- [ ] S-waive-earned-counts.2 **new** — `on` at level 2 with `waive_earned_counts` true and a
+- [x] S-waive-earned-counts.2 **new** — `on` at level 2 with `waive_earned_counts` true and a
       run log that counts 14 (`LevelInForceTest`'s set-up, seeded with 14) is not refused: one
       session starts, the only line that begins `level 2: waived` or `level 3: waived` is
       `level 2: waived count: 14 of 15 pull requests in a row merged without a change asked`,
@@ -35,20 +36,24 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
       `waived_checks`.
       Test: `WaiveCountsTest.test_level_2_starts_below_the_count`.
       Red today: `on` exits 2 with the count's line, no session and no switch line.
+      broken: the waiver never read from the config → AssertionError: differs: code, on, refused, said, sessions
+      broken: the on line carries no waived_counts → AssertionError: differs: on
       Plan: none — the maintainer's decision of 2026-12-26; "Levels" says so in this PR
-- [ ] S-waive-earned-counts.3 **new** — In the same run the driver asks the merge of #12 on the
+- [x] S-waive-earned-counts.3 **new** — In the same run the driver asks the merge of #12 on the
       reviewed head, once, and the run log holds no `level` line ("waits for the maintainer").
       Test: `WaiveCountsTest.test_merges_below_the_count`.
       Red today: no merge is asked, the run was refused at its start.
+      broken: the merge checks the count under the waiver → AssertionError: differs: merges, waits
       Plan: none — the maintainer's decision of 2026-12-26; "Levels" says so in this PR
-- [ ] S-waive-earned-counts.4 **new** — The count alone is waived at the start: `on` at level 2
+- [x] S-waive-earned-counts.4 **new** — The count alone is waived at the start: `on` at level 2
       with `waive_earned_counts` true, a run log that counts 14 and no `review` key
       (`LevelStartTest.test_needs_review`'s set-up) exits 2 with exactly one line, the review's,
       starts no session, creates no issue and reads no protection.
       Test: `WaiveCountsTest.test_the_other_checks_still_refuse`.
       Red today: two lines, the review's and the count's.
+      broken: the waiver skips the review's line too → AssertionError: differs: api, code, issues, lines, sessions
       Plan: P52 "Level 2 now needs the sessions in the container"
-- [ ] S-waive-earned-counts.5 **new** — `on` at level 3 with `waive_earned_counts` true and a
+- [x] S-waive-earned-counts.5 **new** — `on` at level 3 with `waive_earned_counts` true and a
       run log that counts 15 pull requests and 1 phase (`Level3StartTest.test_needs_two_phases`'s
       set-up) is not refused: one session starts, its start line carries level 3, one merge is
       asked, the waived lines are `level 2: waived count: 15 of 15 pull requests in a row merged
@@ -60,14 +65,19 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
       Test: `WaiveCountsLevel3Test.test_level_3_starts_below_two_phases` and
       `WaiveCountsLevel3Test.test_no_run_log_starts_at_0`.
       Red today: `on` exits 2 with level 3's count line, no session and no merge.
+      broken: level 3 checks its count under the waiver → AssertionError: differs: level, merges, on, refused, said
+      broken: a missing run log read as a count under the waiver → FAILED (errors=1)
       Plan: none — the maintainer's decision of 2026-12-26; "Levels" says so in this PR
-- [ ] S-waive-earned-counts.6 **hold** — Without the key the three checks refuse as before, and
+- [x] S-waive-earned-counts.6 **hold** — Without the key the three checks refuse as before, and
       `waive_earned_counts` false or a level in force of 1 waives nothing: at level 2 with false
       and a count of 14 `on` exits 2 with the count's line; at level 1 with true, `on` says no
       waived line, its switch line is event "on" alone, and no merge is asked.
       Test: `LevelStartTest.test_needs_the_count`, `LevelMergeTest.test_count_fallen_waits`,
       `Level3StartTest.test_needs_two_phases`, `WaiveCountsTest.test_false_waives_nothing` and
       `WaiveCountsTest.test_level_1_waives_nothing`.
+      broken: the counts said at level 1 → AssertionError: differs: on, said
+      broken: false read as a waiver → AssertionError: differs: api, code, issues, lines, sessions
+      broken: the count not checked without the key → AssertionError: differs: 0, 1, 2, 3, 4
       Plan: P52 "15 PRs in a row merged at level 1 without the maintainer asking for a change"; N40 "two phases in a row at level 2 with no escape, no merge by hand and no step at level 1"
 
 ## Verify
