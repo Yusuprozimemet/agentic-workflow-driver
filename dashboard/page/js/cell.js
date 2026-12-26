@@ -407,7 +407,7 @@ function cellEngine(C, root, opts) {
     } else {
       out.push(h('p', null, h('b', null, c.n + ' of ' + c.of), ' ' + nm[1] + ', on the worst of ' + runs + ' over ' + cplural(c.cases, 'known case') + '.'),
         h('div', { class: 'card-bar' }, h('i', { style: 'width:' + (c.of ? Math.round(100 * c.n / c.of) : 0) + '%' })));
-      out.push(h('p', null, id === 'ci' ? 'It named ' + c.named + ' of the ' + c.named_of + ' known faults in them.' : cellClean(c)));
+      out.push(h('p', null, id === 'ci' ? 'It named ' + c.named + ' of the ' + c.named_of + ' known faults in them. ' + cellClean(c) : cellClean(c)));
     }
     if (c.found) out.push(h('p', null, 'Across the ' + cplural(DAYS.length, 'Day') + ' it found ' + c.found + ' of the ' + LEARN.totals.defects + ' defects.'));
     out.push(h('p', { class: 'none' }, 'Measured today, on its present brief: one figure for the agent, the same on every Day.'));
@@ -468,7 +468,7 @@ function cellEngine(C, root, opts) {
       byHand(), h('h3', null, 'The checking agents’ challenge tests'),
       ks.length ? h('ul', { class: 'dl' }, ks.map(function (k) {
         var c = LEARN.cards[k], nm = CELL_CARD[k];
-        return h('li', null, k === 'rater' ? nm[0] + ': ' + cplural(c.cases, 'known case') + '; cause ' + c.cause + ', stage ' + c.stage + ', who made it ' + c.made : nm[0] + ': ' + c.n + ' of ' + c.of + ' ' + nm[1] + (k === 'ci' ? '' : '. ' + cellClean(c)));
+        return h('li', null, k === 'rater' ? nm[0] + ': ' + cplural(c.cases, 'known case') + '; cause ' + c.cause + ', stage ' + c.stage + ', who made it ' + c.made : nm[0] + ': ' + c.n + ' of ' + c.of + ' ' + nm[1] + '. ' + cellClean(c));
       })) : h('p', { class: 'none' }, 'No challenge test is recorded yet.')];
   }
   function crBtn(x) {

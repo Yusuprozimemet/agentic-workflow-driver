@@ -136,6 +136,8 @@ class PrTimesTest(unittest.TestCase):
         # no line changed counts as one, and lines not known leave the time alone to judge
         self.assertEqual(len(sized(0, implementer=600)), 1)
         self.assertNotIn("a changed line", sized(None, implementer=600)[0])
+        past = [dict(r, lines=None) for r in past]
+        self.assertNotIn("a changed line", sized(200, implementer=600)[0])
 
     def test_ci_is_judged_on_its_time_whatever_the_size(self):
         past = [row(n, ci=100) for n in (437, 438, 439)]

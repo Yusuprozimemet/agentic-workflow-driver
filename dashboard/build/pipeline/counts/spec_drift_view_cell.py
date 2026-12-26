@@ -18,7 +18,8 @@ def cell_cards(d, texts):
     number of cases and the runs it was counted over (the worst of them is recorded), and what it was counted on:
     the known faults named over all its cases (as spec_drift_never_found.case_counts counts them) at sa and chap, and its clean cases, those with no known
     fault, that it raised nothing on; the
-    right verdicts over the cases and the faults named over the cases that expect a blocker at ci; the three labels
+    right verdicts over the cases, the faults named over the cases that expect a blocker, and its clean cases, those
+    that expect none, at ci; the three labels
     at rater, whose totals the case set does not record, beside the real Days' agreement. `found` is the defects of
     the Days that the station's agent is recorded as finding. An agent whose set is missing, is not JSON, or has no
     recorded count is left out."""
@@ -45,6 +46,10 @@ def cell_cards(d, texts):
                 card["cases"] = len(cases)
             card.update(n=rec.get("verdict"), of=len(cases), named=rec.get("named"),
                         named_of=sum(1 for c in cases if c.get("expect") == "blocker"))
+            fine = {f"{(c.get('repo') or '').split('/')[-1]}#{c.get('pr')}" for c in cases if c.get("expect") == "none"}
+            said = [x["said"] for x in rec.get("cases") or [] if x.get("case") in fine and x.get("said")]
+            if said:  # its clean cases, by run, the worst run's as the other counts are
+                card.update(clean=min(sum(s == "none" for s in run) for run in zip(*said)), clean_of=len(said))
         else:
             card.update(cause=rec.get("cause"), stage=rec.get("stage"), made=rec.get("made"),
                         real=(d.get("defect_counts") or {}).get("rater") or {})

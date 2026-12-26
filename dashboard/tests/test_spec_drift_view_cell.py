@@ -40,8 +40,11 @@ class CellCardsTest(unittest.TestCase):
             "spec-auditor": cases([dict(known=["a", "b"]), dict(known=["c"])], dict(named=2, clean=0, runs=3)),
             # 3 cases, 2 known faults (a case with none, and one with no list)
             "track-reviewer": cases([dict(known=["x", "y"]), dict(known=[]), dict()], dict(named=1, clean=1, runs=3)),
-            # 3 cases, 2 of them a blocker
-            "reviewer": cases([dict(expect="blocker"), dict(expect="none"), dict(expect="blocker")], dict(verdict=2, named=1, runs=3)),
+            # 3 cases, 1 of them a blocker
+            "reviewer": cases([dict(expect="blocker", repo="o/r", pr=1), dict(expect="none", repo="o/r", pr=2), dict(expect="none", repo="o/r", pr=3)],
+                              # the runs were quiet on 2, 1 and 1 of the clean two: the worst is 1
+                              dict(verdict=2, named=1, runs=3, cases=[dict(case="r#1", said=["blocker"] * 3),
+                                   dict(case="r#2", said=["none", "none", "blocker"]), dict(case="r#3", said=["none", "blocker", "none"])])),
             "defect-rater": cases([dict(), dict()], dict(cause=5, stage=6, made=7, runs=3)),
         }
         # five defects: two the auditor found, one the track-reviewer, one CI and one the driver's reviewer
@@ -50,9 +53,10 @@ class CellCardsTest(unittest.TestCase):
                  defect_counts=dict(rater=dict(cause=[4, 5])))
         cards = view().cell_cards(d, texts)
         self.assertEqual(list(cards), ["sa", "chap", "ci", "rater"])
+        self.assertEqual([(cards[k].get("clean"), cards[k].get("clean_of")) for k in ("sa", "chap", "ci")], [(0, 0), (1, 2), (1, 2)])
         self.assertEqual(cards["sa"], dict(agent="spec-auditor", cases=2, runs=3, n=2, of=3, clean=0, clean_of=0, found=2))
         self.assertEqual(cards["chap"], dict(agent="track-reviewer", cases=3, runs=3, n=1, of=2, clean=1, clean_of=2, found=1))
-        self.assertEqual(cards["ci"], dict(agent="reviewer", cases=3, runs=3, n=2, of=3, named=1, named_of=2, found=2))
+        self.assertEqual(cards["ci"], dict(agent="reviewer", cases=3, runs=3, n=2, of=3, named=1, named_of=1, clean=1, clean_of=2, found=2))
         self.assertEqual(cards["rater"], dict(agent="defect-rater", cases=2, runs=3, cause=5, stage=6, made=7, real=dict(cause=[4, 5])))
         # a set that is missing, one that is not JSON and one with no recorded count are left out
         left = dict(texts, **{"spec-auditor": None, "track-reviewer": "{not json", "reviewer": cases([dict(expect="none")])})

@@ -51,12 +51,13 @@ def case_history(head, blobs):
     recorded count adds none: the count was not taken on those cases."""
     out = {}
     for agent, _ in CASE_AGENTS:
-        path, kept = CASES_DIR + agent + ".json", []
+        path, kept, last = CASES_DIR + agent + ".json", [], None
         for line in at_commits("log", "--first-parent", "--reverse", "--format=%H %cI", head, "--", path).splitlines():
             sha, since = line.split()
-            c = case_counts({agent: blobs.read(sha, path) or None}).get(agent)
-            same = ("named", "clean", "runs", "brief")
-            if c and not (kept and all(c[k] == kept[-1][k] for k in same)):
+            text = blobs.read(sha, path) or None
+            c = case_counts({agent: text}).get(agent)
+            if c and json.loads(text)["recorded"] != last:
+                last = json.loads(text)["recorded"]
                 kept.append(dict(c, since=since))
         out[agent] = kept
     return out
@@ -121,7 +122,7 @@ def _counts_used(caught, history, closed):
         if days or c is history[-1]:
             early = sum(caught[d] for d in days if _in_force(history, closed.get(d))[1])
             used.append(dict(c, since=c["since"][:10], days=days, caught=sum(caught[d] for d in days), early=early,
-                             hit_pct=_half(100 * c["named"] / c["of"]) if c["named"] and c["of"] else None))
+                             hit_pct=_half(100 * (c["named"] or 0) / c["of"]) if c["of"] else 0))
     return used
 
 

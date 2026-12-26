@@ -234,20 +234,27 @@ class DefectCountTest(unittest.TestCase):
         late = sd.never_found(days, two, {**closed, 16: "2026-12-26T00:50:00Z"})["agents"][1]
         self.assertEqual([c["days"] for c in late["counts"]], [[13], [16]])
 
+    def test_a_newest_count_that_names_nothing_leaves_the_estimate_and_has_a_percentage(self):
+        history = dict(self.CASES, **{"track-reviewer": [*self.CASES["track-reviewer"], dict(self.SECOND, named=0)]})
+        got = sd.never_found(self.never_found_days(), history, dict.fromkeys((12, 13, 16), "2026-11-28T00:00:00Z"))["agents"][1]
+        self.assertEqual((got["estimated"], got["left"], [c["hit_pct"] for c in got["counts"]]), (True, 2, [43, 0]))
+
     def test_the_history_has_a_count_for_each_merge_that_recorded_another(self):
         case = lambda known, rec: json.dumps(dict(cases=[dict(known=k) for k in known], recorded=rec))
         first, second = dict(named=1, clean=1, runs=3, brief="a"), dict(named=2, clean=0, runs=3, brief="b")
         texts = {"s1": case([["x", "y"], []], None), "s2": case([["x", "y"], []], first),
-                 "s3": case([["x", "y", "z"], []], first), "s4": case([["x", "y", "z"], []], second)}
+                 "s3": case([["x", "y", "z"], []], first), "s4": case([["x", "y", "z"], []], second),
+                 # counted again over one fault more, with the same totals and another record of its cases
+                 "s5": case([["x", "y", "z", "w"], []], dict(second, cases=[1]))}
         blobs = mock.Mock(read=lambda sha, path: texts[sha] if "track-reviewer" in path else "")
-        log = "".join(f"s{i} 2026-11-0{i}T10:00:00+01:00\n" for i in range(1, 5))
+        log = "".join(f"s{i} 2026-11-0{i}T10:00:00+01:00\n" for i in range(1, 6))
         module = sys.modules["spec_drift_never_found"]
         with mock.patch.object(module, "at_commits", side_effect=lambda *a: log if "track" in a[-1] else "") as git:
             got = sd.case_history("head", blobs)
         self.assertEqual(got["spec-auditor"], [])
         # the third merge added a known fault and recorded nothing: no count was taken on three
         self.assertEqual([(c["named"], c["of"], c["clean"], c["clean_of"], c["since"][:10]) for c in got["track-reviewer"]],
-                         [(1, 2, 1, 1, "2026-11-02"), (2, 3, 0, 1, "2026-11-04")])
+                         [(1, 2, 1, 1, "2026-11-02"), (2, 3, 0, 1, "2026-11-04"), (2, 4, 0, 1, "2026-11-05")])
         self.assertTrue(all("--first-parent" in c.args and "--reverse" in c.args for c in git.call_args_list))
 
     def test_a_day_closes_when_its_closing_pull_request_merges(self):
