@@ -252,6 +252,7 @@ class DefectCountTest(unittest.TestCase):
         with mock.patch.object(module, "at_commits", side_effect=lambda *a: log if "track" in a[-1] else "") as git:
             got = sd.case_history("head", blobs)
         self.assertEqual(got["spec-auditor"], [])
+        self.assertEqual("".join(c["since"][9] for c in got["track-reviewer"]), "245")
         # the third merge added a known fault and recorded nothing: no count was taken on three
         self.assertEqual([(c["named"], c["of"], c["clean"], c["clean_of"], c["since"][:10]) for c in got["track-reviewer"]],
                          [(1, 2, 1, 1, "2026-11-02"), (2, 3, 0, 1, "2026-11-04"), (2, 4, 0, 1, "2026-11-05")])

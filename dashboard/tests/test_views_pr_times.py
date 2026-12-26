@@ -129,7 +129,7 @@ class PrTimesTest(unittest.TestCase):
         past = [row(n, implementer=200) for n in (437, 438, 439)]  # 2 seconds a line
         sized = lambda lines, **own: flags([*past, dict(row(440, **own), lines=lines)], 440)
         # 600 s is three times the usual; over 200 lines it is 3 seconds a line, 1.5 times exactly
-        self.assertEqual(sized(200, implementer=600), [])
+        self.assertEqual(len(sized(200, implementer=600)), 0)
         self.assertEqual(len(sized(199, implementer=600)), 1)
         # a small one costs more a line, and is not red for that alone
         self.assertEqual(sized(8, implementer=200), [])
