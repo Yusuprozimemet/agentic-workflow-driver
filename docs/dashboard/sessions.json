@@ -3190,5 +3190,10 @@
 {"date":"2026-12-26","day":null,"agent":"main","from":"2026-12-26T03:11:46+01:00","to":"2026-12-26T03:13:03+01:00","replies":7,"ran":{"other":4},"runs":[]},
 {"date":"2026-12-26","day":null,"agent":"main","from":"2026-12-26T10:47:03+01:00","to":"2026-12-26T11:10:49+01:00","replies":39,"ran":{"other":49},"runs":[]},
 {"date":"2026-12-26","day":null,"agent":"yusup","from":"2026-12-26T10:48:33+01:00","to":"2026-12-26T10:48:33+01:00","replies":0},
-{"date":"2026-12-26","day":null,"agent":"yusup","from":"2026-12-26T11:06:20+01:00","to":"2026-12-26T11:10:37+01:00","replies":4,"ran":{"other":2},"runs":[]}
+{"date":"2026-12-26","day":null,"agent":"yusup","from":"2026-12-26T11:06:20+01:00","to":"2026-12-26T11:10:37+01:00","replies":4,"ran":{"other":2},"runs":[]},
+{"date":"2026-12-26","day":null,"agent":"Explore","from":"2026-12-26T11:15:51+01:00","to":"2026-12-26T11:20:20+01:00","replies":8,"ran":{"other":41},"runs":[]},
+{"date":"2026-12-26","day":null,"agent":"general-purpose","from":"2026-12-26T11:15:51+01:00","to":"2026-12-26T11:21:17+01:00","replies":13,"ran":{"other":11},"runs":[]},
+{"date":"2026-12-26","day":null,"agent":"main","from":"2026-12-26T11:15:51+01:00","to":"2026-12-26T11:23:12+01:00","replies":10,"ran":{"other":1},"runs":[]},
+{"date":"2026-12-26","day":null,"agent":"plan-auditor","from":"2026-12-26T11:15:51+01:00","to":"2026-12-26T11:20:58+01:00","replies":8,"ran":{"other":14},"runs":[]},
+{"date":"2026-12-26","day":null,"agent":"yusup","from":"2026-12-26T11:15:51+01:00","to":"2026-12-26T11:22:24+01:00","replies":9,"ran":{"other":35},"runs":[]}
 ]
