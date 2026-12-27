@@ -41,7 +41,7 @@ NAMES = (
     ("status", "`git status`"),
 )
 # The branch the kit's session hooks push the counts to. The push moves this ref while a session reads,
-# the read-only session's own SessionStart hook included, so a move of it is not the session's change.
+# from another session or from the plan-auditor's own SessionStart hook: not a change the session made.
 COUNTS_REF = "refs/remotes/origin/dashboard-data"
 BLOCKER = "found: blocker — "
 ADVICE = "found: advice — "
