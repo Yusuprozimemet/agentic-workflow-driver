@@ -16,22 +16,35 @@ every review: the image holds gh 2.46.0, which answers `Unknown JSON field: "bas
 ## Acceptance criteria
 Tick each box in this PR once its evidence is in the PR body; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
-- [ ] S-reviewer-runs-tests.1 **new** — The read-only hook exits 0 and prints nothing for
+- [x] S-reviewer-runs-tests.1 **new** — The read-only hook exits 0 and prints nothing for
       `git archive` piped to `tar`, with `-c core.autocrlf=false`, `--format`, `--prefix` or a path
       too, and logs no refusal. Test: `ReadonlyHookTest.test_archive_reads`.
       Red today: `AssertionError: 2 != 0`.
-- [ ] S-reviewer-runs-tests.2 **hold** — The hook refuses `git archive` with `-o`, `--output`,
+      seen red: python -m unittest driver.tests.test_readonly_hook.ReadonlyHookTest.test_archive_reads on main → AssertionError: 4 != 0
+      broken: git archive refused again → AssertionError: 4 != 0
+      Plan: none — the maintainer's decision of 2026-12-27, after the run on `woordjes`
+- [x] S-reviewer-runs-tests.2 **hold** — The hook refuses `git archive` with `-o`, `--output`,
       `--remote` or `--exec`, shortened (`--out`, `--rem`, `--ex`), glued (`-ox.tar`) or in a
       cluster (`-vo`), on a continued line or after `2>&1` too, with `-c tar.<format>.command`,
       which names a program, and refuses `git worktree add`; each refusal is logged.
       Test: `ReadonlyHookTest.test_archive_writes`.
-- [ ] S-reviewer-runs-tests.3 **new** — `driver/rules/reviewer.md` gives the command that unpacks
+      broken: git archive may write a file on a continued line → AssertionError: 11 != 13
+      broken: git archive may run a tar program → AssertionError: 12 != 13
+      broken: git archive may write a file → AssertionError: 11 != 13
+      Plan: P63 "refuse it a git command that changes a repository"
+- [x] S-reviewer-runs-tests.3 **new** — `driver/rules/reviewer.md` gives the command that unpacks
       the head in a temporary folder with the line endings the commit has, and the hook passes it.
       Test: `ReviewAgentsTest.test_brief_unpacks_the_head`. Red today: `the brief lacks`.
-- [ ] S-reviewer-runs-tests.4 **new** — `driver/rules/reviewer.md` asks for the pull request's base
+      seen red: python -m unittest driver.tests.test_review_agents.ReviewAgentsTest.test_brief_unpacks_the_head on main → AssertionError: False is not true : the brief lacks 'D=$(mktemp -d); git -c core.autocrlf=false archive <commit> | tar -x -C "$D"'
+      broken: the head unpacked with the line endings of the checkout → AssertionError: False is not true : the brief lacks 'D=$(mktemp -d); git -c core.autocrlf=false archive <commit> | tar -x -C "$D"'
+      Plan: none — the maintainer's decision of 2026-12-27, after the run on `woordjes`
+- [x] S-reviewer-runs-tests.4 **new** — `driver/rules/reviewer.md` asks for the pull request's base
       with `gh api "repos/{owner}/{repo}/pulls/<n>" --jq .base.sha`, which the hook passes, and
       names `baseRefOid` nowhere. Test: `ReviewAgentsTest.test_brief_asks_for_the_base`.
       Red today: `the brief lacks`.
+      seen red: python -m unittest driver.tests.test_review_agents.ReviewAgentsTest.test_brief_asks_for_the_base on main → AssertionError: False is not true : the brief lacks 'gh api "repos/{owner}/{repo}/pulls/<n>" --jq .base.sha'
+      broken: the base asked for as baseRefOid again → AssertionError: False is not true : the brief lacks 'gh api "repos/{owner}/{repo}/pulls/<n>" --jq .base.sha'
+      Plan: none — the maintainer's decision of 2026-12-27, after the run on `woordjes`
 
 ## Verify
 ```bash
