@@ -83,6 +83,8 @@ def run(args, home, read_facts, body=None):
     args.stale_minutes = config.get("stale_minutes", 10)
     args.status_level = config.get("level", 1)
     args.waive_counts = config.get("waive_earned_counts") is True
+    args.merge_oversized = config.get("merge_oversized") is True
+    args.merge_protected = config.get("merge_protected", [])
     # The config is read even when --project is given: later tracks need its budget_usd.
     project = args.project if args.project is not None else config["project"]
     # The bot's file is checked before the lock and before any docker, so a refused start takes no

@@ -20,7 +20,7 @@ from driver import (
 )
 from driver import home as driver_home
 from driver.escapes import read_escapes
-from driver.level2 import level_2_refusals, waivers
+from driver.level2 import level_2_refusals, say_on
 from driver.loop import reviewing, wait_found, wait_merge, wait_pr, wait_reviewed
 from driver.preflight import image_claude, kit_lines
 from driver.steps import classify
@@ -91,11 +91,11 @@ def steps(args, home, project, read_facts, config):
     reason = once.settle(args, project)
     if reason:
         return once.refuse([f"cannot read the project: {reason}"])
-    # Each waiver is said before the session; None, not [] or False, is left out of the on line.
-    said, waived_counts = waivers(args, waived, in_force)
-    for text in said:
-        once.say(text, 0)
-    switchlog.append(args.state, "on", waived_checks=waived or None, waived_counts=waived_counts)
+    # Each waiver and merge setting is said before the session; a None field is left off the on line.
+    waived_counts, fields = say_on(args, waived, in_force)
+    switchlog.append(
+        args.state, "on", waived_checks=waived or None, waived_counts=waived_counts, **fields
+    )
     record, count, open_list, shown = None, 0, [], None
     # A chain's (file, comment) not posted yet: the run's issue may not exist when the chain is made.
     pending = None

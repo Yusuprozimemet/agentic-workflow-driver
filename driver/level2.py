@@ -112,3 +112,23 @@ def waivers(args, waived, in_force):
             "escape, no merge by hand and no step at level 1"
         )
     return lines, True
+
+
+def say_on(args, waived, in_force):
+    # Says, before the session, waivers' lines and then each merge setting in force. Returns the on line's
+    # waived_counts and its merge fields, None for one left out. The settings act only at a level in force
+    # of 2 or 3, so below it they are neither said nor written.
+    lines, waived_counts = waivers(args, waived, in_force)
+    oversized = in_force >= 2 and getattr(args, "merge_oversized", False)
+    protected = getattr(args, "merge_protected", []) if in_force >= 2 else []
+    if oversized:
+        lines.append(
+            "merge_oversized: a pull request that carries Oversized: is merged with no park"
+        )
+    lines += [f"merge_protected: a change to `{path}` is merged with no park" for path in protected]
+    for line in lines:
+        print(line, flush=True)
+    return waived_counts, {
+        "merge_oversized": oversized or None,
+        "merge_protected": protected or None,
+    }

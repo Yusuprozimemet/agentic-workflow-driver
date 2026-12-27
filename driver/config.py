@@ -5,7 +5,9 @@ needs both. The optional stale_minutes, a number above 0 (10 when absent), is ho
 go without an event before the run's issue says so. The optional review, true or false, turns the
 reviewer on; absent is off. The optional level, 1, 2 or 3, is 1 when absent. The optional waived_checks, a
 list of the kit's check names each once, is [] when absent. The optional waive_earned_counts, true or
-false, is false when absent. The optional telegram, an absolute path to
+false, is false when absent. The optional merge_oversized, true or false, and merge_protected, a list of
+files, are false and [] when absent; at level 2 or 3 they lift the park on Oversized: and on the files
+listed, and a folder or plan.md in the list is refused. The optional telegram, an absolute path to
 the bot's file (its token and chat id), must name a file that exists. The optional
 container_review_secrets, with container_image only, is the reviewer's own secrets file: an absolute
 path, not the step's container_secrets. Plain stdlib: the file is read
@@ -13,6 +15,7 @@ as UTF-8 bytes, and a problem is never raised."""
 
 import json
 import os
+import posixpath
 from pathlib import Path
 
 from driver.github import KIT_CHECKS
@@ -76,6 +79,37 @@ def review_secrets(path, config):
     return []
 
 
+def is_protected(path, config, entries):
+    # A list of files, each once, as git writes a path: relative, with / and nothing to normalise. The
+    # types are tested before the set, so an unhashable item is refused and not raised. Matching is by the
+    # exact path, so a folder would lift nothing: one in the project on disk is refused too, when project
+    # can be read.
+    if not isinstance(entries, list) or not all(is_path(entry) for entry in entries):
+        return False
+    for entry in entries:
+        if "\\" in entry or entry.startswith(("/", "../")) or entry in (".", "..", "plan.md"):
+            return False
+        if posixpath.normpath(entry) != entry:
+            return False
+        project = config.get("project")
+        if is_path(project) and os.path.isdir(os.path.join(os.path.dirname(path), project, entry)):
+            return False
+    return len(set(entries)) == len(entries)
+
+
+def merge_lines(path, config):
+    # The two merge settings, optional: at most one line per key, merge_oversized first.
+    lines = []
+    if "merge_oversized" in config and not isinstance(config["merge_oversized"], bool):
+        lines.append(f"cannot start: {path}'s merge_oversized must be true or false")
+    if "merge_protected" in config and not is_protected(path, config, config["merge_protected"]):
+        lines.append(
+            f"cannot start: {path}'s merge_protected must be a list of files, each once and as git "
+            "writes its path: no folder, no plan.md"
+        )
+    return lines
+
+
 def problems(path, config):
     # One line per key, in this order. A key that is absent is reported as missing, not as the
     # wrong type, so each line says what to add or what to change.
@@ -131,6 +165,7 @@ def problems(path, config):
         lines.append(
             f"cannot start: {path}'s waived_checks must be a list of the kit's check names, each once"
         )
+    lines += merge_lines(path, config)
     return lines
 
 
