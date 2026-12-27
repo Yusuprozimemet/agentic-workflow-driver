@@ -22,7 +22,8 @@ What stays with the maintainer:
 
 1. **`plan.md`**: writing it, changing it, and lifting each stopping point it names.
 2. **The gates**: CI, hooks, `CLAUDE.md`, the scripts, branch protection. An agent that merges
-   its own work and can edit the checks has no checks.
+   its own work and can edit the checks has no checks. One exception, file by file and off by
+   default: "What to build", item 12.
 3. **Everything outside the repository**: accounts, tokens, secrets, spending limits, deploys,
    anything that destroys a resource.
 4. **Parks**: a step the agent could not finish or would not decide. From Phase 6 the maintainer
@@ -441,7 +442,7 @@ before the PR opened may have left no line.
 | End of a phase: plan-auditor on both phases | session reports, maintainer says go | runs by itself; **parks with the report** until level 3 | |
 | A stopping point `plan.md` names | maintainer | **maintainer**, always | `spec-drift.py` holds the next step |
 | End of the last phase: the three auditors | session reports | **maintainer**: a step 6 run by hand, as in manual mode; the driver starts none of them (decided 2026-12-10) | |
-| "Stop and ask": a frozen file, a criterion that cannot be met | maintainer | **park** | "Frozen files stay unedited" |
+| "Stop and ask": a frozen file, a criterion that cannot be met | maintainer | **park**; from Day 27 the maintainer agent may ask for a spec fix, never for an edit to a frozen file | "Frozen files stay unedited" |
 | An `Oversized:` line | maintainer accepts it | **park**: the agent would be waiving its own limit; from Day 26 a setting of the maintainer's may accept it in advance | driver reads the PR body |
 | A lesson for `CLAUDE.md` | session edits it | a `Hand-off` line to the maintainer in the Notes; **the maintainer lands it** | human-only file |
 | Kit and gate changes: `.github/`, `.claude/`, `scripts/`, `CLAUDE.md`, `AGENTS.md`, `specs/README.md`, the templates, `spec-drift.config.json` | maintainer merges | **maintainer**; from Day 26 they may list single files in advance, never `plan.md` | human-only files |
@@ -459,7 +460,8 @@ the same gate, with the reviewer's verdict in place of the go-ahead.
 
 A park opens an issue labelled `parked` with the reason and stops the run. GitHub's phone app
 shows it. Closing the issue from the maintainer's account answers the park; nothing restarts by
-itself, and the next `on` goes on from there.
+itself, and the next `on` goes on from there. The one exception, from Day 27: a park the maintainer
+agent answers is closed by the driver, and the same run goes on ("What to build", item 13).
 
 - The step session's last line is `PARK: <reason>`.
 - The pull request touches `plan.md` or a human-only file, or carries `Oversized:`. From Day 26
@@ -521,7 +523,8 @@ and GitHub first. A lost or torn log makes it park, not guess.
    step parks with its session id, and the maintainer resumes it by hand or not. The count of
    fixes is in the log; when the log cannot say, both count as used. From Day 27 the maintainer
    agent's answer may resume a stuck step's session too, in place of the maintainer's hand; it is
-   still the one session of its step.
+   still the one session of its step. A spec fix the agent asks for is a step of its own, with its
+   own session, and may run while the stuck step's branch or pull request exists.
 5. **The driver opens no pull request and closes none.** Sessions open them, and the driver
    finds them by branch. An open PR on a branch of the step means the step reached its PR: the
    driver waits on it and starts nothing.
@@ -574,8 +577,8 @@ Autonomy is earned one level at a time, and lost the same way.
 |---|---|---|---|
 | 0, today | starts each step, merges, says "merged", opens the session | | |
 | 1, you merge | merges each PR from the phone; answers parks | starts each step in a new session, watches the checks, checks evidence, finds the next step | the driver exists and its `--dry-run` names the step `spec-drift.py` prints, and a phase's end where the days' phases show one; sessions in `auto` mode; a token scoped to the trial's repository |
-| 2, the driver merges | answers parks; reads the morning report; samples PRs at each phase end | also merges a PR that passes every gate and touches no human-only file | 15 PRs in a row merged at level 1 without the maintainer asking for a change; the sessions in the driver's container; `main` requires a pull request and allows no bypass, and requires each of the kit's checks by name unless `waived_checks` in `driver.json` names it |
-| 3, phases chain | answers parks; acts at the plan's stopping points | also starts the next phase when the plan-auditor names no plan change in its report's verdict line, and that phase's specs have merged | two phases in a row at level 2 with no escape, no merge by hand and no step at level 1, counted by `status` |
+| 2, the driver merges | answers the parks no setting or agent takes; reads the morning report; samples PRs at each phase end | also merges a PR that passes every gate and touches no human-only file, but one listed in advance (item 12, from Day 26) | 15 PRs in a row merged at level 1 without the maintainer asking for a change; the sessions in the driver's container; `main` requires a pull request and allows no bypass, and requires each of the kit's checks by name unless `waived_checks` in `driver.json` names it |
+| 3, phases chain | answers the parks no setting or agent takes; acts at the plan's stopping points | also starts the next phase when the plan-auditor names no plan change in its report's verdict line, and that phase's specs have merged | two phases in a row at level 2 with no escape, no merge by hand and no step at level 1, counted by `status` |
 
 **Back one level** on an escape: a Defect line found at `close`, by the `dashboard` or in a
 `Day NN review`, or a failed evidence replay after a merge. These are counts the kit already keeps.
@@ -710,8 +713,8 @@ repository.
    and parks with its report on the `parked` issue; at level 3 a report whose verdict line says
    no plan change starts the next phase instead, if its specs have merged. A phase whose specs
    are not written parks as today: writing specs stays with the maintainer. Built and tested on
-   fakes; chained twice on a real run on 2026-12-27 (Levels). From Day 19 a phase's end is seen at the new phase's
-   first step of any kind ("When the driver parks").
+   fakes; chained twice on a real run on 2026-12-27 (Levels). From Day 19 a phase's end is seen
+   at the new phase's first step of any kind ("When the driver parks").
 10. **The Telegram remote** (Phase 4): commands from the maintainer's own bot. A command sent
    during a run is mirrored to the run's issue. One sent while the driver is off is in the
    switch log on the PC only, except an `/on` and a park's button, which are also on the issue
@@ -765,16 +768,24 @@ repository.
    it, and the merge's run-log line names the setting it stood on, so the record shows which
    merges no person was asked about. There is no second program beside the driver.
 13. **The maintainer agent** (Phase 6, Day 27; decided 2026-12-27). A session of its own that
-   answers one kind of park, a stuck session: one that ended with a `PARK:` line, or with neither
-   a pull request nor a `PARK:` line. "The audit found nothing" is not one.
+   answers one kind of park, a stuck session: one that ended normally with a `PARK:` line, or
+   with neither a pull request nor a `PARK:` line. "The audit found nothing" is not one. A passed
+   budget or time limit, an error result, a permission refusal, the usage limit and a step that
+   failed twice stay the maintainer's.
    - **It chooses, the driver acts.** It picks one answer from a closed list, and anything else
      counts as stop. *Try again* and *answer the question* resume the step's own session
      (Recovery, rule 4), the second with the agent's text. *Ask for a small spec fix* starts a
      session that opens a `day-NN/spec-<slug>` pull request, which passes CI and the reviewer like
-     any other; once it is merged the stuck session is resumed. *Stop* leaves the park to the
-     maintainer.
+     any other. It starts only from a clean tree: the driver switches to `main` and leaves the
+     stuck step's branch and pull request as they are; a dirty tree counts as stop. Once the fix
+     is merged the stuck session is resumed, and it goes back to its branch and brings `main` in
+     itself. *Stop* leaves the park to the maintainer.
+   - **It answers inside the run that parked.** Unless it chose stop, the driver posts the answer,
+     closes the park's issue, and the run goes on. After a crash or a restart nothing of this is
+     resumed: the park waits for the maintainer.
    - **Never its to answer:** a token, a secret or a setting of the repository; `plan.md`; a red
-     evidence run; the level; a merge.
+     evidence run; the level; a merge. The driver cannot tell the first two from a `PARK:` line's
+     free text: there the brief says stop, and the count is what shows whether it does.
    - **Its limits.** Off by default. It runs at levels 2 and 3, on the host, outside the
      sessions' container, with no tools: it reads what the driver gives it. The config holds its
      cost limit and the most answers it may give in a run, and it does not start without both. The
@@ -1199,9 +1210,9 @@ The project ended at Day 25's stop on 2026-12-26 ("Course corrections"). The day
 run at level 3 on a new project, woordjes, closed all seven of its Days in 17 hours. Its run log
 holds 41 merged pull requests, 35 of them merged by the driver, and 12 parks. A script beside it,
 outside both repositories, asked an agent about nine of the parks and did what it chose: it merged
-the other 6 on the agent's answer. A forty-second pull request, the spec fix below, was a person's.
-The maintainer chose (2026-12-27) to bring that loop into the driver, and **lifts the stop at Day 25 for this work
-only**: Phase 6, Days 26 and 27.
+the other 6 on the agent's answer. A forty-second pull request, the spec fix below, was opened by
+hand. The maintainer chose (2026-12-27) to bring that loop into the driver, and **lifts the stop at
+Day 25 for this work only**: Phase 6, Days 26 and 27.
 
 What the run showed, recounted from its run log and the script's answers:
 
