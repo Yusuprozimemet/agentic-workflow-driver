@@ -43,7 +43,8 @@ From a phone there are two ways in:
   the other commands listed below.
 
 The merge decision stays with the maintainer on purpose: no need to watch every step, but a say
-in what gets merged. The driver is built, and work on it here has ended.
+in what gets merged. The driver is built; one more phase is planned, so that fewer steps have to
+wait for a person (`plan.md`, Phase 6).
 
 ## What it does
 
@@ -93,7 +94,7 @@ does:
 |---|---|---|---|
 | 1 | starts each step in a new session, watches the checks, finds the next step | merges each pull request, answers parks | run on a real project |
 | 2 | also merges a pull request that passes every gate and touches no human-only file | answers parks, reads the report | run on a real project |
-| 3 | also starts the next phase when the plan-auditor names no plan change | acts at the plan's stopping points | built and tested on fakes, never run |
+| 3 | also starts the next phase when the plan-auditor names no plan change | acts at the plan's stopping points | run once, on waived counts (2026-12-27) |
 
 A level is entered on a count, not on a feeling: level 2 needs 15 pull requests in a row merged
 at level 1 with no change asked for, the sessions in the driver's container, and `main` requiring
@@ -159,12 +160,15 @@ Each closing PR adds what its day found; the details are in
 - **Day 25:** another day of bearing ran with every command sent from the phone: four pull requests
   merged by `/merge`, $5.54 in all. The driver now said itself when it needed the maintainer, and
   the wait between steps fell to about 2.5 minutes, over the 2-minute aim. A session at the PC
-  still watched the run. The project ends with this day.
+  still watched the run.
+- **woordjes, a new project (2026-12-27):** the first run at level 3, with the earned counts
+  waived. All seven days closed in 17 hours: 41 pull requests, 35 merged by the driver. It parked
+  12 times, and a script outside this repository merged the other six.
 
 ## What it has not proven
 
 - **No phone day has run with nobody watching.** Both had a session at the PC.
-- **Level 3 has never run.** Its chain is tested on fakes only.
+- **Level 3 has run once,** on counts that were waived, not earned.
 - **The samples are small.** The cost figures above stand on 2, 8 and 3 pull requests.
 - **The usage limit was never met** in a trial, so the wait built for it is untested live.
 - **It is not a security boundary.** The session, the driver and the maintainer share one GitHub
