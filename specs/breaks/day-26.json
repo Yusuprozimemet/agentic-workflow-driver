@@ -1,0 +1,4 @@
+[
+ {"what": "C26.10 a pull request that carries Oversized: is let through", "file": "driver/loop.py", "find": "if any(line.startswith(\"Oversized:\") for line in body.splitlines()):", "replace": "if False:", "command": ["python", "-m", "unittest", "driver.tests.test_level_2_merge.LevelMergeTest.test_path_check_first"], "report": "AssertionError: differs: 0, 1, 2", "blob": "ffdb78626ae92e080381acaa70c3be61b3daaced"},
+ {"what": "C26.10 a protected file is let through", "file": "driver/loop.py", "find": "if path == entry or (entry.endswith(\"/\") and path.startswith(entry)):", "replace": "if False:", "command": ["python", "-m", "unittest", "driver.tests.test_path_check.PathCheckTest.test_old_path_and_file_101_park"], "report": "AssertionError: differs: 0, 2", "blob": "ffdb78626ae92e080381acaa70c3be61b3daaced"}
+]
