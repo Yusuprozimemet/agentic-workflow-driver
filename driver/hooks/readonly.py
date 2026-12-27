@@ -4,10 +4,12 @@ git or gh call in a shell tool.
 `python driver/hooks/readonly.py <refusals folder>` reads Claude Code's PreToolUse JSON on stdin. It exits 2
 with one line on stderr when a Bash or PowerShell call runs git or gh for anything but a read, and
 when the call cannot be read at all. Otherwise it exits 0 and prints nothing. Given a refusals
-folder, each refusal is also appended to its hooks.jsonl.
+folder, each refusal is also appended to its hooks.jsonl. `git archive` to a pipe is a read: the
+reviewer unpacks the pull request's head with it, to run the tests there.
 
 Known limit: the hook reads the command, not what a program does. `python -c` that runs git, a
-script, `$(...)` or backticks, and `bash -c "git commit"` pass. The reviewer's settings keep the
+script, `$(...)` or backticks, and `bash -c "git commit"` pass, as does an option the shell itself
+makes (`git archive $O HEAD`, `{-o,x.tar}`) or one after a quoted `;`, `&` or `|`. The reviewer's settings keep the
 guard hook beside it.
 """
 
@@ -56,6 +58,11 @@ GH_READS = {
     ("run", "list"),
     ("repo", "view"),
 }
+# git archive's options that write a file, reach another repository or name a program: --output,
+# --remote and --exec, which git takes shortened to any unique start.
+ARCHIVE_WRITES = re.compile(r"-[A-Za-z0-9]*o|--(o|r|e)")
+# What SEGMENT_RE cuts a command at though the shell reads on: a continued line and 2>&1.
+READS_ON_RE = re.compile(r"\\\r?\n|\d*>&\d*")
 FIELD_FLAGS = ("-f", "-F", "--field", "--raw-field", "--input")
 FIELD_PREFIXES = ("-f", "-F", "--field=", "--raw-field=", "--input=")
 
@@ -78,15 +85,23 @@ def program(word):
 
 def git_reads(args):
     args = list(args)
+    settings = []
     while args:
         if args[0] == "--no-pager":
             args.pop(0)
         elif args[0] in ("-C", "-c"):
+            settings += args[1:2]
             del args[:2]
         else:
             break
     if not args:
         return True
+    if args[0] == "archive":
+        # tar.<format>.command is a program git archive runs.
+        return not (
+            any(ARCHIVE_WRITES.match(word) for word in args[1:])
+            or any(setting.lower().startswith("tar.") for setting in settings)
+        )
     return args[0] in GIT_READS
 
 
@@ -113,7 +128,9 @@ def gh_reads(args):
 
 
 def command_refusal(command):
-    for segment in SEGMENT_RE.split(command):
+    # Read as written, then with what the shell reads on past joined: either reading can refuse.
+    joined = READS_ON_RE.sub(" ", command)
+    for segment in SEGMENT_RE.split(command) + SEGMENT_RE.split(joined):
         args = words(segment)
         if not args:
             continue

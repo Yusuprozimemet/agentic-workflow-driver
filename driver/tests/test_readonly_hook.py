@@ -117,6 +117,46 @@ class ReadonlyHookTest(unittest.TestCase):
 
         self.assertFalse(os.path.exists(os.path.join(self.refusals, "hooks.jsonl")))
 
+    def test_archive_reads(self):
+        # S-reviewer-runs-tests.1: git archive to a pipe writes nothing itself.
+        commands = [
+            "git archive HEAD | tar -x -C /tmp/rv",
+            'D=$(mktemp -d); git -c core.autocrlf=false archive 1e028c4 | tar -x -C "$D"',
+            "git archive --format=tar --prefix=foo/ HEAD -- docs | tar -t",
+            "git archive HEAD 2>&1 | tar -x -C /tmp/rv; grep -o x plan.md",
+        ]
+        for command in commands:
+            with self.subTest(command=command):
+                result = self.run_hook(call("Bash", command))
+                self.assertEqual(result.returncode, 0)
+                self.assertTrue(result.stderr == "", msg=command)
+        self.assertEqual(self.lines(), 0)
+
+    def test_archive_writes(self):
+        # S-reviewer-runs-tests.2: its options that write a file, reach another repository or name a
+        # program are refused, shortened, clustered, on a continued line or after 2>&1 too.
+        commands = [
+            "git archive -o x.tar HEAD",
+            "git archive -ox.tar HEAD",
+            "git archive -vo x.tar HEAD",
+            "git archive --output=x.tar HEAD",
+            "git archive --out x.tar HEAD",
+            "git archive --remote=origin HEAD",
+            "git archive --rem origin HEAD",
+            "git archive --exec=x --remote origin HEAD",
+            "git archive --ex x HEAD",
+            "git archive \\\n  -o x.tar HEAD",
+            "git archive HEAD 2>&1 -o x.tar",
+            "git -c tar.x.command=x archive --format=x HEAD",
+            "git worktree add /tmp/rv HEAD",
+        ]
+        for command in commands:
+            with self.subTest(command=command):
+                result = self.run_hook(call("Bash", command))
+                self.assertEqual(result.returncode, 2)
+                self.assertTrue(ONLY_READS in result.stderr, msg=command)
+        self.assertEqual(self.lines(), len(commands))
+
 
 if __name__ == "__main__":
     unittest.main()
