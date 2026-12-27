@@ -33,9 +33,9 @@ def workflows():
 
 
 class PrePushTest(unittest.TestCase):
-    def names(self, files=("scripts/x.py", "README.md"), **args):
+    def names(self, files=("scripts/x.py", "README.md"), branch="tooling/x", **args):
         a = argparse.Namespace(**{"body": None, "title": None, "skip_tests": False, **args})
-        return {name: what for name, what in pp.checks(a, "HEAD", "tooling/x", list(files))}
+        return {name: what for name, what in pp.checks(a, "HEAD", branch, list(files))}
 
     def test_changed_test_files_run_several_times_inside_the_whole_run(self):
         # Nine tests failed on and off under load on Days 9 to 12, and one of them passed 25 of 25
@@ -130,6 +130,13 @@ class PrePushTest(unittest.TestCase):
         self.assertEqual([c[1] for c in replay], ["tooling/close/close-evidence.py"])
         self.assertIn("--rehearse", replay[0])
         self.assertNotIn("--text-only", replay[0])
+
+    def test_skip_tests_still_checks_a_spec_prs_tracks_rows(self):
+        # On a spec branch the line runs no test, only reads the spec: it is not left to CI.
+        for branch, said in (("day-01/spec-x", ["tooling/breaks/track-red.py"]),
+                             ("day-01/track-a-x", "skip: --skip-tests, CI runs it")):
+            what = self.names(skip_tests=True, branch=branch)["Track tests seen red"]
+            self.assertEqual([c[1] for c in what] if isinstance(what, list) else what, said, branch)
 
     def test_the_break_lines_are_read_as_text_before_anything_else(self):
         # #448: seven lines that were a fault of the text alone were reported 497.6 s into the run.

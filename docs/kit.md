@@ -78,7 +78,7 @@ days on a small Python CLI. What that evidence does and does not show is in
 5. Optional: a tracker key, as a repository variable `JIRA_KEY` (Settings, Secrets and
    variables, Actions, Variables). "Compare the names" in `.github/workflows/pr-checks.yml`
    reads it; unset, no key is checked.
-6. Set the repository variable `TRACK_RED_RUNNER` to `unittest`, `pytest`, `maven`, or `npm` before the first track. "Track tests seen red" runs each named test on the base and head. Unset, it fails any track or short spec that owns a `new` criterion, and passes branches that own none; an unknown value fails. Use unittest test names, pytest node IDs, Maven class names, or npm test file paths, respectively. For any other runner, set it to the command that runs one test, with `{test}` where the name goes (`./gradlew test --tests {test}`, `go test -run {test} ./...`): split as a POSIX shell would, run without a shell, and judged by its exit code alone, since there is no summary line to read. Non-zero on the base counts as red even when the base failed to build or load the test, so read the line each `seen red:` reports. The replay copies changed files under `tests/` only; test files elsewhere must already exist on the base. Code a test checks that lives under `tests/`, such as a fixture builder, is listed in `spec-drift.config.json` as `code_under_tests` (regular expressions over the path) and is not copied in, so the base keeps its own. Runner dependencies must be available in CI. Evidence replay still resolves Python classes under `tests/`.
+6. Set the repository variable `TRACK_RED_RUNNER` to `unittest`, `pytest`, `maven`, or `npm` before the first track. "Track tests seen red" runs each named test on the base and head. Unset, it fails any track or short spec that owns a `new` criterion, and passes branches that own none (a spec PR it checks without a runner, by its Tracks table); an unknown value fails. Use unittest test names, pytest node IDs, Maven class names, or npm test file paths, respectively. For any other runner, set it to the command that runs one test, with `{test}` where the name goes (`./gradlew test --tests {test}`, `go test -run {test} ./...`): split as a POSIX shell would, run without a shell, and judged by its exit code alone, since there is no summary line to read. Non-zero on the base counts as red even when the base failed to build or load the test, so read the line each `seen red:` reports. The replay copies changed files under `tests/` only; test files elsewhere must already exist on the base. Code a test checks that lives under `tests/`, such as a fixture builder, is listed in `spec-drift.config.json` as `code_under_tests` (regular expressions over the path) and is not copied in, so the base keeps its own. Runner dependencies must be available in CI. Evidence replay still resolves Python classes under `tests/`.
 
 ### Style check setup
 
@@ -97,7 +97,8 @@ Put the first formatting of existing code in its own PR with an `Oversized:` lin
 Control activation in a copied kit (CI checks must also be required in branch protection below):
 
 - **Track tests seen red:** applies to track and short-spec PRs that own `new` criteria; it
-  fails them until the repository variable `TRACK_RED_RUNNER` is configured.
+  fails them until the repository variable `TRACK_RED_RUNNER` is configured. On a spec PR it
+  runs no test and needs no runner: it fails a criterion, `hold` too, that no Tracks row names.
 - **Frozen files:** active only once `spec-drift.config.json` has `frozen` patterns (empty by
   default); optional `test_count` configures the additional count check.
 - **Evidence replay:** active by default after the closing merge, in `evidence.yml`, using

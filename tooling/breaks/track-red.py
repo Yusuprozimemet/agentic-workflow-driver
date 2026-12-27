@@ -1,7 +1,7 @@
 """Run each test a track's `new` criteria name, on the code before the track and on the track, and
 print one line per test.
 
-    python tooling/breaks/track-red.py --branch <day-NN/track-x-slug|change/slug> [--base main] [--runner unittest]
+    python tooling/breaks/track-red.py --branch <day-NN/track-x-slug|day-NN/spec-slug|change/slug> [--base main] [--runner unittest]
 
 A `new` criterion must fail on the code before the day (specs/README.md); a pilot of the kit merged
 two tracks without the `seen red:` record. CI runs this on every PR ("Track tests seen red") with `--runner` set to the
@@ -10,13 +10,15 @@ repository variable TRACK_RED_RUNNER: `unittest`, `pytest`, `maven`, and `npm` s
 shell run, and `{test}` replaced by the test's name. It has no summary line to read, so its exit code is the
 result: non-zero on the base is red, zero on the head is green, and a base that fails to build or load the test
 counts as red too: read its line. Anything else cannot run. Empty, the variable unset, fails a track that owns a `new` criterion (it used to pass as "not
-configured", and a green check was read as proof) and passes everything else as before. It runs the tests again;
+configured", and a green check was read as proof) and passes everything else as before, a spec PR aside, which needs no runner. It runs the tests again;
 it cannot show the track's author did. What it checks comes from the spec, never the diff (a PR that adds
 tests pinning what holds is not a track):
 
 - A day track reads `specs/day-NN-*.md` from the base. A `change/<slug>` reads
-  `specs/changes/<slug>.md` from the checked-out head, and owns all its criteria.
-  Other branches pass without a check.
+  `specs/changes/<slug>.md` from the checked-out head, and owns all its criteria. A spec PR,
+  `day-NN/spec-<slug>`, reads `specs/day-NN-*.md` from the head and runs no test: each criterion,
+  `hold` too, must be named in a row of its Tracks table (a project's Day 4 spec change merged with a
+  `new` one in no row, seen only on its first track's PR). Other branches pass without a check.
 - A one-row Tracks table owns every criterion; otherwise a track owns what its Work cell names
   (`C2.1`, `C2.1–C2.3`), and a `new` criterion no row names fails.
 - Only a `new` criterion's `Test:` field is read: the backticked names right after it. All `hold`
@@ -47,6 +49,7 @@ git = seen_red.git
 
 TRACK_BRANCH = re.compile(r"^day-(\d{2})/track-([0-9a-z]+)(?=-|$)")  # pr-names.py's BRANCH_TRACK
 CHANGE_BRANCH = re.compile(r"^change/([a-z0-9]+(?:-[a-z0-9]+)*)$")
+SPEC_BRANCH = re.compile(r"day-(\d{2})/spec-[0-9A-Za-z][0-9A-Za-z-]*")  # criteria-wording.py's exemption too
 CRITERION = re.compile(r"^- \[[ xX]\] (C\d+\.\d+|S-[a-z0-9]+(?:-[a-z0-9]+)*\.\d+) \*\*(new|hold)\*\*", re.M)
 LIST_ITEM = re.compile(r"^[-*+] .*$", re.M)  # an item at the margin; a criterion's wrap is indented
 TEST_FIELD = re.compile(r"Test:\s*((?:`[^`]+`(?:\s*,?\s*(?:and\s+)?(?=`))?)+)")
@@ -161,10 +164,51 @@ def owned(spec, track):
         return {}, [f"track {track.upper()} is not a row of the spec's Tracks table"]
     if len(rows) == 1:
         return all_, []
+    return {c: v for c, v in all_.items() if c in rows[track]}, unnamed(spec, ("new",))
+
+
+def unnamed(spec, tags=("new", "hold")):
+    """The criteria of those tags that no row of the Tracks table names; a one-row table owns them all."""
+    rows = tracks(spec)
+    if len(rows) == 1:
+        return []
     named = {i for ids in rows.values() for i in ids}
-    problems = [f"{c} is new and no row of the Tracks table names it" for c, (tag, _) in all_.items()
-                if tag == "new" and c not in named]
-    return {c: v for c, v in all_.items() if c in rows[track]}, problems
+    return [f"{c} is {tag} and no row of the Tracks table names it" for c, (tag, _) in criteria(spec).items()
+            if tag in tags and c not in named]
+
+
+def unread_rows(spec):
+    """What in the Tracks table `tracks` drops: a line it cannot read, or an earlier row of a repeated
+    track. With one row left of two, that row would own every criterion."""
+    lines = [line for line in section(spec, "Tracks").splitlines()
+             if line.lstrip().startswith("|") and not re.fullmatch(r"[\s|:-]+", line)]
+    problems = [f'cannot read the Tracks row "{line[:40].rstrip()}" as `| A | owner | work |`'
+                for line in lines if not ROW.match(line)]
+    names = [m.group(1).upper() for m in map(ROW.match, lines) if m]
+    return problems + [f"track {n} has {names.count(n)} rows in the Tracks table"
+                       for n in dict.fromkeys(names) if names.count(n) > 1]
+
+
+def spec_pr(branch):
+    """A day-NN/spec-<slug> branch: every criterion of the head's spec, hold too, is named in a row of
+    its Tracks table. No test runs. Any other branch that is not a track passes without a check."""
+    spec_branch = SPEC_BRANCH.fullmatch(branch)
+    if not spec_branch:
+        print(f"not applicable: `{branch}` is not a track branch (day-NN/track-<x>-<slug>)")
+        return 0
+    day = spec_branch.group(1)
+    paths = [f for f in os.listdir("specs") if re.fullmatch(rf"day-{day}-.*\.md", f)] if os.path.isdir("specs") else []
+    if len(paths) != 1:
+        print(f"FAIL: {len(paths)} specs match specs/day-{day}-*.md on the head; the check needs one")
+        return 1
+    with open(os.path.join("specs", paths[0]), encoding="utf-8") as f:
+        text = f.read()
+    problems = unread(text) + unread_rows(text) + (unnamed(text) if tracks(text) else ["the spec's Tracks table has no row"])
+    for problem in problems:
+        print(f"FAIL: {problem}")
+    if not problems:
+        print(f"Day {day} spec: each of its {len(criteria(text))} criteria has a Tracks row.")
+    return 1 if problems else 0
 
 
 def test_ids():
@@ -202,8 +246,7 @@ def main(args=None):
         print("FAIL: change branch slug must contain lowercase letters, numbers and single hyphens")
         return 1
     if not m and not change:
-        print(f"not applicable: `{a.branch}` is not a track branch (day-NN/track-<x>-<slug>)")
-        return 0
+        return spec_pr(a.branch)
     day, track = m.groups() if m else (None, None)
     try:
         base = git("rev-parse", "--short", f"{a.base}^{{commit}}").strip()
