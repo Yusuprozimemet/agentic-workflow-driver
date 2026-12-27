@@ -25,7 +25,8 @@ alone, one passed 25 of 25 (D12.34). The scripts' own tests (tooling/tests/test_
 tooling/tests/*/test_*.py and the two held beside their scripts in tooling/ and tooling/start/) are not repeated.
 Its `ok` line carries the run's "Ran N tests" line. No pull request takes this run (the maintainer,
 2026-12-25): with --skip-tests, what every PR passes, it, the scripts' own tests, "Track tests seen
-red" and "A closed day's evidence replays" are left to CI. On #448 the last two took 191 s and 533 s
+red" and "A closed day's evidence replays" are left to CI; on a spec branch "Track tests seen red" still
+runs, since there it runs no test, only reads the spec's Tracks table. On #448 the last two took 191 s and 533 s
 of the run's 787.2 s here, and 51 s and 1 min 31 s in CI.
 
 Two lines are this script's alone, each part of the CI check PART_OF names, and run first in every
@@ -36,6 +37,7 @@ changes (#448: CI was the first to run one).
 """
 
 import argparse
+import importlib.util
 import os
 import re
 import subprocess
@@ -64,6 +66,9 @@ RULE_TESTS = ("driver.tests.test_recovery_holds.RecoveryRulesTest",)
 # A line of this script alone, and the CI check that runs the same and more.
 PART_OF = {"Break lines read as text": "A closed day's evidence replays", "Rule tests on the driver's source": "Tests"}
 clock = time.monotonic  # a test replaces it
+_spec = importlib.util.spec_from_file_location("track_red", os.path.join(ROOT, "tooling", "breaks", "track-red.py"))
+track_red = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(track_red)
 
 
 def git(*args):
@@ -128,7 +133,9 @@ def checks(a, base, branch, files):
         ('"Plan links quote the plan\'s words"', [[PY, "tooling/tests/gates/test_plan_links.py"], [PY, "tooling/gates/plan-links.py"]]),
         ("Branch, title, commits and Jira keys agree",
          "skip: pass --title" if not a.title else [[PY, "tooling/gates/pr-names.py", base, "HEAD"]]),
-        ("Track tests seen red", "skip: --skip-tests, CI runs it" if a.skip_tests else
+        # On a spec PR it runs no test, only reads the spec's Tracks table: --skip-tests leaves it on.
+        ("Track tests seen red", "skip: --skip-tests, CI runs it" if a.skip_tests and not
+         track_red.SPEC_BRANCH.fullmatch(branch) else
          [[PY, "tooling/breaks/track-red.py", "--branch", branch, "--runner", "unittest", "--base", base]]),
         ("Criteria keep their wording", [[PY, "tooling/gates/criteria-wording.py", "--branch", branch, "--base", base,
                                           "--head", "HEAD"]]),
@@ -174,7 +181,7 @@ def main(argv=None):
     ap.add_argument("--title", help="the PR title, for the names check")
     ap.add_argument("--body", help="a file with the PR body, for the template and the size checks")
     ap.add_argument("--skip-tests", action="store_true", help="leave the long test runs to CI: the tests, the scripts' "
-                    "own, the seen-red run and the close's replay")
+                    "own, the seen-red run (off a spec branch, where it runs no test) and the close's replay")
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     branch = git("branch", "--show-current")

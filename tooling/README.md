@@ -44,7 +44,7 @@ and `token-usage.py` stay in `tooling/` itself.
 | File | What it does |
 |---|---|
 | `seen-red.py` | Run the branch's tests on the code as it was before the day, and print the `seen red:` line. |
-| `track-red.py` | Run each test a track's `new` criteria name, on the code before the track and on the track. |
+| `track-red.py` | Run each test a track's `new` criteria name, on the code before the track and on the track; on a spec PR, check that each criterion has a Tracks row. |
 | `break.py` | Break the code on purpose once, run the check, put the code back, and print the `broken:` line. |
 | `break-lines.py` | Print a branch's break lines from its break record, or check a spec's `broken:` lines against it. |
 | `track-breaks.py` | Replay a track PR's breaks, and the day's earlier tracks', on the PR's code, before the close does. |

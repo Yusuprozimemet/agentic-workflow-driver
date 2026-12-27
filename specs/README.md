@@ -237,6 +237,9 @@ Ticked short-spec criteria join the behaviour index; a later day replaces one wi
 - **Tracks and days run in order.** Branch each track from fresh `main` after the previous
   track merged; never stack branches. Track 0 lands first. Dependencies may change the table's
   order; explain that in the PR. Day N assumes N-1 is merged.
+- **Every criterion, `hold` too, is named in a row of the Tracks table** (a one-row table owns
+  them all). CI's "Track tests seen red" checks it on the spec PR, before any track: a project's
+  Day 4 spec change merged with a `new` criterion in no row, and only its first track's PR saw it.
 - **Record every defect in the day's *Notes* when it is found**, one `Defect` line each, with
   an ID and three fields:
   - the ID, after `**Defect**`: `D<NN>.<n>`, the day's defects numbered from 1 in the order they

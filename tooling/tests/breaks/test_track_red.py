@@ -338,6 +338,81 @@ class TrackRedTest(unittest.TestCase):
         self.assertRegex(out, r"FAIL: C1\.2: tests\.test_app\.T\.test_double reports OK on \w+")
         self.assertIn("1 of 2 tests", out)
 
+    def spec_red(self, head=None, base=None, runner=None):
+        """Commit main with `base` as the spec (none when None), write `head` as the working tree's
+        spec (left as it is when None), and run the check on a spec branch."""
+        if base is not None:
+            self.write("specs/day-01-double.md", base)
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "base")
+        if head is not None:
+            self.write("specs/day-01-double.md", head)
+        extra = [] if runner is None else ["--runner", runner]
+        run = subprocess.run([sys.executable, SCRIPT, "--branch", "day-01/spec-double", *extra], cwd=self.dir,
+                             capture_output=True, text=True, encoding="utf-8")
+        return run.returncode, run.stdout + run.stderr
+
+    def test_a_spec_pr_fails_on_a_criterion_no_row_names_hold_or_new(self):
+        # A Day 4 spec change merged with a new criterion in no row; only its first track's PR saw it.
+        code, out = self.spec_red(spec("| 0 | implementer | docs |\n| A | implementer | C1.1 |"))
+        self.assertIn("FAIL: C1.2 is hold and no row of the Tracks table names it", out)
+        self.assertEqual(code, 1, out)
+        code, out = self.spec_red(spec("| 0 | implementer | C1.2 |\n| A | implementer | docs |"))
+        self.assertIn("FAIL: C1.1 is new and no row of the Tracks table names it", out)
+        self.assertEqual(code, 1, out)
+
+    def test_a_spec_pr_whose_rows_name_every_criterion_passes_with_no_runner_too(self):
+        for runner in (None, ""):
+            code, out = self.spec_red(spec(TWO_TRACKS), runner=runner)
+            self.assertIn("Day 01 spec: each of its 2 criteria has a Tracks row.", out.splitlines())
+            self.assertEqual(code, 0, out)
+
+    def test_a_spec_pr_reads_the_heads_spec_not_the_bases(self):
+        code, out = self.spec_red(spec("| 0 | implementer | C1.2 |\n| A | implementer | docs |"), base=spec(TWO_TRACKS))
+        self.assertIn("FAIL: C1.1 is new and no row of the Tracks table names it", out)
+        self.assertEqual(code, 1, out)
+
+    def test_a_one_row_table_owns_every_criterion_and_a_table_with_no_row_is_one_problem(self):
+        code, out = self.spec_red(spec())
+        self.assertIn("Day 01 spec: each of its 2 criteria has a Tracks row.", out.splitlines())
+        self.assertEqual(code, 0, out)
+        code, out = self.spec_red(spec(""))
+        self.assertEqual((code, [line for line in out.splitlines() if line.startswith("FAIL")]),
+                         (1, ["FAIL: the spec's Tracks table has no row"]))
+
+    def test_a_spec_pr_with_an_unreadable_criterion_fails(self):
+        code, out = self.spec_red(CAPITALISED)
+        self.assertIn('FAIL: cannot read "- [ ] C1.1 **New**', out)
+        self.assertEqual(code, 1, out)
+
+    def test_a_spec_pr_fails_on_a_tracks_row_it_cannot_read_or_a_repeated_track(self):
+        # Each would leave one row of two, and a one-row table owns every criterion.
+        for row in ("| **B** | i | C1.1 |", "| B (last) | i | C1.1 |", "| B | i | C1.1", "  | B | i | C1.1 |"):
+            code, out = self.spec_red(spec("| A | i | docs |\n" + row))
+            self.assertIn(f'FAIL: cannot read the Tracks row "{row}" as `| A | owner | work |`', out.splitlines())
+            self.assertEqual(code, 1, out)
+        code, out = self.spec_red(spec("| A | i | docs |\n| A | i | C1.1 |"))
+        self.assertIn("FAIL: track A has 2 rows in the Tracks table", out.splitlines())
+        self.assertEqual(code, 1, out)
+
+    def test_a_spec_pr_with_two_specs_of_the_day_fails(self):
+        self.write("specs/day-01-other.md", spec())
+        code, out = self.spec_red(spec())
+        self.assertIn("FAIL: 2 specs match specs/day-01-*.md on the head; the check needs one", out.splitlines())
+        self.assertEqual(code, 1, out)
+
+    def test_a_spec_pr_with_no_spec_fails(self):
+        code, out = self.spec_red()
+        self.assertIn("FAIL: 0 specs match specs/day-01-*.md on the head; the check needs one", out.splitlines())
+        self.assertEqual(code, 1, out)
+
+    def test_a_track_still_passes_a_hold_no_row_names(self):
+        # Closed specs have them; only the spec PR asks every criterion for a row.
+        code, out = self.track_red(spec("| 0 | implementer | docs |\n| A | implementer | C1.1 |"), branch="day-01/track-0-pin")
+        self.assertEqual([line for line in out.splitlines() if line.startswith("FAIL")], [])
+        self.assertIn("not applicable: track 0 of Day 01 owns no new criterion (hold: none)", out.splitlines())
+        self.assertEqual(code, 0, out)
+
 
 if __name__ == "__main__":
     unittest.main()

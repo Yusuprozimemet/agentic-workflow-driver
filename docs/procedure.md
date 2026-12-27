@@ -60,7 +60,8 @@ change (`git stash push -- <the code's directory>`), run the new tests on `main`
 with what the spec says fails today, `git stash pop`, and put what they reported in the PR. CI's
 "Track tests seen red" re-runs each `new` criterion's test this way when the repository variable
 `TRACK_RED_RUNNER` names the project's runner (`docs/kit.md`, setup); unset, it fails a track that
-owns a `new` criterion and passes the rest.
+owns a `new` criterion and passes the rest, spec PRs aside: there it runs no test and checks the
+spec's Tracks table, whatever the variable.
 
 ## Before pushing
 
@@ -87,7 +88,8 @@ owns a `new` criterion and passes the rest.
   "Frozen files stay unedited", among them), exit 1 on any failure; "A track's breaks replay"
   needs Linux and only says so. Each line of a check that ran carries its seconds after the name
   (`ok   Style check [2.5s]`), and the last line the whole run's. With `--skip-tests` its Tests
-  line is a `skip`, and so are "Track tests seen red" and "A closed day's evidence replays",
+  line is a `skip`, and so are "Track tests seen red" (except on a spec branch, where it runs no
+  test and only checks that each criterion has a Tracks row) and "A closed day's evidence replays",
   which run the project's tests too: on #448 they took 191 s and 533 s of a run of 787 s here,
   against 51 s and 1 min 31 s in CI, where both still run on every pull request. What this gives
   up: a replay or a seen-red run that fails is met one CI round later, about 4 minutes.
@@ -134,8 +136,8 @@ owns a `new` criterion and passes the rest.
   Start it as `python -u tooling/gates/pre-push.py ...`: without `-u`, Python holds its output until
   it exits, and the file stays empty for the whole run, which looks like a hang.
   Every run takes `--skip-tests`, which leaves the Tests line, "Drift and gap move when they
-  should", "Token counts on Windows", "Track tests seen red" and "A closed day's evidence
-  replays" a `skip`; after a change to the
+  should", "Token counts on Windows", "Track tests seen red" (off a spec branch) and "A closed
+  day's evidence replays" a `skip`; after a change to the
   code or the tests, run the related test files again first
   ([`CLAUDE.md`](../CLAUDE.md#before-pushing)).
 - The style check is check-only, `ruff check . && ruff format --check .`: it must fail on

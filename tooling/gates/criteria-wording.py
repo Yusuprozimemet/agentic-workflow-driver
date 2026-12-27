@@ -11,7 +11,6 @@ _spec = importlib.util.spec_from_file_location("track_red", os.path.join(HERE, o
 track_red = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(track_red)
 git = track_red.git
-SPEC_BRANCH = re.compile(r"day-\d{2}/spec-[0-9A-Za-z][0-9A-Za-z-]*")
 
 
 def statements(text):
@@ -78,7 +77,7 @@ def main(args=None):
     parser.add_argument("--head", default="HEAD")
     parser.add_argument("--branch", required=True)
     args = parser.parse_args(args)
-    if SPEC_BRANCH.fullmatch(args.branch):
+    if track_red.SPEC_BRANCH.fullmatch(args.branch):
         print(f"{args.branch}: spec-change PR exempt")
         return 0
     try:
