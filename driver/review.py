@@ -3,8 +3,8 @@ step's, from the brief driver/rules/reviewer.md. agents() writes <state>/agents.
 afresh: one agent, reviewer, whose prompt is the brief. The file goes in <state>, not on the command
 line: cmd.exe drops a newline and what follows it.
 
-snapshot() reads HEAD, the refs, the stash's top and git status with read-only git commands;
-changed() names the first that moved.
+snapshot() reads HEAD, the refs but COUNTS_REF, the stash's top and git status with read-only git
+commands; changed() names the first that moved.
 
 verdict() reads the reviewer's result: its found: lines and blockers, when the REVIEW line agrees
 with them; body() is the comment the driver posts on the pull request.
@@ -40,6 +40,9 @@ NAMES = (
     ("stash_top", "the stash"),
     ("status", "`git status`"),
 )
+# The branch the kit's session hooks push the counts to. The push moves this ref while a session reads,
+# the read-only session's own SessionStart hook included, so a move of it is not the session's change.
+COUNTS_REF = "refs/remotes/origin/dashboard-data"
 BLOCKER = "found: blocker — "
 ADVICE = "found: advice — "
 # What the reviewer's prompt says of the commit; agent-cases.py gives its cases the first.
@@ -102,7 +105,7 @@ def snapshot(project, git=None):
     if listed is None:
         refs = stash_top = None
     else:
-        lines = listed.splitlines()
+        lines = [line for line in listed.splitlines() if line.split(" ")[0] != COUNTS_REF]
         tops = [line for line in lines if line.startswith("refs/stash ")]
         stash_top = tops[0] if tops else ""
         refs = "\n".join(line for line in lines if not line.startswith("refs/stash "))

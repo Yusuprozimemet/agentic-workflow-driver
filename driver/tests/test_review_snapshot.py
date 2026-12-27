@@ -1,6 +1,7 @@
 """The review snapshot (Day 12, Track C): driver.review.snapshot reads HEAD, the refs, the stash
 and git status with read-only git commands, and changed names the first of them that moved.
-Checks C12.6 and C12.7."""
+Checks C12.6 and C12.7, and the short spec
+counts-branch-not-a-change."""
 
 import importlib
 import json
@@ -97,6 +98,34 @@ class ReviewSnapshotTest(unittest.TestCase):
         before = self.review.snapshot(repo)
         self.assertEqual(sorted(before), ["head", "refs", "stash_top", "status"])
         self.assertTrue(all(value is not None for value in before.values()))
+
+    def after_ref(self, ref):
+        # What changed says once `ref` is made, then once it moves to another commit.
+        repo = self.repo()
+        self.git(repo, "commit", "-q", "--allow-empty", "-m", "two")
+        said = []
+        for commit in ("HEAD~1", "HEAD"):
+            before = self.review.snapshot(repo)
+            self.git(repo, "update-ref", ref, commit)
+            after = self.review.snapshot(repo)
+            self.assertNotIn(None, after.values())
+            said.append(self.review.changed(before, after))
+        return said
+
+    def test_counts_branch_left_out(self):
+        # S-counts-branch-not-a-change.1: the project's hooks push the counts while a session reads.
+        self.assertEqual(self.after_ref("refs/remotes/origin/dashboard-data"), [None, None])
+
+    def test_other_refs_named(self):
+        # S-counts-branch-not-a-change.2: only that one ref is left out.
+        for ref in (
+            "refs/heads/dashboard-data",
+            "refs/tags/dashboard-data",
+            "refs/remotes/origin/dashboard-data-2",
+            "refs/remotes/origin/main",
+        ):
+            with self.subTest(ref=ref):
+                self.assertEqual(self.after_ref(ref), ["the refs", "the refs"])
 
     def test_reads_only(self):
         # C12.7: snapshot runs only read-only git commands; when git fails, every key is None.
