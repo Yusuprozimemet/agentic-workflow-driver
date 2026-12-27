@@ -61,6 +61,28 @@ class ReviewAgentsTest(unittest.TestCase):
                 # Not assertIn: its message would print the whole brief, dashes and all.
                 self.assertTrue(phrase in text, f"the brief lacks {phrase!r}")
 
+    def passes_the_hook(self, command):
+        # The brief gives the command as written, and the read-only hook lets the reviewer run it.
+        text = (ROOT / "driver" / "rules" / "reviewer.md").read_bytes().decode("utf-8")
+        self.assertTrue(f"`{command}`" in text, f"the brief lacks {command!r}")
+        hooks = str(ROOT / "driver" / "hooks")
+        sys.path.insert(0, hooks)
+        self.addCleanup(sys.path.remove, hooks)
+        readonly = importlib.import_module("readonly")
+        filled = command.replace("<commit>", "1e028c4").replace("<n>", "3")
+        self.assertIsNone(readonly.command_refusal(filled))
+        return text
+
+    def test_brief_unpacks_the_head(self):
+        # S-reviewer-runs-tests.3: without autocrlf=false the image's git unpacks CRLF files.
+        unpack = 'D=$(mktemp -d); git -c core.autocrlf=false archive <commit> | tar -x -C "$D"'
+        self.passes_the_hook(unpack)
+
+    def test_brief_asks_for_the_base(self):
+        # S-reviewer-runs-tests.4: the image's gh (2.46) has no baseRefOid field.
+        text = self.passes_the_hook('gh api "repos/{owner}/{repo}/pulls/<n>" --jq .base.sha')
+        self.assertFalse("baseRefOid" in text, "the brief asks for baseRefOid")
+
     def test_brief_reads_the_callers(self):
         # C16.17: the brief sends the reviewer to the callers of what the diff changes, and has it
         # review a merged pull request as an open one (D12.38, D14.68).
