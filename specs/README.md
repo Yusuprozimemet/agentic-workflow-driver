@@ -530,6 +530,7 @@ Day 1 was written on 2026-11-06 in the kit, before this repository existed: the 
 - Day 24 ends Phase 4: the Telegram remote. Not a stopping point, but a phase's last close, with
   the phase's blind relabel (D24.78).
 - Day 25 is all of Phase 5 and is a stopping point: the phone run's record. Stop and evaluate.
+- Day 27 ends Phase 6 and is a stopping point: the maintainer agent's count. Stop and evaluate.
 
 A Day's close is a phase's last close when `plan.md`'s "Day-by-day specs" list names it as the
 last Day of its phase: read that list before every close.
