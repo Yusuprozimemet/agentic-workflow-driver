@@ -272,7 +272,7 @@ flowchart TD
     C -- "no, twice at most" --> F["Driver resumes that step's session<br/>with the failing check's lines"]
     F --> C
     C -- "still no" --> H
-    C -- yes --> T{"Touches plan.md or<br/>a human-only file,<br/>or carries Oversized?"}
+    C -- yes --> T{"Touches plan.md, or parks<br/>with no merge setting for it:<br/>a human-only file, Oversized?"}
     T -- yes --> H
     T -- no --> L{"Level 2 or 3?"}
     L -- "level 1" --> MM["The maintainer merges<br/>from the phone"]
@@ -364,7 +364,7 @@ flowchart TB
         CC["claude/<br/>the sessions' transcripts"]
     end
 
-    CFGJ["driver.json, committed<br/>project, human_only, budget_usd,<br/>steps_per_night, level, review,<br/>container_image, waived_checks,<br/>waive_earned_counts"]
+    CFGJ["driver.json, committed<br/>project, human_only, budget_usd,<br/>steps_per_night, level, review,<br/>container_image, waived_checks,<br/>waive_earned_counts,<br/>merge_oversized, merge_protected"]
 
     Truth -->|"read at every start"| START{"The start table,<br/>first row that applies"}
     RUN -->|"only: a step's session id,<br/>its fixes, a session that may live"| START
@@ -407,8 +407,8 @@ flowchart LR
     subgraph R3["Ring 3: the driver, before a level 2 merge"]
         C1["main requires a PR, no bypass,<br/>each kit check by name<br/>less waived_checks"]
         C2["reviewer: no blocker"]
-        C3["path check: every file and a rename's<br/>old path against human_only"]
-        C4["no Oversized line"]
+        C3["path check: every file and a rename's<br/>old path against human_only,<br/>less the files in merge_protected"]
+        C4["no Oversized line,<br/>unless merge_oversized"]
         C5["the driver's own repository unmoved"]
         C6["merge only the head commit it checked"]
         C1 --> C2 --> C3 --> C4 --> C5 --> C6
@@ -462,7 +462,7 @@ stateDiagram-v2
     Fixing --> PrOpen: the same session resumed, twice at most
     Fixing --> Parked: still red
     PrOpen --> Reviewed: checks green
-    Reviewed --> Parked: a blocker, a human-only file, Oversized
+    Reviewed --> Parked: a blocker, a human-only file, Oversized with no setting for it
     Reviewed --> AwaitingMerge: level 1
     Reviewed --> Merged: level 2, the driver merges
     AwaitingMerge --> Merged: the maintainer merges
@@ -507,7 +507,7 @@ Earned one level at a time, and lost the same way.
 flowchart LR
     L0["Level 0<br/>manual mode:<br/>the maintainer starts each step,<br/>merges, says merged"]
     L1["Level 1<br/>the driver starts steps;<br/>the maintainer merges<br/>from the phone"]
-    L2["Level 2<br/>the driver also merges a PR<br/>that passes every gate and<br/>touches no human-only file"]
+    L2["Level 2<br/>the driver also merges a PR<br/>that passes every gate and<br/>touches no human-only file<br/>but those merge_protected lists"]
     L3["Level 3<br/>the driver also starts the next phase<br/>when the plan-auditor's verdict<br/>is no plan change"]
 
     L0 -->|"the driver exists, its dry run names<br/>the step; auto mode; a scoped token"| L1

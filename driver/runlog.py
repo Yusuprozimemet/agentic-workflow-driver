@@ -115,15 +115,15 @@ def chained(state):
     }
 
 
-def merged(state, pr, head=None, changed=None, by=None):
+def merged(state, pr, head=None, changed=None, by=None, settings=None):
     # changed is True or False when both heads are known, else null; head goes only when known; by is
-    # "driver" when the driver asked the merge (level 2), else absent.
+    # "driver" when the driver asked the merge (level 2), else absent. settings is what the driver's
+    # merge stood on of driver.json's merge settings, absent when it needed none.
     record = {"event": "merged", "at": stamp(), "pr": pr}
     if head is not None:
         record["head"] = head
     record["changed"] = changed
-    if by is not None:
-        record["by"] = by
+    record.update((key, value) for key, value in (("by", by), ("settings", settings)) if value)
     append(state, record)
 
 
