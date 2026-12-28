@@ -462,7 +462,7 @@ stateDiagram-v2
     Fixing --> PrOpen: the same session resumed, twice at most
     Fixing --> Parked: still red
     PrOpen --> Reviewed: checks green
-    Reviewed --> Parked: a blocker, a human-only file, Oversized with no setting for it
+    Reviewed --> Parked: a blocker, or a human-only file or Oversized that no setting covers
     Reviewed --> AwaitingMerge: level 1
     Reviewed --> Merged: level 2, the driver merges
     AwaitingMerge --> Merged: the maintainer merges

@@ -179,10 +179,28 @@ class MergeSettingsTest(unittest.TestCase):
 
     def test_only_what_was_needed(self):
         # C26.5 (d): both on, an Oversized: line and a file no setting lists: only merge_oversized
-        # named.
-        given = {"views": opened(body=OVERSIZED), "settings": BOTH}
-        want = ((None, 0, {}), [True], [{"by": "driver", "settings": {"merge_oversized": True}}])
-        self.check({"d": (given, want)})
+        # named. Then the other way round, and a listed file that human_only does not cover.
+        listed = ["driver/once.py", *KIT]
+        only_kit = [{"by": "driver", "settings": {"merge_protected": KIT}}]
+        cases = {
+            "d": (
+                {"views": opened(body=OVERSIZED), "settings": BOTH},
+                (
+                    (None, 0, {}),
+                    [True],
+                    [{"by": "driver", "settings": {"merge_oversized": True}}],
+                ),
+            ),
+            "no oversized line": (
+                {"views": opened(KIT), "settings": BOTH},
+                ((None, 0, {}), [True], only_kit),
+            ),
+            "listed, not protected": (
+                {"views": opened(listed), "settings": {"merge_protected": listed}},
+                ((None, 0, {}), [True], only_kit),
+            ),
+        }
+        self.check(cases)
 
     def test_what_is_not_covered_parks(self):
         # C26.6: what no setting covers parks on its own line, with pr and head, and no merge asked.
