@@ -4,7 +4,8 @@ then the checks. Red checks on a pull request the run's session opened resume th
 them, at most twice; red checks on a pull request with no session, or no checks at all for longer
 than --wait-minutes, end the wait with a park line. A STOP issue halts the run, and the run's issue
 closed ends it with no new step. Once the checks are green, the path check parks a pull request that
-touches plan.md or a human-only path, the merge wait holds until the maintainer merges it, pulls
+touches plan.md or a human-only path or carries an Oversized: line, unless a merge setting of
+driver.json covers it at level 2 or 3, the merge wait holds until the maintainer merges it, pulls
 main, and waits for the evidence run on the new head. `on` runs these steps one after another, until
 steps_per_night sessions have started or a park, a refusal or a halt ends the night. With `review`
 on in driver.json, wait_reviewed runs the reviewer once the checks are green, before the merge
@@ -192,6 +193,23 @@ def gated(paths, body, human_only, number):
     return None
 
 
+def under_settings(line, args, level2, paths, body, human_only, number):
+    # The park line that is left once driver.json's two merge settings have lifted what they
+    # cover, and the settings that were needed for it: what the merge the driver asks stands on.
+    # They act only at a level in force of 2 or 3, when level2 is given. gated judges what is
+    # left, so a setting covers one kind of park and no other.
+    if line is None or level2 is None:
+        return line, {}
+    listed = getattr(args, "merge_protected", [])
+    lifted = [p for p in dict.fromkeys(paths) if p in listed and gated([p], "", human_only, number)]
+    oversized = getattr(args, "merge_oversized", False) and gated([], body, [], number) is not None
+    stood = {"merge_oversized": True} if oversized else {}
+    if lifted:
+        stood["merge_protected"] = lifted
+    left = [p for p in paths if p not in lifted]
+    return gated(left, "" if oversized else body, human_only, number), stood
+
+
 def poll(args, project, record, read):
     # Every --poll seconds, as wait_pr: the switches first, then read(), which returns (result,
     # reason): result is the (line, code) that ends the wait, or None to go on; reason says a read
@@ -239,16 +257,14 @@ def wait_evidence(args, project, record, sha):
 def wait_merge(
     args, project, number, record, human_only, read_facts, git=None, level2=None, in_force=None
 ):
-    # After wait_pr's green: the path check, the maintainer's merge (no bound on it), main pulled,
-    # and the evidence run on the new origin/main head. Returns (line, code, keys); (None, 0, {})
-    # means the next step can start. keys is a gated park's pr and head, for once.finish; {} in
-    # every other return. level2 is (home, started) at level 2, and the driver then asks the merge
-    # itself once, at the first OPEN read whose path check passes (level_2_merge); a moved head parks
-    # there, and a failed merge is read once more. An evidence run that ended badly lowers the level
-    # in force by one, from a level it lowers from.
-    heads, keys, asked = [], {}, []
-    # The heads whose wait for the maintainer was told: once a head, though waited is set at every poll.
-    told = set()
+    # After wait_pr's green: the path check, the maintainer's merge (unbounded), main pulled, and
+    # the evidence run on the new origin/main head. Returns (line, code, keys); (None, 0, {}) means
+    # the next step can start. keys is a gated park's pr and head, for once.finish, or {}. level2 is
+    # (home, started) at level 2: the driver asks the merge once, at the first OPEN read whose path
+    # check passes (level_2_merge); a moved head parks there, and a failed merge is read once more.
+    # An evidence run that ended badly lowers the level in force by one, from one in LOWERS_FROM.
+    heads, keys, asked, stood = [], {}, [], {}
+    told = set()  # The heads whose wait was told, once each.
 
     def merged(head):
         # The merge is in the run log; the wait ends and main is pulled.
@@ -257,7 +273,7 @@ def wait_merge(
             by = "driver"
         else:
             by = "telegram" if record.get("telegram_merge") == number else None
-        runlog.merged(args.state, number, head, changed, by)
+        runlog.merged(args.state, number, head, changed, by, stood if by == "driver" else None)
         if by != "telegram":
             # A /merge's own answer already told the maintainer.
             notify.tell(args, f"merged: #{number}")
@@ -280,6 +296,7 @@ def wait_merge(
         if state == "MERGED":
             return merged(head)
         line = gated(paths, body, human_only, number)
+        line, needed = under_settings(line, args, level2, paths, body, human_only, number)
         if line is None and capped:
             line = f"park: #{number} has {github.FILES_MOST} files or more: the path check cannot read them all"
         if line:
@@ -288,6 +305,7 @@ def wait_merge(
                 keys["head"] = head
             return (line, 1), None
         if level2 is not None and state == "OPEN" and not asked:
+            stood.update(needed)
             ended = level_2_merge(args, project, number, level2, asked, head)
             if ended is not None:
                 if ended[0].startswith("park:"):

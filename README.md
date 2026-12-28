@@ -84,7 +84,8 @@ does:
 1. **The plan.** Writing `plan.md`, changing it, and lifting each stopping point it names.
 2. **The gates.** CI, hooks, `CLAUDE.md`, the scripts, branch protection. An agent that merges
    its own work and can edit the checks has no checks, so the driver refuses to merge a pull
-   request that touches a file on the project's human-only list.
+   request that touches a file on the project's human-only list, unless the maintainer listed
+   that file by its exact path.
 3. **Everything outside the repository.** Accounts, tokens, secrets, spending limits, deploys.
 4. **Parks.** A step the agent could not finish or would not decide.
 
@@ -93,7 +94,7 @@ does:
 | Level | The driver | The maintainer | So far |
 |---|---|---|---|
 | 1 | starts each step in a new session, watches the checks, finds the next step | merges each pull request, answers parks | run on a real project |
-| 2 | also merges a pull request that passes every gate and touches no human-only file | answers parks, reads the report | run on a real project |
+| 2 | also merges a pull request that passes every gate and touches no human-only file but those the maintainer listed | answers parks, reads the report | run on a real project |
 | 3 | also starts the next phase when the plan-auditor names no plan change | acts at the plan's stopping points | run once, on waived counts (2026-12-27) |
 
 A level is entered on a count, not on a feeling: level 2 needs 15 pull requests in a row merged
