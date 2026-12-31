@@ -655,5 +655,6 @@
 {"date":"2026-12-31","day":null,"model":"claude-opus-5-6","agent":"security-ops-auditor","part":"main","part_day":null,"input":22,"cache_write":131972,"cache_read":860582,"output":20682,"replies":11,"bash":35,"cut":12,"reads":0,"whole":0,"cost":1.2457,"cost_past_150k":0},
 {"date":"2026-12-31","day":null,"model":"claude-opus-5-6","agent":"spec-auditor","part":"main","part_day":null,"input":54,"cache_write":205065,"cache_read":3514788,"output":59303,"replies":26,"bash":61,"cut":16,"reads":0,"whole":0,"cost":2.9146,"cost_past_150k":1.4242},
 {"date":"2026-12-31","day":null,"model":"claude-opus-5-6","agent":"track-reviewer","part":"main","part_day":null,"input":10,"cache_write":51152,"cache_read":161969,"output":3735,"replies":5,"bash":7,"cut":3,"reads":0,"whole":0,"cost":0.3629,"cost_past_150k":0},
-{"date":"2027-01-01","day":null,"model":"claude-opus-5-6","agent":"main","part":"main","part_day":null,"input":4,"cache_write":5767,"cache_read":187626,"output":1506,"replies":2,"bash":2,"cut":1,"reads":0,"whole":0,"cost":0.1138,"cost_past_150k":0}
+{"date":"2027-01-01","day":null,"model":"claude-fable-5-2","agent":"main","part":"main","part_day":null,"input":2,"cache_write":46043,"cache_read":32025,"output":78,"replies":1,"bash":0,"cut":0,"reads":0,"whole":0,"cost":0.7462,"cost_past_150k":0},
+{"date":"2027-01-01","day":null,"model":"claude-opus-5-6","agent":"main","part":"main","part_day":null,"input":12,"cache_write":15544,"cache_read":499711,"output":3291,"replies":5,"bash":5,"cut":1,"reads":0,"whole":0,"cost":0.2902,"cost_past_150k":0}
 ]
