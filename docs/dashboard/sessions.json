@@ -3480,5 +3480,7 @@
 {"date":"2026-12-30","day":null,"agent":"main","from":"2026-12-30T23:15:41+01:00","to":"2026-12-30T23:16:32+01:00","replies":4,"ran":{"checks":16,"other":16},"runs":[]},
 {"date":"2026-12-31","day":null,"agent":"main","from":"2026-12-31T00:05:46+01:00","to":"2026-12-31T00:06:07+01:00","replies":2,"ran":{"checks":9,"other":2},"runs":[]},
 {"date":"2026-12-31","day":null,"agent":"main","from":"2026-12-31T00:20:37+01:00","to":"2026-12-31T00:26:50+01:00","replies":13,"ran":{"other":71},"runs":[]},
-{"date":"2026-12-31","day":null,"agent":"main","from":"2026-12-31T01:31:44+01:00","to":"2026-12-31T01:32:11+01:00","replies":3,"ran":{"checks":6,"other":5},"runs":[]}
+{"date":"2026-12-31","day":null,"agent":"main","from":"2026-12-31T01:31:44+01:00","to":"2026-12-31T01:32:11+01:00","replies":3,"ran":{"checks":6,"other":5},"runs":[]},
+{"date":"2026-12-31","day":null,"agent":"main","from":"2026-12-31T01:58:09+01:00","to":"2026-12-31T01:58:46+01:00","replies":3,"ran":{"checks":7,"other":10},"runs":[]},
+{"date":"2026-12-31","day":null,"agent":"main","from":"2026-12-31T02:06:58+01:00","to":"2026-12-31T02:07:23+01:00","replies":3,"ran":{"other":14},"runs":[]}
 ]
