@@ -95,7 +95,7 @@ does:
 |---|---|---|---|
 | 1 | starts each step in a new session, watches the checks, finds the next step | merges each pull request, answers parks | run on a real project |
 | 2 | also merges a pull request that passes every gate and touches no human-only file but those the maintainer listed | answers parks, reads the report | run on a real project |
-| 3 | also starts the next phase when the plan-auditor names no plan change | acts at the plan's stopping points | run once, on waived counts (2026-12-27) |
+| 3 | also starts the next phase when the plan-auditor names no plan change | acts at the plan's stopping points | run on 22 of 28 closed Days in two projects, on waived counts |
 
 A level is entered on a count, not on a feeling: level 2 needs 15 pull requests in a row merged
 at level 1 with no change asked for, the sessions in the driver's container, and `main` requiring
