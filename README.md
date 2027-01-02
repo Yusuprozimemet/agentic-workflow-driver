@@ -100,7 +100,8 @@ does:
 A level is entered on a count, not on a feeling: level 2 needs 15 pull requests in a row merged
 at level 1 with no change asked for, the sessions in the driver's container, and `main` requiring
 each of the kit's checks by name. A defect that escapes the step that should have caught it takes
-the driver back one level. That has happened once, in the Day 18 trial.
+the driver back one level. By 2 January 2027 that had happened eight times: once in the Day 18
+trial, four times on woordjes and three on trading-workflow.
 
 The maintainer can also run it from a phone: a Telegram bot takes `/on`, `/status`, `/stop`,
 `/merge` and `/note`, and `/quiet` and `/watch` turn its "still running" messages off and on.

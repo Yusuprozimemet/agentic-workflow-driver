@@ -604,9 +604,11 @@ shows a level that was run, not earned. It is for a first run on a project that 
 yet. `status` counts a merge or a phase run this way like any other: a project that is to earn
 its level starts from a fresh state folder after the test.
 
-**Level 3 is built, and has run once, on waived counts.** On 2026-12-27 it chained the ends of
-Phases 0 and 1 of woordjes on a real run ("Course correction after Phase 5"); no project has earned
-it. Until then it was built, not shown (decided 2026-12-10): the chain and its count are tested
+**Level 3 is built, and has run on two projects, on waived counts; no project has earned it.** By
+2027-01-02 it had run on 22 of their 28 closed Days, woordjes 9 of 13 and trading-workflow 13 of
+15, and had chained four phase ends, two on each; the first two were the ends of Phases 0 and 1
+of woordjes on 2026-12-27 ("Course correction after Phase 5"; the count is H26.2's).
+Until then it was built, not shown (decided 2026-12-10): the chain and its count are tested
 on fakes (C17.11 to C17.14); in the Day 18 trial no step ran at level 3 and the driver chained no
 phase.
 No Day of this plan runs level 3 ("Course correction after Phase 3").
