@@ -80,7 +80,7 @@ runs (C26.7 (d)) and no file rows in the fake gh's `api` (C26.5 (b), C26.6 (b) a
 as `PathCheckTest.direct` gives them). "Both on" is `merge_oversized` true
 and `merge_protected` `["docs/kit.md"]`.
 
-- [ ] C26.1 **new** — `config.problems` refuses a bad value of either key with one line for the key.
+- [x] C26.1 **new** — `config.problems` refuses a bad value of either key with one line for the key.
       `merge_oversized` of 1, `"true"`, null or []: `cannot start: driver.json's merge_oversized
       must be true or false`. `merge_protected` of `"docs/kit.md"`, null, `[1]`, `[""]`,
       `["docs/"]`, `["docs"]` where `docs` is a folder in the project, `["plan.md"]`,
@@ -94,7 +94,11 @@ and `merge_protected` `["docs/kit.md"]`.
       Test: `MergeSettingsConfigTest.test_oversized_true_or_false`,
       `MergeSettingsConfigTest.test_protected_lists_files`.
       Plan: N66 "a folder and `plan.md` are refused in the list"
-- [ ] C26.2 **new** — `on` says each setting in force and the switch log carries it. Both on, with
+      Evidence: `MergeSettingsConfigTest.test_oversized_true_or_false` and `.test_protected_lists_files` in `driver/tests/test_merge_settings_config.py` pass on `main` at `108a6933`; landed in #460, seen red there on `9b320340`: `AssertionError: differs: oversized, protected`.
+      broken: C26.1 merge_oversized takes any value → AssertionError: differs: "true", 1, [], null
+      broken: C26.1 a folder on disk is accepted → AssertionError: differs: a folder on disk, relative folder
+      broken: C26.1 a path git never writes is accepted → AssertionError: differs: a dot first, dot dot inside, two slashes
+- [x] C26.2 **new** — `on` says each setting in force and the switch log carries it. Both on, with
       `.github/workflows/ci.yml` listed second, at level 2 with every condition of level 2 met
       (`LevelInForceTest.case`), and at level 3 with `waive_earned_counts` true: before the session
       `on` prints, in this order, `merge_oversized: a pull request that carries Oversized: is merged
@@ -106,21 +110,29 @@ and `merge_protected` `["docs/kit.md"]`.
       Test: `MergeSettingsSaidTest.test_level_2`, `MergeSettingsSaidTest.test_level_3`,
       `MergeSettingsSaidTest.test_one_setting`.
       Plan: N67 "`on`, the switch log and the merge's run-log line name the setting a merge stood on"
-- [ ] C26.3 **hold** — Nothing is said when nothing is in force: no line begins `merge_` and the `on`
+      Evidence: `MergeSettingsSaidTest.test_level_2`, `.test_level_3` and `.test_one_setting` in `driver/tests/test_merge_settings_config.py` pass on `main` at `108a6933`; landed in #460, seen red there on `9b320340`: `AssertionError: differs: oversized, protected`.
+      broken: C26.2 the switch log leaves out merge_protected → AssertionError: differs: on
+      broken: C26.2 the settings are said at level 2 only → AssertionError: differs: on, said
+      broken: C26.2 merge_oversized written when it is off → AssertionError: differs: protected
+- [x] C26.3 **hold** — Nothing is said when nothing is in force: no line begins `merge_` and the `on`
       line has neither field (a) at level 2 with both keys absent, (b) at level 2 with
       `merge_oversized` false and `merge_protected` [], (c) with both on at level 1, (d) with both on
       at `driver.json`'s level 2 while the switch log holds the level at 1.
       Test: `MergeSettingsSaidTest.test_nothing_in_force`.
       Break: say the settings whatever the level in force; (c) and (d) must fail.
       Plan: N66 "off when absent, let the driver merge at levels 2 and 3"
-- [ ] C26.4 **new** — `merge_oversized` lifts the `Oversized:` park. The direct call on an open pull
+      Evidence: `MergeSettingsSaidTest.test_nothing_in_force` in `driver/tests/test_merge_settings_config.py` passes on `main` at `108a6933`; landed in #460, a hold, broken once (below).
+      broken: C26.3 the settings said whatever the level in force → AssertionError: differs: c, d
+- [x] C26.4 **new** — `merge_oversized` lifts the `Oversized:` park. The direct call on an open pull
       request whose body has the line `Oversized: 500 lines`, then merged, with `merge_oversized`
       true and `merge_protected` []: returns `(None, 0, {})`; one `gh pr merge`, naming `HEAD`; the
       run log's `merged` line has `by` `driver` and `settings` `{"merge_oversized": true}`.
       Red today: `park: #12 carries Oversized:`, code 1, and no merge.
       Test: `MergeSettingsTest.test_oversized_merges`.
       Plan: N66 "a pull request that carries an `Oversized:` line"; N67 "the merge's run-log line name the setting a merge stood on"
-- [ ] C26.5 **new** — `merge_protected` lifts the park of the files it lists. The direct call, then
+      Evidence: `MergeSettingsTest.test_oversized_merges` in `driver/tests/test_merge_settings.py` passes on `main` at `108a6933`; landed in #461, seen red there on `55dac5df`: `AssertionError: Lists differ: ['park: #12 touches a human-only path: docs/kit.md'] != []`.
+      broken: C26.4 merge_oversized lifts nothing → AssertionError: differs: 0, 1, 2
+- [x] C26.5 **new** — `merge_protected` lifts the park of the files it lists. The direct call, then
       merged: (a) `docs/kit.md` changed, `["docs/kit.md"]` listed: merged, `settings`
       `{"merge_protected": ["docs/kit.md"]}`; (b) `docs/old.md` renamed to `docs/kit.md`, both
       listed: merged, `settings` naming both paths, the new one first; (c) `docs/kit.md` changed and
@@ -132,7 +144,11 @@ and `merge_protected` `["docs/kit.md"]`.
       Test: `MergeSettingsTest.test_protected_merges` ((a) to (c)),
       `MergeSettingsTest.test_only_what_was_needed` ((d)).
       Plan: N66 "one that changes protected files each listed by its exact path"
-- [ ] C26.6 **new** — What a setting does not cover still parks, on its own line, with #12 and its head
+      Evidence: `MergeSettingsTest.test_protected_merges` and `.test_only_what_was_needed` in `driver/tests/test_merge_settings.py` pass on `main` at `108a6933`; landed in #461, seen red there on `55dac5df`: `AssertionError: Lists differ: ['park: #12 touches a human-only path: docs/kit.md'] != []`.
+      broken: C26.5 merge_protected lifts nothing → AssertionError: differs: 0, 1, 2
+      broken: C26.5 merge_oversized named with no Oversized: line → AssertionError: differs: 2
+      broken: C26.5 a listed file named though human_only does not cover it → AssertionError: differs: 2
+- [x] C26.6 **new** — What a setting does not cover still parks, on its own line, with #12 and its head
       in the keys and no merge asked. The direct call: (a) `docs/kit.md` and `docs/other.md`
       changed, the first listed: ``park: #12 touches a human-only path: `docs/other.md` ``;
       (b) `docs/old.md` renamed to `docs/kit.md`, only the new path listed: the same line with
@@ -142,7 +158,9 @@ and `merge_protected` `["docs/kit.md"]`.
       Red today: (a), (b) and (c) park naming `docs/kit.md`, and (d) on `Oversized:`.
       Test: `MergeSettingsTest.test_what_is_not_covered_parks`.
       Plan: N66 "each listed by its exact path"; N67 "The settings replace the park, nothing else"
-- [ ] C26.7 **new** — Past a lifted park the later checks decide as they do today. The direct call with
+      Evidence: `MergeSettingsTest.test_what_is_not_covered_parks` in `driver/tests/test_merge_settings.py` passes on `main` at `108a6933`; landed in #461, seen red there on `55dac5df`: `AssertionError: Lists differ: ['park: #12 touches a human-only path: docs/kit.md'] != []`.
+      broken: C26.6 one listed file lifts them all → AssertionError: differs: 0, 1, 2
+- [x] C26.7 **new** — Past a lifted park the later checks decide as they do today. The direct call with
       an `Oversized:` line and `merge_oversized` true: (a) the pull request's head is not the
       reviewed one: `park: #12 moved after the review`, no merge asked; (b) 14 merges in a row: the
       pull request waits for the maintainer, no merge asked, and once merged the `merged` line has
@@ -153,7 +171,9 @@ and `merge_protected` `["docs/kit.md"]`.
       Red today: all four end on `park: #12 carries Oversized:`.
       Test: `MergeSettingsTest.test_later_checks_decide`.
       Plan: N67 "the reviewed head and the evidence run stay"
-- [ ] C26.8 **new** — The whole run. `on` at level 2 with both on, set up as
+      Evidence: `MergeSettingsTest.test_later_checks_decide` in `driver/tests/test_merge_settings.py` passes on `main` at `108a6933`; landed in #461, seen red there on `55dac5df`: `AssertionError: Lists differ: ['park: #12 touches a human-only path: docs/kit.md'] != []`.
+      broken: C26.7 settings named on a merge the driver did not make → AssertionError: differs: 2
+- [x] C26.8 **new** — The whole run. `on` at level 2 with both on, set up as
       `LevelMergeTest.test_on_merges` but with `human_only` `["docs/"]` in `driver.json` (that set-up
       has []), on a pull request that changes `docs/kit.md` and carries
       `Oversized:`: the session, the reviewer, one merge of `HEAD`, exit 0 on the night's count, no
@@ -162,7 +182,10 @@ and `merge_protected` `["docs/kit.md"]`.
       Red today: exit 1 on the human-only park, and no merge.
       Test: `MergeSettingsRunTest.test_level_2`, `MergeSettingsRunTest.test_level_3`.
       Plan: N66 "let the driver merge at levels 2 and 3"
-- [ ] C26.9 **hold** — No setting reaches what it does not name. With both on: (a) `plan.md` changed:
+      Evidence: `MergeSettingsRunTest.test_level_2` and `.test_level_3` in `driver/tests/test_merge_settings.py` pass on `main` at `108a6933`; landed in #461, seen red there on `55dac5df`: `AssertionError: Lists differ: ['park: #12 touches a human-only path: docs/kit.md'] != []`.
+      broken: C26.8 merge_protected not taken from driver.json (level 2) → AssertionError: Lists differ: ['park: #12 touches a human-only path: `docs/kit.md`'] != []
+      broken: C26.8 merge_protected not taken from driver.json (level 3) → AssertionError: Lists differ: ['park: #12 touches a human-only path: `docs/kit.md`'] != []
+- [x] C26.9 **hold** — No setting reaches what it does not name. With both on: (a) `plan.md` changed:
       `park: #12 touches plan.md`; (b) `docs/other.md` changed, not listed, and an `Oversized:`
       line: the park names `docs/other.md`; (c) through `on`, a pull request found open whose
       required check is red: `park: the checks on #12 are red: tests`; (d) through `on`, one found open
@@ -177,7 +200,11 @@ and `merge_protected` `["docs/kit.md"]`.
       Break: (a) and (b) the path check skipped when a setting is on; (c) and (d) each with its own
       wait skipped when a setting is on.
       Plan: N67 "the required checks, the reviewer, the reviewed head and the evidence run stay"
-- [ ] C26.10 **hold** — Off is as before. `GateTest.test_parks`, `LevelMergeTest.test_path_check_first`
+      Evidence: `MergeSettingsTest.test_plan_and_unlisted_park`, `MergeSettingsRunTest.test_red_check_parks` and `.test_blocker_parks` in `driver/tests/test_merge_settings.py` pass on `main` at `108a6933`; landed in #461, a hold, broken three ways (below).
+      broken: C26.9 the path check skipped when a setting is on → AssertionError: differs: 0, 1, 2
+      broken: C26.9 red checks passed when a setting is on → AssertionError: Lists differ: [] != ['park: the checks on #12 are red: tests']
+      broken: C26.9 a blocker passed when a setting is on → AssertionError: Lists differ: ['park: #12 moved after the review'] != ['park: the reviewer has a blocker on #12: no test']
+- [x] C26.10 **hold** — Off is as before. `GateTest.test_parks`, `LevelMergeTest.test_path_check_first`
       and `PathCheckTest.test_old_path_and_file_101_park` pass with their files unedited, and the
       direct call parks on today's lines (a) with `merge_oversized` false and `merge_protected` [],
       (b) with both on and `level2` None, which is level 1. (c) With both on, a pull request that
@@ -188,6 +215,11 @@ and `merge_protected` `["docs/kit.md"]`.
       Break: the settings read whatever `level2` is; (b) must fail. Then `settings` names every setting
       that is on; (c) must fail.
       Plan: N66 "off when absent"
+      Evidence: `MergeSettingsTest.test_off_and_level_1_park` and `.test_plain_names_none` in `driver/tests/test_merge_settings.py` pass on `main` at `108a6933`; landed in #461, a hold, broken four ways (below). `GateTest.test_parks`, `LevelMergeTest.test_path_check_first` and `PathCheckTest.test_old_path_and_file_101_park` pass there too, their files unedited.
+      broken: C26.10 a pull request that carries Oversized: is let through → AssertionError: differs: 0, 1, 2
+      broken: C26.10 a protected file is let through → AssertionError: differs: 0, 2
+      broken: C26.10 the settings read whatever level2 is → AssertionError: differs: 0, 2
+      broken: C26.10 settings names every setting that is on → AssertionError: differs: 2
 
 ## Verify
 ```bash
@@ -237,8 +269,30 @@ Track A's tests go in `driver/tests/test_merge_settings_config.py`, Track B's in
 - **Defect** D26.5 — found: auditor · at: audit · cause: spec · made: Day 26 · catchable: self · below level 2's count the setting turns a park into a wait that a `/merge` can end, and the spec did not say so. Fixed in the spec-change PR.
 - **Defect** D26.6 — found: auditor · at: audit · cause: spec · made: Day 26 · catchable: self · "the direct call" named a helper that takes no level in force, no evidence run and no file rows. Fixed in the spec-change PR.
 - **Defect** D26.7 — found: auditor · at: audit · cause: spec · made: Day 26 · catchable: self · the documents in scope had no criterion, and nothing said where their change is shown. Fixed in the spec-change PR.
+- **Defect** D26.8 — found: track-reviewer · at: Track A brief · cause: process · made: Day 26 · catchable: track-reviewer · the brief's three `test-parallel.py` commands named the folder in the pattern, which matches no file, so they would have run no test.
+- **Defect** D26.9 — found: track-reviewer · at: Track A brief · cause: process · made: Day 26 · catchable: track-reviewer · the brief's list of recorded breaks to keep left out Day 15's find in `is_waived`, and gave `problems` 58 lines where it has 56.
+- **Defect** D26.10 — found: track-reviewer · at: Track A diff · cause: process · made: Day 26 · catchable: track-reviewer · the brief replaced `waived_checks=waived or None` in `driver/night.py`, the find of C15.17's recorded break, which is written under `driver/loop.py` and followed there by the path map; the text is kept.
+- **Defect** D26.11 — found: track-reviewer · at: Track A diff · cause: implementation · made: Day 26 · catchable: track-reviewer · no test saw the refusal of `.` and `..` by name, since the folder check refused `.` first; two cases with no project on disk added.
+- **Defect** D26.12 — found: track-reviewer · at: Track B brief · cause: process · made: Day 26 · catchable: track-reviewer · the brief expected `park: #12` in the red run's output, but `same` prints only which places differ, so the red run would have been refused.
+- **Defect** D26.13 — found: track-reviewer · at: Track B brief · cause: process · made: Day 26 · catchable: self · the brief gave `wait_merge`'s opening comment eight lines where it has seven, so the function would have passed its size limit by one line.
+- **Defect** D26.14 — found: track-reviewer · at: Track B brief · cause: process · made: Day 26 · catchable: track-reviewer · the brief left out that a pull request found open gives the reviewer the first uuid, and that the red-check case needs a reviewer's answer for its break to reach the merge.
+- **Defect** D26.15 — found: track-reviewer · at: Track B diff · cause: implementation · made: Day 26 · catchable: self · no test saw that `merge_oversized` is named only when the pull request carries `Oversized:`, or a listed file only when `human_only` covers it: with either check deleted the tests stayed green; a case for each added.
+- **Defect** D26.16 — found: track-reviewer · at: Track B diff · cause: implementation · made: Day 26 · catchable: self · the arrow from Reviewed to Parked in `docs/in-pictures.md` still read as if a human-only file always parks; reworded.
 - **Hand-off** H26.1 → the maintainer, at this Day's close: CI's size check accepts `oversized:` in any
   case and after spaces (`.github/workflows/pr-checks.yml:140`), and the driver's path check only a
   line that starts with `Oversized:` (`driver/loop.py:190`). So at level 2 a pull request over the
   limit whose line reads `oversized: ...` is merged today with no park and no setting (run on
   `f27f4b30`). It is older than this Day and changes a park in force, so it is not widened into it.
+- **Closed** 2027-01-02: ten of ten criteria ticked, seven `new` and three `hold`; the manifest's 22
+  breaks are 2 by the spec change (#459), 7 by Track A (#460) and 13 by Track B (#461).
+- **Departure:** Track B changed `README.md`, which "In scope" does not name: its sentence on the gates
+  and its row for level 2 said such a pull request is always refused.
+- **Departure:** Track B passed 400 changed lines and carried `Oversized:`, as "Size" above foresaw.
+- **Not shown live:** no run on a real project has had either setting on. The runs on woordjes and
+  trading-workflow since (2026-12-28 to 2027-01-02) parked on both kinds as before.
+- **Hand-off** H26.1 stays open at the close: accepting `oversized:` as CI does changes a park in force,
+  so it is the maintainer's to decide.
+- **Hand-off** H26.2 → the maintainer, after this Day's close: `README.md` ("What it has not proven") and
+  `plan.md` ("Levels") say level 3 has run once. The run logs of woordjes and trading-workflow
+  show it on 22 of their 28 closed Days, all on waived counts. The README takes an area PR, `plan.md` a
+  plan-change PR.
