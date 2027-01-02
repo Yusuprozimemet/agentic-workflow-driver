@@ -54,5 +54,7 @@ python -m unittest driver.tests.test_oversized_line
   just before it.
 - Still stricter than CI on one point, as before: a bare `Oversized:` with no reason parks, while
   CI's check wants a reason after it. A park is the safe side.
-- No `Replaces:`: C06.10 and Day 26's criteria name a line that starts with `Oversized:`, which
-  still parks as they say, and their tests are unedited.
+- No `Replaces:`: C06.6 and Day 26's criteria park a body that carries an `Oversized:` line and pass
+  one that only quotes the word in the middle of a line; both are still true, and their tests are
+  unedited.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the spec's note on `Replaces:` named C06.10 for C06.6, and quoted wording the criterion does not have. Fixed in this PR.
