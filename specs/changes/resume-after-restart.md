@@ -27,44 +27,50 @@ folders all 170 step sessions, each run in a container that is gone, still have 
 ## Acceptance criteria
 Tick each box in this PR once its evidence is in the PR body; under a box left unticked, write
 `Not proven: <why>` (`specs/README.md`, "Evidence at the close").
-- [ ] S-resume-after-restart.1 **new** — `config.problems` gives the one line `cannot start:
+- [x] S-resume-after-restart.1 **new** — `config.problems` gives the one line `cannot start:
       driver.json's resume_after_restart must be true or false` for the values 1, "true", null and
       [], and no line for true, for false and for an absent key.
       Test: `ResumeConfigTest.test_true_or_false`.
       Red today: the key is not read, so the four bad values give no line.
+      broken: the config takes any value for resume_after_restart → AssertionError: differs: "true", 1, [], null
       Plan: none — the maintainer's request of 2027-01-02; "Recovery", rule 4, says so in this PR
-- [ ] S-resume-after-restart.2 **new** — With the key true and a run log in which a session's end
+- [x] S-resume-after-restart.2 **new** — With the key true and a run log in which a session's end
       line is "opened: #12 from ...", `on` finds #12 open and the reviewer answers a blocker: that
       session is resumed once, with `--resume <its id>`, a `fix` line with `n` 1 is written, the
       prompt's first line says to switch to the branch of #12 and its second is "The reviewer found
       a blocker on #12:"; the next review has no blocker and #12 is merged, with no park.
       Test: `ResumeAfterRestartTest.test_blocker_resumes_the_session`.
       Red today: "park: the reviewer has a blocker on #12: no test", and no session is resumed.
+      broken: the end line that names the pull request is not read → AssertionError: differs: fixes, merged, parks, prompts, resumed
       Plan: none — the maintainer's request of 2027-01-02; "Recovery", rule 4, says so in this PR
-- [ ] S-resume-after-restart.3 **new** — The same with a red check, then a green one: the second
+- [x] S-resume-after-restart.3 **new** — The same with a red check, then a green one: the second
       line of the prompt is "The required checks failed on #12: tests." Red twice, the second
       prompt starts with that line: the branch is named only once.
       Test: `ResumeAfterRestartTest.test_red_check_resumes_the_session` and
       `ResumeAfterRestartTest.test_second_fix_is_not_told_again`.
       Red today: "park: the checks on #12 are red: tests".
+      broken: every fix is told to go back to the branch → AssertionError: differs: 1
       Plan: none — the maintainer's request of 2027-01-02; "Recovery", rule 4, says so in this PR
-- [ ] S-resume-after-restart.4 **new** — The fixes before the restart count: with two `fix` lines
+- [x] S-resume-after-restart.4 **new** — The fixes before the restart count: with two `fix` lines
       of that session in the run log a blocker gives "park: the reviewer still has a blocker on #12
       after two fixes" and resumes nothing; with one, whose session then parked, the same session
       is resumed and the line written has `n` 2, though another session opened #9 since.
       Test: `ResumeAfterRestartTest.test_fixes_before_the_restart_count` and
       `ResumeAfterRestartTest.test_a_parked_fix_is_resumed`.
       Red today: "park: the reviewer has a blocker on #12: no test" in both.
+      broken: a fix line does not name the session → AssertionError: differs: 0, 1
+      broken: the fixes before the restart are not counted → AssertionError: differs: fixes, merged, parks, prompts, resumed
       Plan: none — the maintainer's request of 2027-01-02; "Recovery", rule 4, says so in this PR
-- [ ] S-resume-after-restart.5 **new** — With no line that names #12, the session that was running
+- [x] S-resume-after-restart.5 **new** — With no line that names #12, the session that was running
       when #12 was created, on a branch of its step, is resumed on a blocker: one whose end line is
       a park after that time, and one that was killed and has no end line. A review's start line is
       not taken for it.
       Test: `ResumeAfterRestartTest.test_a_session_that_opened_it_and_parked` and
       `ResumeAfterRestartTest.test_a_session_killed_after_it_opened_it`.
       Red today: "park: the reviewer has a blocker on #12: no test" in both.
+      broken: a session that parked is not looked for → AssertionError: differs: 0, 1
       Plan: none — the maintainer's request of 2027-01-02; "Recovery", rule 4, says so in this PR
-- [ ] S-resume-after-restart.6 **new** — With the container keys the resumed command is a `docker
+- [x] S-resume-after-restart.6 **new** — With the container keys the resumed command is a `docker
       run` named `driver-<its id>` with the container's settings; the run's record takes the
       session's id, step and start, and `run.json` its id and step. The container's probe does not
       run at the start; one that fails at the first fix gives its line and exit 2, with no `fix`
@@ -72,13 +78,17 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
       Test: `ResumeInTheContainerTest.test_the_command` and
       `ResumeInTheContainerTest.test_a_container_that_fails_the_probe`.
       Red today: `driver/restarted.py` does not exist.
+      broken: run.json keeps no session → AssertionError: differs: run.json
+      broken: a failed probe does not stop the fix → FAILED (errors=1)
       Plan: none — the maintainer's request of 2027-01-02; "Recovery", rule 4, says so in this PR
-- [ ] S-resume-after-restart.7 **hold** — With the key absent, and with it false, the same run
+- [x] S-resume-after-restart.7 **hold** — With the key absent, and with it false, the same run
       parks "park: the reviewer has a blocker on #12: no test", resumes nothing and writes no `fix`
       line.
       Test: `ResumeAfterRestartTest.test_absent_parks` and `ResumeAfterRestartTest.test_false_parks`.
+      broken: the session is resumed without the key → AssertionError: differs: fixes, merged, parks, prompts, resumed
+      broken: false read as true → AssertionError: differs: fixes, merged, parks, prompts, resumed
       Plan: none — C06.4 and C12.15 stay in force as written
-- [ ] S-resume-after-restart.8 **hold** — With the key true it parks the same way when the run log's
+- [x] S-resume-after-restart.8 **hold** — With the key true it parks the same way when the run log's
       only session opened #120, when #12 was created after the step's newest session ended
       (an older one that was killed is not taken) or before its session started, when its branch is
       not the step's, and when the project holds an untracked file.
@@ -87,13 +97,21 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
       `ResumeAfterRestartTest.test_an_older_killed_session_is_not_taken`,
       `ResumeAfterRestartTest.test_a_session_started_after_it_parks`,
       `ResumeAfterRestartTest.test_another_branch_parks` and `ResumeAfterRestartTest.test_dirty_tree_parks`.
+      broken: the number is not read whole → AssertionError: differs: fixes, merged, parks, prompts, resumed
+      broken: a session that ended before the pull request is taken → AssertionError: differs: fixes, merged, parks, prompts, resumed
+      broken: an older killed session is taken → AssertionError: differs: fixes, merged, parks, prompts, resumed
+      broken: a session started after the pull request is taken → AssertionError: differs: fixes, merged, parks, prompts, resumed
+      broken: any branch is the step's → AssertionError: differs: fixes, parks, prompts, resumed
+      broken: the blocker's fix does not read the tree → AssertionError: differs: fixes, merged, parks, prompts, resumed
       Plan: P18 "No command that can lose work"
-- [ ] S-resume-after-restart.9 **hold** — The tree is read at the fix, not at the start: on a
+- [x] S-resume-after-restart.9 **hold** — The tree is read at the fix, not at the start: on a
       project clean at the start, a file written while the checks run, or a HEAD detached then,
       gives "park: the checks on #12 are red: tests"; left alone, the session is resumed.
       Test: `TreeAtTheFixTest.test_a_file_changed_during_the_wait_parks`,
       `TreeAtTheFixTest.test_a_detached_head_parks` and
       `TreeAtTheFixTest.test_a_clean_tree_is_resumed`.
+      broken: a changed tree is not seen → AssertionError: differs: 0
+      broken: a detached HEAD is not seen → AssertionError: differs: 0
       Plan: P18 "No command that can lose work"
 
 ## Verify
