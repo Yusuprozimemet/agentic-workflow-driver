@@ -604,9 +604,11 @@ shows a level that was run, not earned. It is for a first run on a project that 
 yet. `status` counts a merge or a phase run this way like any other: a project that is to earn
 its level starts from a fresh state folder after the test.
 
-**Level 3 is built, and has run once, on waived counts.** On 2026-12-27 it chained the ends of
-Phases 0 and 1 of woordjes on a real run ("Course correction after Phase 5"); no project has earned
-it. Until then it was built, not shown (decided 2026-12-10): the chain and its count are tested
+**Level 3 is built, and has run on two projects, on waived counts; no project has earned it.** By
+2027-01-02 it had run on 22 of their 28 closed Days (H26.2), woordjes 9 of 13 and trading-workflow
+13 of 15, and had chained four phase ends, two on each, counted from their run logs; the first two
+were the ends of Phases 0 and 1 of woordjes on 2026-12-27 ("Course correction after Phase 5").
+Until then it was built, not shown (decided 2026-12-10): the chain and its count are tested
 on fakes (C17.11 to C17.14); in the Day 18 trial no step ran at level 3 and the driver chained no
 phase.
 No Day of this plan runs level 3 ("Course correction after Phase 3").
@@ -713,7 +715,7 @@ repository.
    and parks with its report on the `parked` issue; at level 3 a report whose verdict line says
    no plan change starts the next phase instead, if its specs have merged. A phase whose specs
    are not written parks as today: writing specs stays with the maintainer. Built and tested on
-   fakes; chained twice on a real run on 2026-12-27 (Levels). From Day 19 a phase's end is seen
+   fakes; chained on real runs since 2026-12-27 (Levels). From Day 19 a phase's end is seen
    at the new phase's first step of any kind ("When the driver parks").
 10. **The Telegram remote** (Phase 4): commands from the maintainer's own bot. A command sent
    during a run is mirrored to the run's issue. One sent while the driver is off is in the
@@ -1657,7 +1659,7 @@ from that record's "Unverified", and no Day of this plan runs them (H18.3):
 
 - Of level 3 on a real run: a chain's comment, a chained step before the run's issue exists,
   `--dry-run` with a chain record, `status`'s count of two phases without a repeat. The chain
-  itself ran twice on woordjes on 2026-12-27; the rest was not read from that run.
+  itself ran twice on woordjes and twice on trading-workflow; the rest was not read from those runs.
 - A halt during an audit; a `STOP` that stops an audit, and the kill off Windows.
 - Whether `status` shows a running audit under `in progress:`: no `status` output was saved.
 
