@@ -3594,6 +3594,7 @@
 {"date":"2027-01-02","day":null,"agent":"main","from":"2027-01-02T15:06:34+01:00","to":"2027-01-02T15:07:13+01:00","replies":3,"ran":{"other":24},"runs":[]},
 {"date":"2027-01-02","day":null,"agent":"track-reviewer","from":"2027-01-02T15:06:34+01:00","to":"2027-01-02T15:06:34+01:00","replies":0},
 {"date":"2027-01-02","day":null,"agent":"main","from":"2027-01-02T15:32:11+01:00","to":"2027-01-02T15:32:27+01:00","replies":3,"ran":{"other":5},"runs":[]},
-{"date":"2027-01-02","day":null,"agent":"main","from":"2027-01-02T15:40:05+01:00","to":"2027-01-02T15:47:44+01:00","replies":20,"ran":{"other":92},"runs":[]},
-{"date":"2027-01-02","day":null,"agent":"track-reviewer","from":"2027-01-02T15:40:05+01:00","to":"2027-01-02T15:43:37+01:00","replies":6,"ran":{"other":24},"runs":[]}
+{"date":"2027-01-02","day":null,"agent":"main","from":"2027-01-02T15:40:05+01:00","to":"2027-01-02T15:50:55+01:00","replies":21,"ran":{"other":92},"runs":[]},
+{"date":"2027-01-02","day":null,"agent":"track-reviewer","from":"2027-01-02T15:40:05+01:00","to":"2027-01-02T15:43:37+01:00","replies":6,"ran":{"other":24},"runs":[]},
+{"date":"2027-01-02","day":null,"agent":"main","from":"2027-01-02T15:48:55+01:00","to":"2027-01-02T15:50:35+01:00","replies":4,"ran":{"other":74},"runs":[]}
 ]
