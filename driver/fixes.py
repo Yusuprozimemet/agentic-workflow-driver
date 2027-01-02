@@ -2,7 +2,7 @@
 reviewer's blockers. The fix line is written to the run log before the session starts. Moved from
 loop.py unedited (#374 Z4)."""
 
-from driver import github, notify, once, runlog
+from driver import github, notify, once, restarted, runlog
 
 
 def resume(args, project, number, record, command, failed, used, *, told=None):
@@ -25,6 +25,7 @@ def fix(args, project, number, record, command, prompt, used, *, told=None):
         # told is the event's first words: the red checks' or the reviewer's.
         notify.tell(args, f"{told}, fix round {used + 1} of {FIXES}\nnothing to send yet")
     again = ["--resume" if part == "--session-id" else part for part in command]
+    prompt = restarted.told(record, number) + prompt
     done = once.run_session(again, prompt, args, project, record["issue"], record)
     if done is None:
         # A STOP issue stopped the session; the report and the halt file are already written.

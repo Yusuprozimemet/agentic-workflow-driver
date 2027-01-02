@@ -520,7 +520,10 @@ and GitHub first. A lost or torn log makes it park, not guess.
    to a park all read the table below from the top. Nothing is carried over but the run log.
 4. **A step has one session.** A fix resumes it (`--resume <id>`); nothing starts a second one
    while a branch of the step exists. After a crash the driver resumes nothing by itself: the
-   step parks with its session id, and the maintainer resumes it by hand or not. The count of
+   step parks with its session id, and the maintainer resumes it by hand or not. One exception,
+   off by default (decided 2027-01-02, `specs/changes/resume-after-restart.md`): with
+   `resume_after_restart` true in `driver.json`, a pull request found open at a start is fixed by
+   the session the run log says opened it, within the same two fixes. The count of
    fixes is in the log; when the log cannot say, both count as used. From Day 27 the maintainer
    agent's answer may resume a stuck step's session too, in place of the maintainer's hand; it is
    still the one session of its step. A spec fix the agent asks for is a step of its own, with its

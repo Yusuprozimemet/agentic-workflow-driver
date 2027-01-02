@@ -375,7 +375,7 @@ flowchart TB
         CC["claude/<br/>the sessions' transcripts"]
     end
 
-    CFGJ["driver.json, committed<br/>project, human_only, budget_usd,<br/>steps_per_night, level, review,<br/>container_image, waived_checks,<br/>waive_earned_counts,<br/>merge_oversized, merge_protected"]
+    CFGJ["driver.json, committed<br/>project, human_only, budget_usd,<br/>steps_per_night, level, review,<br/>container_image, waived_checks,<br/>waive_earned_counts,<br/>resume_after_restart,<br/>merge_oversized, merge_protected"]
 
     Truth -->|"read at every start"| START{"The start table,<br/>first row that applies"}
     RUN -->|"only: a step's session id,<br/>its fixes, a session that may live"| START

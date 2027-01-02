@@ -5,7 +5,8 @@ needs both. The optional stale_minutes, a number above 0 (10 when absent), is ho
 go without an event before the run's issue says so. The optional review, true or false, turns the
 reviewer on; absent is off. The optional level, 1, 2 or 3, is 1 when absent. The optional waived_checks, a
 list of the kit's check names each once, is [] when absent. The optional waive_earned_counts, true or
-false, is false when absent. The optional merge_oversized, true or false, and merge_protected, a list of
+false, is false when absent. The optional resume_after_restart, true or false, is false when absent: a
+pull request found open at a start parks on a red check or a blocker. The optional merge_oversized, true or false, and merge_protected, a list of
 files, are false and [] when absent; at level 2 or 3 they lift the park on Oversized: and on the files
 listed, and a folder or plan.md in the list is refused. The optional telegram, an absolute path to
 the bot's file (its token and chat id), must name a file that exists. The optional
@@ -156,6 +157,9 @@ def problems(path, config):
     # Absent is false: level 2 and 3 start and merge only on the counts they earned.
     if "waive_earned_counts" in config and not isinstance(config["waive_earned_counts"], bool):
         lines.append(f"cannot start: {path}'s waive_earned_counts must be true or false")
+    # Absent is false: a pull request found open at a start has no session to fix it.
+    if "resume_after_restart" in config and not isinstance(config["resume_after_restart"], bool):
+        lines.append(f"cannot start: {path}'s resume_after_restart must be true or false")
     # Absent is 1, so the driver runs as it did before the key existed. The level in force may be lower:
     # switchlog.in_force reads it.
     if "level" in config and not is_level(config["level"]):
