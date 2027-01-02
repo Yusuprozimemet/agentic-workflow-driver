@@ -137,5 +137,6 @@ python -m unittest driver.tests.test_resume_after_restart
 - **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · a container probe that failed ended a run whose pull request needed no fix. Fixed in this PR.
 - **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · no test read `run.json`, the probe's line on its way out, or a session started after the pull request. Fixed in this PR.
 - **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the reason for the first prompt was wrong (the driver leaves the tree alone while a pull request is open), and the 181 sessions counted 11 phase audits as steps. Fixed in this PR.
+- **Defect** — found: CI · cause: process · made: none · catchable: self · two lines of `driver/loop.py` that recorded breaks of C06.4 and C12.15 find by their text were rewritten, so neither break applied. Fixed in this PR: the lines are back, and the tree is read before them.
 - A closing pull request found at a start now sends "done: Day N closed" when merged, with the key
   true: the run's record holds the real step.

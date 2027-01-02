@@ -73,7 +73,9 @@ def wait_pr(args, project, number, record, command=None):
             return None, 0
         if state == "red":
             names = ", ".join(entry["name"] for entry in failed)
-            if command is None or not restarted.safe(project, record):
+            if not restarted.safe(project, record):
+                command = None
+            if command is None:
                 return f"park: the checks on #{number} are red: {names}", 1
             used = runlog.fixes(args.state, record["session"])
             if used >= 2:
@@ -154,7 +156,9 @@ def wait_reviewed(args, home, project, number, record, command, config):
             return line, code
         number = record["pr"]
         first = blockers[0].removeprefix(review.BLOCKER)
-        if not command or not restarted.safe(project, record):
+        if not restarted.safe(project, record):
+            command = None
+        if not command:
             return f"park: the reviewer has a blocker on #{number}: {first}", 1
         used = runlog.fixes(args.state, record["session"])
         if used >= FIXES:
