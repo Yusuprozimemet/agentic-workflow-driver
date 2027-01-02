@@ -2,7 +2,8 @@
 
 What `agentic-workflow-driver` is when the plan is done: its system design, architecture, data
 flow and the maintainer's journey, drawn with Mermaid. Read from `main` at `1d75c7a4`
-(2026-12-12). GitHub draws the diagrams; in VS Code they need a Mermaid preview extension.
+(2026-12-12); sections 2, 15 and 16, and what the Telegram bot and Day 21 changed in the others,
+brought up to 2027-01-02. GitHub draws the diagrams; in VS Code they need a Mermaid preview extension.
 
 This page only draws. Where it disagrees with [plan.md](../plan.md), the merged specs in
 [specs/](../specs/) or the code, they win. The repository's own working order is drawn in
@@ -57,8 +58,8 @@ flowchart LR
 
 ## 2. Built and still to build
 
-Twenty Days have closed; the last pull request merged is #364. The next step `spec-drift.py` prints is
-"Day 21: write its day spec".
+Twenty-six Days have closed by 2027-01-02. The next step `spec-drift.py` prints is "Day 27: write
+its day spec".
 
 ```mermaid
 timeline
@@ -80,18 +81,23 @@ timeline
         Day 12 : the reviewer
         Day 13 : the level 2 merge
         Day 14 : the trial at level 2 (a stopping point)
-    section Phase 3, level 3, done but not shown
+    section Phase 3, level 3, done
         Day 15 : the level 2 gate by name
         Day 16 : back one level on an escape
         Day 17 : the phase-end audit and the chain
         Day 18 : the trial (a stopping point), no step ran at level 3
-    section Phase 4, two gates, the driver's faults, then Telegram
-        Day 19 : a phase's end at any step, done
-        Day 20 : the host's git and the path check, done
-        Day 21 : the host's own .git, done
-        Day 22 : the driver's own faults, next
-        Day 23 : Telegram, watch and stop, planned
-        Day 24 : Telegram, start and steer, planned
+    section Phase 4, two gates, the driver's faults, then Telegram, done
+        Day 19 : a phase's end at any step
+        Day 20 : the host's git and the path check
+        Day 21 : the host's own .git
+        Day 22 : the driver's own faults
+        Day 23 : Telegram, watch and stop
+        Day 24 : Telegram, start and steer
+    section Phase 5, the phone run, done
+        Day 25 : the phone that says what is happening (a stopping point)
+    section Phase 6, who answers a park
+        Day 26 : the loop with settings, done
+        Day 27 : the maintainer agent, next
 ```
 
 | Part | State |
@@ -100,10 +106,12 @@ timeline
 | Container sessions, heartbeat and events, the reviewer, the level 2 merge | built, tested, run on a real project |
 | Back one level on an escape | built, tested, seen in the Day 18 trial |
 | The phase-end audit | built and tested; in the Day 18 trial two phase ends ran no audit, the gap Day 19 closed |
-| Level 3, phases chain | built and tested on fakes only; no real step ran at level 3 |
+| Level 3, phases chain | built, tested, run on two real projects, woordjes and trading-workflow, on waived counts; never earned |
 | The host runs no git against a `.git` a session can write (Day 21) | built and tested; Day 21 closed (#373) |
-| The driver's own faults, #374's P1 to P10 (Day 22) | not built |
-| The Telegram remote (Days 23 and 24) | not built |
+| The driver's own faults, #374's P1 to P10 (Day 22) | built and tested; Day 22 closed (#386) |
+| The Telegram remote (Days 23 to 25) | built, tested, run on a real project |
+| The two merge settings (Day 26) | built and tested; no run on a real project has had either on |
+| The maintainer agent for stuck sessions (Day 27) | not built |
 
 ## 3. System design: who talks to what
 
@@ -114,7 +122,7 @@ flowchart LR
     subgraph Person["The maintainer"]
         PC["At the PC<br/>on, off, halt, clear, raise, status"]
         PHONE["On the phone<br/>GitHub app: merge, close a park, open STOP"]
-        TG["Telegram bot<br/>planned, Days 23 and 24"]
+        TG["Telegram bot<br/>on, status, stop, merge, note"]
     end
 
     subgraph Host["The PC that stays on"]
@@ -138,7 +146,7 @@ flowchart LR
 
     PC -->|"switches"| DRV
     PHONE -->|"merge, close, STOP"| GH
-    TG -.->|"commands, mirrored to the run's issue"| DRV
+    TG -->|"commands, mirrored to the run's issue"| DRV
     DRV <-->|"reads and writes"| STATE
     DRV -->|"docker run, the step on stdin"| Box
     Box -->|"events on stdout, one JSON line each"| DRV
@@ -234,7 +242,7 @@ flowchart LR
         SECFILE["The secrets file<br/>outside both repositories"]
         PROFILE["The maintainer's profile,<br/>~/.claude, gh login"]
         SOCK["The Docker socket"]
-        BOT["The Telegram bot's token<br/>planned"]
+        BOT["The Telegram bot's token"]
     end
 
     subgraph Container["The session's container, never privileged"]
@@ -581,7 +589,7 @@ sequenceDiagram
 
 What each place can do:
 
-| | At the PC | GitHub on the phone | Telegram, planned |
+| | At the PC | GitHub on the phone | Telegram |
 |---|---|---|---|
 | Turn the driver on | `on` | | `/on` (Day 24) |
 | Stop after the current step | `off` | close the run's issue | |
@@ -699,7 +707,8 @@ The driver reads the same shape from the project it drives: that project's own
 
 ## 15. What the trials found
 
-All three trials ran on another project, bearing. The yardstick is the kit's baseline from manual
+The trials of Days 8 to 25 ran on another project, bearing; the runs at level 3 on two more, woordjes
+and trading-workflow. The yardstick is the kit's baseline from manual
 mode: $1.86 and 34.4 replies per merged pull request. Dollars are API list prices, not a bill.
 
 | Trial | What ran | Result |
@@ -707,6 +716,13 @@ mode: $1.86 and 34.4 replies per merged pull request. Dollars are API list price
 | Day 8, level 1 | one Day of bearing; the maintainer merged | 3 pull requests merged unchanged, 2 parks, 1 refusal, the evidence replay green |
 | Day 14, level 2 | the driver's first own merge (bearing #154), after 15 merges at level 1 in the container | $1.38 per merged pull request against $1.86, the reviewer included, but over 2 pull requests, one merged by hand |
 | Day 18, level 3 | one phase at level 2, two merges by the driver (#174, #175) | did not reach level 3: an escape took it back to level 1, as built, and it chained no phase; $2.65 against $1.86 and 58.9 replies against 34.4, over 8 pull requests |
+| Day 24, from the phone | one Day of bearing; the maintainer merged three pull requests by `/merge` | $2.38 per merged pull request against $1.86; a session at the PC told the maintainer when to act |
+| Day 25, from the phone | one more Day of bearing; four pull requests merged by `/merge` | $5.54 in all; the driver said itself when it needed the maintainer; the wait between steps about 2.5 minutes, over the 2-minute aim |
+| Level 3 on woordjes, from 2026-12-27 | 9 of its 13 closed Days at level 3, on waived counts | two phase ends chained; over the 13 Days, four escapes, each took it back one level |
+| Level 3 on trading-workflow, from 2026-12-29 | 13 of its 15 closed Days at level 3, on waived counts | two phase ends chained; over the 15 Days, three escapes, each took it back one level |
+
+Level 3 has run on 22 of the 28 closed Days of those two projects by 2027-01-02, and no project has
+earned it ([plan.md](../plan.md), "Levels").
 
 The checking agents are measured too, on known cases, worst of three runs: the driver's reviewer
 gave the right verdict on 18 of the 22 cases then on file (the count recorded in
@@ -727,17 +743,15 @@ flowchart TB
         H2["A red merge, a push to main,<br/>an edit to .github/workflows:<br/>GitHub refuses it, with bypass off"]
         H3["A green PR that edits a gate:<br/>the driver's path check parks it"]
         H4["A hook or core.fsmonitor in the checkout's<br/>.git run by the host's git: off since Day 20"]
+        H5["A key of the checkout's .git/config, or the project's<br/>spec-drift.py, run on the host: in the container<br/>since Day 21, when the sessions are"]
     end
 
     subgraph Open["Not stopped"]
         O1["A session sends out one of its<br/>two secrets over the network"]
         O2["A session merges its own PR through<br/>GitHub's API, which the hook's pattern<br/>does not name"]
         O3["A session opens or closes issues<br/>with the shared account: a park's answer<br/>or a STOP closed within the poll"]
-        O4["A clean filter in the checkout's .git/config<br/>runs on the host's git status"]
-        O5["The host runs the project's own<br/>spec-drift.py from the session's tree"]
-        O6["A PR changes the script of the check<br/>that judges it; only the path check stands"]
+        O4["A PR changes the script of the check<br/>that judges it; only the path check stands"]
     end
 
-    FIX1["Day 21: the host runs no git against<br/>a .git a session can write"] -.->|"is to close"| O4
-    FIX2["A second identity with a required approval:<br/>the dropped plan, not needed for a pilot"] -.->|"would close"| O2 & O3
+    FIX1["A second identity with a required approval:<br/>the dropped plan, not needed for a pilot"] -.->|"would close"| O2 & O3
 ```
