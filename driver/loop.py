@@ -188,6 +188,8 @@ def gated(paths, body, human_only, number):
         for entry in human_only:
             if path == entry or (entry.endswith("/") and path.startswith(entry)):
                 return f"park: #{number} touches a human-only path: `{path}`"
+    # As CI's size check reads the line: in any case, after spaces (S-oversized-any-case).
+    body = re.sub(r"(?mi)^[^\S\n]*oversized:", "Oversized:", body)
     if any(line.startswith("Oversized:") for line in body.splitlines()):
         return f"park: #{number} carries Oversized:"
     return None
