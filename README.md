@@ -169,7 +169,9 @@ Each closing PR adds what its day found; the details are in
 ## What it has not proven
 
 - **No phone day has run with nobody watching.** Both had a session at the PC.
-- **Level 3 has run once,** on counts that were waived, not earned.
+- **Level 3 has never been earned.** It has run on 22 of the 28 closed Days of two projects, woordjes
+  (9 of 13) and [trading-workflow](https://github.com/Yusuprozimemet/trading-workflow) (13 of 15),
+  by 2 January 2027, every time on counts that were waived.
 - **The samples are small.** The cost figures above stand on 2, 8 and 3 pull requests.
 - **The usage limit was never met** in a trial, so the wait built for it is untested live.
 - **It is not a security boundary.** The session, the driver and the maintainer share one GitHub
