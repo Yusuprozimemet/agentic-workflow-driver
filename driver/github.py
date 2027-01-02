@@ -140,6 +140,29 @@ def step_prs(project, gh, step, since=None):
     return sorted(mine, key=lambda pr: pr["number"]), None
 
 
+def created(project, gh, number):
+    # (branch, when it was created) of an open pull request of this gh login, or None when gh fails or
+    # lists no such one. The time is UTC to the second, as runlog.STAMP writes it.
+    fields = "number,headRefName,createdAt"
+    listed = [
+        "pr",
+        "list",
+        "--state",
+        "open",
+        "--author",
+        "@me",
+        "--limit",
+        "100",
+        "--json",
+        fields,
+    ]
+    code, prs = _gh(project, gh, listed)
+    for pr in prs or [] if code == 0 else []:
+        if pr["number"] == number:
+            return pr["headRefName"], pr.get("createdAt") or ""
+    return None
+
+
 def mine(project, gh):
     # The numbers of the open pull requests this gh login opened: the kit lists the repository
     # owner's, which are not @me's when the login is another account.

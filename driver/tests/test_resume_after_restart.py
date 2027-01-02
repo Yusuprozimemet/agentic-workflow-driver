@@ -18,7 +18,7 @@ from driver.tests.test_dry_run import drift_of
 from driver.tests.test_merge_wait import run as run_answer
 from driver.tests.test_merge_wait import view
 from driver.tests.test_on import GREEN, RED
-from driver.tests.test_once import DASHED
+from driver.tests.test_once import DASHED, STEP_PR
 from driver.tests.test_review_loop import (
     BLOCKER_ONLY,
     HEAD,
@@ -40,21 +40,21 @@ BACK = (
 )
 
 
-def start_line(session, step=DASHED):
+def start_line(session, step=DASHED, prefix="day-01/track-a"):
     return {
         "event": "start",
         "at": AT,
         "step": step,
-        "prefix": "day-01/track-a",
+        "prefix": prefix,
         "session": session,
         "claude": "2.1.300",
     }
 
 
-def end_line(session, outcome):
+def end_line(session, outcome, at=AT):
     return {
         "event": "end",
-        "at": AT,
+        "at": at,
         "session": session,
         "outcome": outcome,
         "cost_usd": 0.1,
@@ -82,7 +82,7 @@ class ResumeConfigTest(unittest.TestCase):
 
 
 class ResumeAfterRestartTest(ReviewCase, unittest.TestCase):
-    def restart(self, name, replies, log=OPENED, key=True, checks=(GREEN,), dirty=False):
+    def restart(self, name, replies, log=OPENED, key=True, checks=(GREEN,), dirty=False, pr=None):
         # Runs `on` on a project whose #12 is open and whose run log is log. Returns what a test compares.
         self.review(
             name,
@@ -94,6 +94,8 @@ class ResumeAfterRestartTest(ReviewCase, unittest.TestCase):
         )
         if key is not None:
             rewrite(self.folder / "driver.json", resume_after_restart=key)
+        if pr:
+            rewrite(self.folder / "gh" / "fake.json", prs=[{**STEP_PR, "number": 12, **pr}])
         if dirty:
             (self.folder / "project" / "left.txt").write_bytes(b"x")
         seeded = b"".join(json.dumps(line).encode("utf-8") + b"\n" for line in log)
@@ -168,6 +170,25 @@ class ResumeAfterRestartTest(ReviewCase, unittest.TestCase):
         found = self.restart("parked", [{"text": BLOCKER_ONLY}, {"text": NONE_ONLY}], log=log)
         same(self, (found["resumed"], found["fixes"]), ([MADE], [(MADE, 12, 2)]))
 
+    def test_a_session_that_opened_it_and_parked(self):
+        # The PARK line wins over the pull request, so no line names #12; the review's start is not a step's.
+        log = [
+            start_line(MADE),
+            end_line(MADE, "park: the session parked: x", "2026-01-01T00:20:00Z"),
+            start_line(OTHER, prefix="review"),
+            end_line(OTHER, "review: #9, 0 blockers", "2026-01-01T00:20:00Z"),
+        ]
+        replies = [{"text": BLOCKER_ONLY}, {"text": NONE_ONLY}]
+        pr = {"createdAt": "2026-01-01T00:19:00Z"}
+        found = self.restart("opened_parked", replies, log=log, pr=pr)
+        same(self, (found["resumed"], found["merged"]), ([MADE], [12]))
+
+    def test_a_session_killed_after_it_opened_it(self):
+        replies = [{"text": BLOCKER_ONLY}, {"text": NONE_ONLY}]
+        pr = {"createdAt": "2026-01-01T00:19:00Z"}
+        found = self.restart("killed", replies, log=[start_line(MADE)], pr=pr)
+        same(self, (found["resumed"], found["merged"]), ([MADE], [12]))
+
     def parks(self, name, **case):
         found = self.restart(name, [{"text": BLOCKER_ONLY}], **case)
         want = {
@@ -189,6 +210,14 @@ class ResumeAfterRestartTest(ReviewCase, unittest.TestCase):
         # #120 is not #12: the number is read whole.
         log = [start_line(OTHER), end_line(OTHER, "opened: #120 from `x`")]
         self.parks("unknown", log=log)
+
+    def test_opened_by_hand_after_the_session_parks(self):
+        log = [start_line(MADE), end_line(MADE, "park: the session parked: x")]
+        self.parks("by_hand", log=log, pr={"createdAt": "2026-01-01T00:05:00Z"})
+
+    def test_another_branch_parks(self):
+        pr = {"createdAt": AT, "headRefName": "tooling/x"}
+        self.parks("branch", log=[start_line(MADE)], pr=pr)
 
     def test_dirty_tree_parks(self):
         self.parks("dirty", dirty=True)
