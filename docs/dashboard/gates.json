@@ -407,6 +407,6 @@
 {"date":"2027-01-02","day":null,"gate":"auditors","runs":1,"replies":28,"context":3607848,"output":41084,"cost":2.4367},
 {"date":"2027-01-02","day":null,"gate":"break on purpose","runs":3,"replies":5,"context":895069,"output":10073,"cost":0.5149},
 {"date":"2027-01-02","day":null,"gate":"seen red","runs":6,"replies":9,"context":1690317,"output":14915,"cost":0.9255},
-{"date":"2027-01-02","day":null,"gate":"track-reviewer","runs":3,"replies":22,"context":1206526,"output":23175,"cost":1.737},
+{"date":"2027-01-02","day":null,"gate":"track-reviewer","runs":4,"replies":29,"context":1537918,"output":30246,"cost":2.2147},
 {"date":"2027-01-02","day":26,"gate":"evidence replay","runs":1,"replies":2,"context":352604,"output":989,"cost":0.1259}
 ]
