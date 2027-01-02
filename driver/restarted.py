@@ -24,8 +24,9 @@ def running(records, branch, at):
         step = classify(record["step"])
         # A review's start line carries the step too, with a prefix of its own.
         own = step.prefix and step.prefix == record.get("prefix") and _is_branch_of(step, branch)
-        if own and at <= ends.get(record["session"], at):
-            return record
+        if own:
+            # The newest decides alone: an older one that was killed has no end to rule it out.
+            return record if at <= ends.get(record["session"], at) else None
     return None
 
 
@@ -63,20 +64,18 @@ def keep(state, record):
 
 
 def found(args, home, project, number, record, config):
-    # Returns (command, line): the claude command of the session that opened #number, with record made
-    # that session's, or (None, None) when the pull request parks as before. A line is the container's
-    # probe refusing. A tree with changes may hold someone's work, which the session could lose.
+    # The claude command of the session that opened #number, with record made that session's, or None
+    # when a red check or a blocker parks the pull request as before.
     if config is None or config.get("resume_after_restart") is not True:
-        return None, None
+        return None
     made = maker(args, project, number)
-    if made is None or boxgit.read(project, "status", "--porcelain") != "":
-        return None, None
-    _, line = reached(args, home, project, config)
-    if line:
-        return None, line
+    if made is None:
+        return None
     session = made["session"]
-    # since and the step are the session's own, so that its outcome finds its pull request.
-    record.update(step=made["step"], session=session, at=made["at"], restarted=True)
+    # since and the step are the session's own, so that its outcome finds its pull request. The
+    # container's probe waits for the first fix: a pull request that needs none is not held by it.
+    record.update(step=made["step"], session=session, at=made["at"])
+    record["restarted"] = lambda: reached(args, home, project, config)[1]
     keep(args.state, record)
     settings = driver_settings.write(args.state, home)
     argv = command(args, home, config, settings, session)
@@ -93,14 +92,28 @@ def found(args, home, project, number, record, config):
             record["container"],
             argv,
         )
-    return argv, None
+    return argv
 
 
-def told(record, number):
-    # The first words of the first fix after a restart: the start may have moved the project to main.
-    if not record.pop("restarted", False):
-        return ""
-    return (
-        "The driver was restarted since your last turn, and the project may be on main: switch to "
-        f"the branch of #{number} and bring it up to its remote before you change anything.\n"
+def safe(project, record):
+    # Read at the fix and not at the start, which may be hours before. Only the first fix after a
+    # restart asks: changes in the tree, or commits on a detached HEAD, may be someone's work, which
+    # the session's switch to its branch could lose.
+    if "restarted" not in record:
+        return True
+    head = boxgit.read(project, "rev-parse", "--symbolic-full-name", "HEAD") or ""
+    return head.startswith("refs/heads/") and boxgit.read(project, "status", "--porcelain") == ""
+
+
+def first(record, number):
+    # (words, line): what the first fix after a restart is told first, or the line of a container
+    # that fails its probe; ("", None) for every other fix.
+    probe = record.pop("restarted", None)
+    if probe is None:
+        return "", None
+    words = (
+        "The driver was restarted since your last turn, and the project may be on another branch: "
+        f"switch to the branch of #{number} and pull it with --ff-only before you change anything. "
+        "Keep every commit that is not pushed: no reset.\n"
     )
+    return words, probe()

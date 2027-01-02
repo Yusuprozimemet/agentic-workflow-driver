@@ -36,9 +36,7 @@ def wait_found(args, project, line, record, home=None, config=None):
     numbers = re.findall(r"#(\d+)", line)
     if len(numbers) > 1:
         return "park: more than one open pull request: " + ", ".join(f"#{n}" for n in numbers), 1
-    command, refused = restarted.found(args, home, project, int(numbers[0]), record, config)
-    if refused:
-        return refused, 2
+    command = restarted.found(args, home, project, int(numbers[0]), record, config)
     if reviewing(config):
         return wait_reviewed(args, home, project, int(numbers[0]), record, command, config)
     return wait_pr(args, project, int(numbers[0]), record, command)
@@ -75,7 +73,7 @@ def wait_pr(args, project, number, record, command=None):
             return None, 0
         if state == "red":
             names = ", ".join(entry["name"] for entry in failed)
-            if command is None:
+            if command is None or not restarted.safe(project, record):
                 return f"park: the checks on #{number} are red: {names}", 1
             used = runlog.fixes(args.state, record["session"])
             if used >= 2:
@@ -156,7 +154,7 @@ def wait_reviewed(args, home, project, number, record, command, config):
             return line, code
         number = record["pr"]
         first = blockers[0].removeprefix(review.BLOCKER)
-        if not command:
+        if not command or not restarted.safe(project, record):
             return f"park: the reviewer has a blocker on #{number}: {first}", 1
         used = runlog.fixes(args.state, record["session"])
         if used >= FIXES:

@@ -20,12 +20,15 @@ def fix(args, project, number, record, command, prompt, used, *, told=None):
     # Runs one fix of a pull request: the fix line is written before the session starts, so that a
     # crash during it still counts. Returns (line, code), as the session's outcome reads.
     session = record["session"]
+    words, refused = restarted.first(record, number)
+    if refused:
+        return refused, 2
+    prompt = words + prompt
     runlog.fix(args.state, session, number, used + 1)
     if told is not None:
         # told is the event's first words: the red checks' or the reviewer's.
         notify.tell(args, f"{told}, fix round {used + 1} of {FIXES}\nnothing to send yet")
     again = ["--resume" if part == "--session-id" else part for part in command]
-    prompt = restarted.told(record, number) + prompt
     done = once.run_session(again, prompt, args, project, record["issue"], record)
     if done is None:
         # A STOP issue stopped the session; the report and the halt file are already written.

@@ -3,7 +3,9 @@ request found open at a start is fixed by the session the run log says opened it
 seeded with that session's lines, and a new `on` that finds #12 open."""
 
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from argparse import Namespace
 from pathlib import Path
@@ -35,8 +37,9 @@ MADE = "00000000-0000-4000-8000-0000000000aa"
 OTHER = "00000000-0000-4000-8000-0000000000bb"
 AT = "2026-01-01T00:00:00Z"
 BACK = (
-    "The driver was restarted since your last turn, and the project may be on main: switch to the "
-    "branch of #12 and bring it up to its remote before you change anything."
+    "The driver was restarted since your last turn, and the project may be on another branch: switch "
+    "to the branch of #12 and pull it with --ff-only before you change anything. Keep every commit "
+    "that is not pushed: no reset."
 )
 
 
@@ -215,6 +218,16 @@ class ResumeAfterRestartTest(ReviewCase, unittest.TestCase):
         log = [start_line(MADE), end_line(MADE, "park: the session parked: x")]
         self.parks("by_hand", log=log, pr={"createdAt": "2026-01-01T00:05:00Z"})
 
+    def test_an_older_killed_session_is_not_taken(self):
+        # MADE was killed and has no end line; OTHER, newer, ended before #12 was opened by hand.
+        ended = end_line(OTHER, "park: the session parked: x")
+        log = [start_line(MADE), start_line(OTHER), ended]
+        self.parks("older", log=log, pr={"createdAt": "2026-01-01T00:05:00Z"})
+
+    def test_a_session_started_after_it_parks(self):
+        pr = {"createdAt": "2025-12-31T23:00:00Z"}
+        self.parks("later", log=[start_line(MADE)], pr=pr)
+
     def test_another_branch_parks(self):
         pr = {"createdAt": AT, "headRefName": "tooling/x"}
         self.parks("branch", log=[start_line(MADE)], pr=pr)
@@ -224,7 +237,7 @@ class ResumeAfterRestartTest(ReviewCase, unittest.TestCase):
 
 
 class ResumeInTheContainerTest(unittest.TestCase):
-    def found(self, reach):
+    def test_the_command(self):
         from driver import restarted
 
         with_box = {
@@ -233,48 +246,91 @@ class ResumeInTheContainerTest(unittest.TestCase):
             "container_image": "image",
             "container_secrets": str(ROOT / "none"),
         }
-        args = Namespace(state=str(ROOT), docker="docker", claude="claude", model="m")
         record = {"session": "none", "step": "wait", "issue": 1}
-        with (
-            mock.patch.object(restarted, "maker", return_value=start_line(MADE)),
-            mock.patch.object(restarted.boxgit, "read", return_value=""),
-            mock.patch.object(restarted, "reached", return_value=(OTHER, reach)),
-            mock.patch.object(restarted.driver_settings, "write", return_value="host.json"),
-            mock.patch.object(restarted, "keep"),
-        ):
-            return restarted.found(args, str(ROOT), str(ROOT), 12, record, with_box), record
-
-    def test_the_command(self):
-        (command, line), record = self.found(None)
+        with tempfile.TemporaryDirectory() as state:
+            kept = Path(state) / "run.json"
+            kept.write_bytes(json.dumps(record).encode("utf-8"))
+            args = Namespace(state=state, docker="docker", claude="claude", model="m")
+            with (
+                mock.patch.object(restarted, "maker", return_value=start_line(MADE)),
+                mock.patch.object(restarted, "reached") as reached,
+            ):
+                command = restarted.found(args, str(ROOT), str(ROOT), 12, record, with_box)
+            kept = json.loads(kept.read_bytes())
         same(
             self,
-            (
-                line,
-                command[:2],
-                value_of(command, "--name"),
-                value_of(command, "--settings"),
-                value_of(command, "--session-id"),
-                record["container"],
-                record["session"],
-                record["step"],
-                record["at"],
-            ),
-            (
-                None,
-                ["docker", "run"],
-                f"driver-{MADE}",
-                "/state/container-settings.json",
-                MADE,
-                f"driver-{MADE}",
-                MADE,
-                DASHED,
-                AT,
-            ),
+            {
+                "run": command[:2],
+                "name": value_of(command, "--name"),
+                "settings": value_of(command, "--settings"),
+                "session": value_of(command, "--session-id"),
+                "record": [record[key] for key in ("container", "session", "step", "at")],
+                "run.json": kept,
+                "probed": reached.called,
+            },
+            {
+                "run": ["docker", "run"],
+                "name": f"driver-{MADE}",
+                "settings": "/state/container-settings.json",
+                "session": MADE,
+                "record": [f"driver-{MADE}", MADE, DASHED, AT],
+                "run.json": {"session": MADE, "step": DASHED, "issue": 1},
+                "probed": False,
+            },
         )
 
     def test_a_container_that_fails_the_probe(self):
-        (command, line), record = self.found("cannot start: x")
-        same(self, (command, line, record["session"]), (None, "cannot start: x", "none"))
+        from driver import fixes
+
+        record = {"session": MADE, "issue": 1, "restarted": lambda: "cannot start: x"}
+        with (
+            mock.patch.object(fixes.runlog, "fix") as logged,
+            mock.patch.object(fixes.once, "run_session") as ran,
+        ):
+            found = fixes.fix(Namespace(state="s"), "p", 12, record, [], "prompt", 0)
+        same(self, (found, logged.called, ran.called), (("cannot start: x", 2), False, False))
+
+
+class TreeAtTheFixTest(unittest.TestCase):
+    def red(self, change):
+        # The project is clean when the wait starts; change runs as the checks are read, red.
+        from driver import loop
+
+        with tempfile.TemporaryDirectory() as project:
+
+            def git(*args):
+                who = ["-c", "user.name=x", "-c", "user.email=x@x"]
+                subprocess.run(["git", *who, *args], cwd=project, check=True, capture_output=True)
+
+            git("init", "-b", "main")
+            git("commit", "--allow-empty", "-m", "x")
+
+            def checks(*_):
+                change(git, Path(project))
+                return "red", [{"name": "tests"}], None
+
+            record = {"session": MADE, "restarted": lambda: None}
+            with (
+                mock.patch.object(loop, "read_switches", return_value=(None, 0, None)),
+                mock.patch.object(loop.notify, "still"),
+                mock.patch.object(loop.runlog, "wait"),
+                mock.patch.object(loop.runlog, "fixes", return_value=0),
+                mock.patch.object(loop.github, "checks", side_effect=checks),
+                mock.patch.object(loop, "resume", return_value=("resumed", 1)),
+            ):
+                args = Namespace(state=project, gh="gh", wait_minutes=1, poll=0)
+                return loop.wait_pr(args, project, 12, record, ["claude"])
+
+    def test_a_clean_tree_is_resumed(self):
+        same(self, self.red(lambda git, project: None), ("resumed", 1))
+
+    def test_a_file_changed_during_the_wait_parks(self):
+        found = self.red(lambda git, project: (project / "mine.txt").write_bytes(b"x"))
+        same(self, found, ("park: the checks on #12 are red: tests", 1))
+
+    def test_a_detached_head_parks(self):
+        found = self.red(lambda git, project: git("switch", "--detach"))
+        same(self, found, ("park: the checks on #12 are red: tests", 1))
 
 
 if __name__ == "__main__":

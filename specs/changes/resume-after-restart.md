@@ -4,13 +4,14 @@
 `driver.json` takes an optional `resume_after_restart`, true or false; absent is false. When it is
 true and `on` finds one pull request open at its start, the driver looks in its run log for the
 session that opened it or last fixed it: the one an "opened: #N" end line or a `fix` line names, or
-else the step's session that was running when the pull request was created. A red check or a reviewer's blocker then resumes that
+else the step's newest session, when it was running as the pull request was created. A red check or a reviewer's blocker then resumes that
 session, as it does in the run that opened the pull request, and the two fixes are counted over
 both runs. The first prompt after the restart says to go back to the pull request's branch, since
-the start may have moved the project to `main`. Before, such a pull request always parked.
+the project may have been switched meanwhile, and to keep commits that are not pushed. Before, such a pull request always parked.
 
 It still parks, in today's words, when the key is absent or false, when the run log names no session
-for the pull request or cannot be read, and when the project's tree is not clean.
+for the pull request or cannot be read, and when, at the first fix, the project's tree is not clean
+or its HEAD is detached.
 
 ## Why
 The maintainer asked for it on 2027-01-02. In the run logs of woordjes and trading-workflow a
@@ -21,7 +22,7 @@ the other four are three pull requests no session opened (#16, #86 and #155 of w
 That a session can be resumed after a restart was tested first, live, on Claude Code 2.1.322: a
 session that had ended and one killed in the middle of a command each answered, in a new process,
 with a word only the first had been given; an unknown id exits 1. In the two projects' state
-folders all 181 step sessions, each run in a container that is gone, still have their transcript.
+folders all 170 step sessions, each run in a container that is gone, still have their transcript.
 
 ## Acceptance criteria
 Tick each box in this PR once its evidence is in the PR body; under a box left unticked, write
@@ -64,9 +65,10 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
       Red today: "park: the reviewer has a blocker on #12: no test" in both.
       Plan: none — the maintainer's request of 2027-01-02; "Recovery", rule 4, says so in this PR
 - [ ] S-resume-after-restart.6 **new** — With the container keys the resumed command is a `docker
-      run` named `driver-<its id>` with the container's settings, and the run's record takes the
-      session's id, step and start. A probe of the container that fails gives its line and no
-      command.
+      run` named `driver-<its id>` with the container's settings; the run's record takes the
+      session's id, step and start, and `run.json` its id and step. The container's probe does not
+      run at the start; one that fails at the first fix gives its line and exit 2, with no `fix`
+      line and no session.
       Test: `ResumeInTheContainerTest.test_the_command` and
       `ResumeInTheContainerTest.test_a_container_that_fails_the_probe`.
       Red today: `driver/restarted.py` does not exist.
@@ -77,11 +79,21 @@ Tick each box in this PR once its evidence is in the PR body; under a box left u
       Test: `ResumeAfterRestartTest.test_absent_parks` and `ResumeAfterRestartTest.test_false_parks`.
       Plan: none — C06.4 and C12.15 stay in force as written
 - [ ] S-resume-after-restart.8 **hold** — With the key true it parks the same way when the run log's
-      only session opened #120, when #12 was created after the step's session ended, when its
-      branch is not the step's, and when the project holds an untracked file.
+      only session opened #120, when #12 was created after the step's newest session ended
+      (an older one that was killed is not taken) or before its session started, when its branch is
+      not the step's, and when the project holds an untracked file.
       Test: `ResumeAfterRestartTest.test_no_session_in_the_log_parks`,
       `ResumeAfterRestartTest.test_opened_by_hand_after_the_session_parks`,
+      `ResumeAfterRestartTest.test_an_older_killed_session_is_not_taken`,
+      `ResumeAfterRestartTest.test_a_session_started_after_it_parks`,
       `ResumeAfterRestartTest.test_another_branch_parks` and `ResumeAfterRestartTest.test_dirty_tree_parks`.
+      Plan: P18 "No command that can lose work"
+- [ ] S-resume-after-restart.9 **hold** — The tree is read at the fix, not at the start: on a
+      project clean at the start, a file written while the checks run, or a HEAD detached then,
+      gives "park: the checks on #12 are red: tests"; left alone, the session is resumed.
+      Test: `TreeAtTheFixTest.test_a_file_changed_during_the_wait_parks`,
+      `TreeAtTheFixTest.test_a_detached_head_parks` and
+      `TreeAtTheFixTest.test_a_clean_tree_is_resumed`.
       Plan: P18 "No command that can lose work"
 
 ## Verify
@@ -101,3 +113,11 @@ python -m unittest driver.tests.test_resume_after_restart
   replayed on the two projects' logs it found five of the ten parks' sessions. Fixed in this PR.
 - A transcript that is gone makes the resumed session exit 1, which parks as "the session ended
   without a result" and uses one fix.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · an older session that was killed was taken for a pull request opened after the step's newest session had ended. Fixed in this PR.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · the tree was read at the start and not at the fix, so work begun during the wait was not seen, and a detached HEAD never was. Fixed in this PR.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · the first prompt said to bring the branch up to its remote, which a session could do with a reset that drops commits not pushed. Fixed in this PR.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · a container probe that failed ended a run whose pull request needed no fix. Fixed in this PR.
+- **Defect** — found: track-reviewer · cause: implementation · made: none · catchable: self · no test read `run.json`, the probe's line on its way out, or a session started after the pull request. Fixed in this PR.
+- **Defect** — found: track-reviewer · cause: spec · made: none · catchable: self · the reason for the first prompt was wrong (the driver leaves the tree alone while a pull request is open), and the 181 sessions counted 11 phase audits as steps. Fixed in this PR.
+- A closing pull request found at a start now sends "done: Day N closed" when merged, with the key
+  true: the run's record holds the real step.
