@@ -17,7 +17,7 @@ marked F401 below are imported for the tests that reach them as `loop.<name>`.""
 import re
 from time import monotonic, sleep
 
-from driver import github, issues, notify, review, runlog, tree
+from driver import github, issues, notify, restarted, review, runlog, tree
 from driver.escapes import LOWERS_FROM, lower, read_escapes  # noqa: F401
 from driver.fixes import FIXES, fix, resume
 from driver.level2 import level_2_merge
@@ -32,13 +32,14 @@ def reviewing(config):
 
 def wait_found(args, project, line, record, home=None, config=None):
     # `line` is decide()'s "wait: #3, #5" for a pull request found at a start. That pull request has
-    # no session of this run, so a red check parks it.
+    # no session of this run, so a red check parks it, unless resume_after_restart finds its session.
     numbers = re.findall(r"#(\d+)", line)
     if len(numbers) > 1:
         return "park: more than one open pull request: " + ", ".join(f"#{n}" for n in numbers), 1
+    command = restarted.found(args, home, project, int(numbers[0]), record, config)
     if reviewing(config):
-        return wait_reviewed(args, home, project, int(numbers[0]), record, None, config)
-    return wait_pr(args, project, int(numbers[0]), record)
+        return wait_reviewed(args, home, project, int(numbers[0]), record, command, config)
+    return wait_pr(args, project, int(numbers[0]), record, command)
 
 
 def wait_pr(args, project, number, record, command=None):
@@ -72,6 +73,8 @@ def wait_pr(args, project, number, record, command=None):
             return None, 0
         if state == "red":
             names = ", ".join(entry["name"] for entry in failed)
+            if not restarted.safe(project, record):
+                command = None
             if command is None:
                 return f"park: the checks on #{number} are red: {names}", 1
             used = runlog.fixes(args.state, record["session"])
@@ -153,6 +156,8 @@ def wait_reviewed(args, home, project, number, record, command, config):
             return line, code
         number = record["pr"]
         first = blockers[0].removeprefix(review.BLOCKER)
+        if not restarted.safe(project, record):
+            command = None
         if not command:
             return f"park: the reviewer has a blocker on #{number}: {first}", 1
         used = runlog.fixes(args.state, record["session"])

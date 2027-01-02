@@ -2,7 +2,7 @@
 reviewer's blockers. The fix line is written to the run log before the session starts. Moved from
 loop.py unedited (#374 Z4)."""
 
-from driver import github, notify, once, runlog
+from driver import github, notify, once, restarted, runlog
 
 
 def resume(args, project, number, record, command, failed, used, *, told=None):
@@ -20,6 +20,10 @@ def fix(args, project, number, record, command, prompt, used, *, told=None):
     # Runs one fix of a pull request: the fix line is written before the session starts, so that a
     # crash during it still counts. Returns (line, code), as the session's outcome reads.
     session = record["session"]
+    words, refused = restarted.first(record, number)
+    if refused:
+        return refused, 2
+    prompt = words + prompt
     runlog.fix(args.state, session, number, used + 1)
     if told is not None:
         # told is the event's first words: the red checks' or the reviewer's.
